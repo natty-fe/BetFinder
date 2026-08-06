@@ -9,6 +9,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../location/application/location_providers.dart';
+import '../../../location/application/location_state.dart';
 import '../../../location/data/ethiopia_location_options.dart';
 import '../../../location/domain/entities/ethiopian_location.dart';
 import '../../../location/presentation/location_failure_text.dart';
@@ -883,24 +884,37 @@ class _ChatTab extends StatefulWidget {
 }
 
 class _ChatTabState extends State<_ChatTab> {
-  final List<_ChatConversation> _conversations = const [
-    _ChatConversation(
+  final List<_ChatConversation> _conversations = [
+    const _ChatConversation(
       ownerName: 'Mekdes Realty',
       propertyTitle: 'Modern 2BR Apartment, Bole',
       lastMessage: 'Hello, the Bole apartment is available for viewing this week.',
       timeLabel: '09:45',
+      unreadCount: 2,
+      isOnline: true,
     ),
-    _ChatConversation(
+    const _ChatConversation(
       ownerName: 'Adama Homes',
       propertyTitle: 'Adama Commercial Space',
       lastMessage: 'You can send your preferred visit time.',
       timeLabel: 'Yesterday',
+      unreadCount: 0,
+      isOnline: false,
     ),
   ];
 
-  int _selectedIndex = 0;
+  int? _selectedIndex;
   final _messageController = TextEditingController();
-  final List<String> _localMessages = <String>[];
+  final Map<int, List<_ChatMessage>> _messages = {
+    0: const [
+      _ChatMessage(text: 'Hello, the Bole apartment is available for viewing this week.', isMine: false, time: '09:45'),
+      _ChatMessage(text: 'Hi, can I see it after work?', isMine: true, time: '09:47'),
+      _ChatMessage(text: 'Yes. Friday after 5 PM works.', isMine: false, time: '09:49'),
+    ],
+    1: const [
+      _ChatMessage(text: 'You can send your preferred visit time.', isMine: false, time: 'Yesterday'),
+    ],
+  };
 
   @override
   void dispose() {
@@ -911,62 +925,83 @@ class _ChatTabState extends State<_ChatTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final selected = _conversations[_selectedIndex];
+    final selectedIndex = _selectedIndex;
+
+    if (selectedIndex == null) {
+      return CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(l10n.chatTitle, style: Theme.of(context).textTheme.headlineSmall),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: l10n.chatNewTooltip,
+                    onPressed: () => _showMessage(context, l10n.chatNewMessage),
+                    icon: const Icon(Icons.add_comment_outlined),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            sliver: SliverList.separated(
+              itemCount: _conversations.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                return _ConversationTile(
+                  conversation: _conversations[index],
+                  onTap: () {
+                    setState(() {
+                      _selectedIndex = index;
+                      _conversations[index] = _conversations[index].copyWith(unreadCount: 0);
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      );
+    }
+
+    final selected = _conversations[selectedIndex];
+    final messages = _messages[selectedIndex] ?? const <_ChatMessage>[];
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(l10n.chatTitle, style: Theme.of(context).textTheme.headlineSmall),
-              ),
-              IconButton.filledTonal(
-                tooltip: l10n.chatNewTooltip,
-                onPressed: () => _showMessage(context, l10n.chatNewMessage),
-                icon: const Icon(Icons.add_comment_outlined),
-              ),
-            ],
-          ),
+        _ChatThreadHeader(
+          conversation: selected,
+          onBack: () => setState(() => _selectedIndex = null),
         ),
-        SizedBox(
-          height: 88,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            scrollDirection: Axis.horizontal,
-            itemCount: _conversations.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+            itemCount: messages.length,
             itemBuilder: (context, index) {
-              final conversation = _conversations[index];
-              final selected = index == _selectedIndex;
-              return ChoiceChip(
-                selected: selected,
-                onSelected: (_) => setState(() => _selectedIndex = index),
-                avatar: const CircleAvatar(child: Icon(Icons.person, size: 16)),
-                label: SizedBox(
-                  width: 150,
-                  child: Text(
-                    conversation.ownerName,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              );
+              return _MessageBubble(message: messages[index]);
             },
           ),
         ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+          child: Wrap(
+            spacing: 8,
             children: [
-              _ConversationHeader(conversation: selected),
-              const SizedBox(height: 14),
-              _MessageBubble(text: selected.lastMessage, isMine: false),
-              const _MessageBubble(
-                text: 'Hi, I am interested. Can I get more details and schedule a visit?',
-                isMine: true,
+              ActionChip(
+                avatar: const Icon(Icons.calendar_month_outlined, size: 16),
+                label: const Text('Schedule visit'),
+                onPressed: () => _quickSend('Can we schedule a visit?'),
               ),
-              for (final message in _localMessages) _MessageBubble(text: message, isMine: true),
+              ActionChip(
+                avatar: const Icon(Icons.payments_outlined, size: 16),
+                label: const Text('Ask price'),
+                onPressed: () => _quickSend('Is the price negotiable?'),
+              ),
             ],
           ),
         ),
@@ -976,9 +1011,16 @@ class _ChatTabState extends State<_ChatTab> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             child: Row(
               children: [
+                IconButton(
+                  tooltip: 'Attach',
+                  onPressed: () => _showMessage(context, 'Attachment upload will be connected with backend chat.'),
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _messageController,
+                    minLines: 1,
+                    maxLines: 4,
                     decoration: InputDecoration(
                       hintText: l10n.chatInputHint,
                       prefixIcon: const Icon(Icons.message_outlined),
@@ -1001,12 +1043,25 @@ class _ChatTabState extends State<_ChatTab> {
   }
 
   void _sendMessage() {
+    final selectedIndex = _selectedIndex;
+    if (selectedIndex == null) return;
     final message = _messageController.text.trim();
     if (message.isEmpty) return;
     setState(() {
-      _localMessages.add(message);
+      final current = List<_ChatMessage>.of(_messages[selectedIndex] ?? const []);
+      current.add(_ChatMessage(text: message, isMine: true, time: 'Now'));
+      _messages[selectedIndex] = current;
+      _conversations[selectedIndex] = _conversations[selectedIndex].copyWith(
+        lastMessage: message,
+        timeLabel: 'Now',
+      );
       _messageController.clear();
     });
+  }
+
+  void _quickSend(String text) {
+    _messageController.text = text;
+    _sendMessage();
   }
 
   void _showMessage(BuildContext context, String message) {
@@ -1014,77 +1069,234 @@ class _ChatTabState extends State<_ChatTab> {
   }
 }
 
-class _ConversationHeader extends StatelessWidget {
+class _ConversationTile extends StatelessWidget {
   final _ChatConversation conversation;
+  final VoidCallback onTap;
 
-  const _ConversationHeader({required this.conversation});
+  const _ConversationTile({
+    required this.conversation,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
+    return Material(
+      color: context.colors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.m),
+      child: InkWell(
         borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: context.colors.line),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: context.colors.primaryPale,
-            foregroundColor: context.colors.primary,
-            child: const Icon(Icons.person),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(conversation.ownerName, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 3),
-                Text(
-                  conversation.propertyTitle,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              _ChatAvatar(conversation: conversation),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(conversation.ownerName, style: Theme.of(context).textTheme.titleMedium),
+                        ),
+                        Text(conversation.timeLabel, style: Theme.of(context).textTheme.labelSmall),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      conversation.propertyTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            conversation.lastMessage,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                        ),
+                        if (conversation.unreadCount > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: context.colors.accent,
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              '${conversation.unreadCount}',
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: Colors.black,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Text(conversation.timeLabel, style: Theme.of(context).textTheme.labelSmall),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _MessageBubble extends StatelessWidget {
-  final String text;
-  final bool isMine;
+class _ChatThreadHeader extends StatelessWidget {
+  final _ChatConversation conversation;
+  final VoidCallback onBack;
 
-  const _MessageBubble({required this.text, required this.isMine});
+  const _ChatThreadHeader({
+    required this.conversation,
+    required this.onBack,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 290),
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-        decoration: BoxDecoration(
-          color: isMine ? context.colors.primary : context.colors.surface,
-          borderRadius: BorderRadius.circular(AppRadius.m),
-          border: isMine ? null : Border.all(color: context.colors.line),
-        ),
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isMine ? Colors.white : context.colors.ink,
+    return Material(
+      color: context.colors.surface,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 8, 12, 10),
+          child: Row(
+            children: [
+              IconButton(onPressed: onBack, icon: const Icon(Icons.arrow_back)),
+              _ChatAvatar(conversation: conversation),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(conversation.ownerName, style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      conversation.isOnline ? 'Online' : conversation.propertyTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: conversation.isOnline ? context.colors.success : context.colors.inkSoft,
+                          ),
+                    ),
+                  ],
+                ),
               ),
+              IconButton(onPressed: () {}, icon: const Icon(Icons.call_outlined)),
+              IconButton(onPressed: () {}, icon: const Icon(Icons.more_vert)),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _ChatAvatar extends StatelessWidget {
+  final _ChatConversation conversation;
+
+  const _ChatAvatar({required this.conversation});
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        CircleAvatar(
+          radius: 24,
+          backgroundColor: context.colors.primaryPale,
+          foregroundColor: context.colors.primary,
+          child: Text(
+            conversation.ownerName.isEmpty ? '?' : conversation.ownerName.substring(0, 1),
+            style: const TextStyle(fontWeight: FontWeight.w900),
+          ),
+        ),
+        if (conversation.isOnline)
+          Positioned(
+            right: 1,
+            bottom: 1,
+            child: Container(
+              width: 11,
+              height: 11,
+              decoration: BoxDecoration(
+                color: context.colors.success,
+                shape: BoxShape.circle,
+                border: Border.all(color: context.colors.surface, width: 2),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  final _ChatMessage message;
+
+  const _MessageBubble({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final isMine = message.isMine;
+
+    return Align(
+      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 304),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+        decoration: BoxDecoration(
+          color: isMine ? context.colors.primary : context.colors.surface,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(AppRadius.m),
+            topRight: const Radius.circular(AppRadius.m),
+            bottomLeft: Radius.circular(isMine ? AppRadius.m : 4),
+            bottomRight: Radius.circular(isMine ? 4 : AppRadius.m),
+          ),
+          border: isMine ? null : Border.all(color: context.colors.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              message.text,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: isMine ? Theme.of(context).colorScheme.onPrimary : context.colors.ink,
+                    fontWeight: isMine ? FontWeight.w600 : null,
+                  ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              message.time,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: isMine
+                        ? Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.68)
+                        : context.colors.inkFaint,
+                  ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatMessage {
+  final String text;
+  final bool isMine;
+  final String time;
+
+  const _ChatMessage({
+    required this.text,
+    required this.isMine,
+    required this.time,
+  });
 }
 
 class _ChatConversation {
@@ -1092,13 +1304,32 @@ class _ChatConversation {
   final String propertyTitle;
   final String lastMessage;
   final String timeLabel;
+  final int unreadCount;
+  final bool isOnline;
 
   const _ChatConversation({
     required this.ownerName,
     required this.propertyTitle,
     required this.lastMessage,
     required this.timeLabel,
+    required this.unreadCount,
+    required this.isOnline,
   });
+
+  _ChatConversation copyWith({
+    String? lastMessage,
+    String? timeLabel,
+    int? unreadCount,
+  }) {
+    return _ChatConversation(
+      ownerName: ownerName,
+      propertyTitle: propertyTitle,
+      lastMessage: lastMessage ?? this.lastMessage,
+      timeLabel: timeLabel ?? this.timeLabel,
+      unreadCount: unreadCount ?? this.unreadCount,
+      isOnline: isOnline,
+    );
+  }
 }
 
 class _ProfileTab extends ConsumerStatefulWidget {
@@ -1128,7 +1359,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     final locationState = ref.watch(locationControllerProvider);
     final locationController = ref.read(locationControllerProvider.notifier);
     final regionOptions = ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
-    final selectedLocation = locationState.selectedLocation ?? ethiopiaLocationOptions.first;
+    final selectedLocation = locationState.selectedLocation;
+    final editableLocation = selectedLocation ?? ethiopiaLocationOptions.first;
     final locationError = locationFailureText(l10n, locationState.failureReason);
 
     return CustomScrollView(
@@ -1141,6 +1373,21 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
               children: [
                 Text(l10n.profileAccountTitle, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 12),
+                _PreferenceMenuBar(
+                  settings: settings,
+                  l10n: l10n,
+                  locationState: locationState,
+                  onThemeChanged: (mode) {
+                    ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
+                  },
+                  onLanguageChanged: (language) {
+                    ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                  },
+                  onDetectLocation: locationController.detectLocation,
+                  onManualLocation: locationController.chooseManualEntry,
+                  onSaveLocation: locationController.confirmLocation,
+                ),
+                const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -1182,113 +1429,6 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                _SellerToolsCard(
-                  isSeller: usageIntent == UsageIntent.seller,
-                  l10n: l10n,
-                  onPostProperty: () => context.push(AppRoutePaths.postProperty),
-                ),
-                const SizedBox(height: 14),
-                _SettingsCard(
-                  title: l10n.profilePreferencesTitle,
-                  icon: Icons.tune,
-                  children: [
-                    DropdownButtonFormField<ThemeMode>(
-                      initialValue: settings.themeMode,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: l10n.profileThemeLabel,
-                        prefixIcon: Icon(Icons.palette_outlined),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: ThemeMode.system, child: Text(l10n.commonSystem)),
-                        DropdownMenuItem(value: ThemeMode.light, child: Text(l10n.commonLight)),
-                        DropdownMenuItem(value: ThemeMode.dark, child: Text(l10n.commonDark)),
-                      ],
-                      onChanged: (mode) {
-                        if (mode == null) return;
-                        ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<AppLanguage>(
-                      initialValue: settings.language,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: l10n.profileLanguageLabel,
-                        prefixIcon: Icon(Icons.language),
-                      ),
-                      items: const [
-                        DropdownMenuItem(value: AppLanguage.system, child: Text(l10n.commonSystem)),
-                        DropdownMenuItem(value: AppLanguage.english, child: Text(l10n.commonEnglish)),
-                        DropdownMenuItem(value: AppLanguage.amharic, child: Text(l10n.commonAmharic)),
-                      ],
-                      onChanged: (language) {
-                        if (language == null) return;
-                        ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _SettingsCard(
-                  title: l10n.profileLocationTitle,
-                  icon: Icons.location_on_outlined,
-                  children: [
-                    _LocationSummary(location: selectedLocation),
-                    if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
-                      const SizedBox(height: 12),
-                      LinearProgressIndicator(color: context.colors.accent),
-                    ],
-                    if (locationError != null) ...[
-                      const SizedBox(height: 12),
-                      _InlineError(message: locationError),
-                    ],
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: locationState.isDetecting || locationState.isSaving
-                                ? null
-                                : locationController.detectLocation,
-                            icon: const Icon(Icons.my_location),
-                            label: Text(l10n.commonAuto),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: locationState.isSaving
-                                ? null
-                                : locationController.chooseManualEntry,
-                            icon: const Icon(Icons.edit_location_alt_outlined),
-                            label: Text(l10n.commonManual),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (locationState.isManualEntry) ...[
-                      const SizedBox(height: 14),
-                      ManualLocationPicker(
-                        selected: selectedLocation,
-                        regionOptions: regionOptions,
-                        onChanged: locationController.selectManualLocation,
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: locationState.isSaving ? null : locationController.confirmLocation,
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: Text(
-                          locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
                 _SettingsCard(
                   title: l10n.profileDetailsTitle,
                   icon: Icons.badge_outlined,
@@ -1300,6 +1440,39 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                     ),
                   ],
                 ),
+                const SizedBox(height: 14),
+                _SellerToolsCard(
+                  isSeller: usageIntent == UsageIntent.seller,
+                  l10n: l10n,
+                  onPostProperty: () => context.push(AppRoutePaths.postProperty),
+                ),
+                const SizedBox(height: 14),
+                if (locationState.isManualEntry || locationError != null || locationState.isDetecting) ...[
+                  _SettingsCard(
+                    title: l10n.profileLocationTitle,
+                    icon: Icons.location_on_outlined,
+                    children: [
+                      _LocationSummary(location: selectedLocation),
+                      if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
+                        const SizedBox(height: 12),
+                        LinearProgressIndicator(color: context.colors.accent),
+                      ],
+                      if (locationError != null) ...[
+                        const SizedBox(height: 12),
+                        _InlineError(message: locationError),
+                      ],
+                      if (locationState.isManualEntry) ...[
+                        const SizedBox(height: 14),
+                        ManualLocationPicker(
+                          selected: editableLocation,
+                          regionOptions: regionOptions,
+                          onChanged: locationController.selectManualLocation,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -1336,9 +1509,10 @@ class _SettingsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: context.colors.surface,
+        color: _glassSurface(context),
         borderRadius: BorderRadius.circular(AppRadius.m),
         border: Border.all(color: context.colors.line),
+        boxShadow: _glassShadow(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1358,6 +1532,208 @@ class _SettingsCard extends StatelessWidget {
   }
 }
 
+class _PreferenceMenuBar extends StatelessWidget {
+  final AppSettingsState settings;
+  final AppLocalizations l10n;
+  final LocationState locationState;
+  final ValueChanged<ThemeMode> onThemeChanged;
+  final ValueChanged<AppLanguage> onLanguageChanged;
+  final VoidCallback onDetectLocation;
+  final VoidCallback onManualLocation;
+  final VoidCallback onSaveLocation;
+
+  const _PreferenceMenuBar({
+    required this.settings,
+    required this.l10n,
+    required this.locationState,
+    required this.onThemeChanged,
+    required this.onLanguageChanged,
+    required this.onDetectLocation,
+    required this.onManualLocation,
+    required this.onSaveLocation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _PreferencePopupButton<ThemeMode>(
+            icon: Icons.palette_outlined,
+            label: l10n.profileThemeLabel,
+            valueLabel: _themeLabel(settings.themeMode),
+            items: [
+              _PreferenceMenuOption(value: ThemeMode.system, label: l10n.commonSystem, icon: Icons.brightness_auto),
+              _PreferenceMenuOption(value: ThemeMode.light, label: l10n.commonLight, icon: Icons.light_mode_outlined),
+              _PreferenceMenuOption(value: ThemeMode.dark, label: l10n.commonDark, icon: Icons.dark_mode_outlined),
+            ],
+            onSelected: onThemeChanged,
+          ),
+          const SizedBox(width: 8),
+          _PreferencePopupButton<AppLanguage>(
+            icon: Icons.language,
+            label: l10n.profileLanguageLabel,
+            valueLabel: _languageLabel(settings.language),
+            items: [
+              _PreferenceMenuOption(value: AppLanguage.system, label: l10n.commonSystem, icon: Icons.language),
+              _PreferenceMenuOption(value: AppLanguage.english, label: l10n.commonEnglish, icon: Icons.translate),
+              _PreferenceMenuOption(value: AppLanguage.amharic, label: l10n.commonAmharic, icon: Icons.translate),
+            ],
+            onSelected: onLanguageChanged,
+          ),
+          const SizedBox(width: 8),
+          _PreferencePopupButton<_LocationAction>(
+            icon: Icons.location_on_outlined,
+            label: l10n.profileLocationTitle,
+            valueLabel: _locationLabel(),
+            items: [
+              _PreferenceMenuOption(
+                value: _LocationAction.detect,
+                label: l10n.locationDetectButton,
+                icon: Icons.my_location,
+              ),
+              _PreferenceMenuOption(
+                value: _LocationAction.manual,
+                label: l10n.locationManualButton,
+                icon: Icons.edit_location_alt_outlined,
+              ),
+              _PreferenceMenuOption(
+                value: _LocationAction.save,
+                label: locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation,
+                icon: Icons.check_circle_outline,
+              ),
+            ],
+            onSelected: (action) {
+              switch (action) {
+                case _LocationAction.detect:
+                  onDetectLocation();
+                case _LocationAction.manual:
+                  onManualLocation();
+                case _LocationAction.save:
+                  onSaveLocation();
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _themeLabel(ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => l10n.commonSystem,
+      ThemeMode.light => l10n.commonLight,
+      ThemeMode.dark => l10n.commonDark,
+    };
+  }
+
+  String _languageLabel(AppLanguage language) {
+    return switch (language) {
+      AppLanguage.system => l10n.commonSystem,
+      AppLanguage.english => l10n.commonEnglish,
+      AppLanguage.amharic => l10n.commonAmharic,
+    };
+  }
+
+  String _locationLabel() {
+    if (locationState.isDetecting) return l10n.locationDetectingButton;
+    if (locationState.isConfirmed) return l10n.locationConfirmButton;
+    if (locationState.isManualEntry) return l10n.commonManual;
+    return l10n.homeLocationLabel;
+  }
+}
+
+class _PreferencePopupButton<T> extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String valueLabel;
+  final List<_PreferenceMenuOption<T>> items;
+  final ValueChanged<T> onSelected;
+
+  const _PreferencePopupButton({
+    required this.icon,
+    required this.label,
+    required this.valueLabel,
+    required this.items,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<T>(
+      onSelected: onSelected,
+      itemBuilder: (context) {
+        return [
+          for (final item in items)
+            PopupMenuItem<T>(
+              value: item.value,
+              child: Row(
+                children: [
+                  Icon(item.icon, size: 18),
+                  const SizedBox(width: 10),
+                  Flexible(child: Text(item.label)),
+                ],
+              ),
+            ),
+        ];
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 42),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: _glassSurface(context),
+          borderRadius: BorderRadius.circular(AppRadius.s),
+          border: Border.all(color: context.colors.line),
+          boxShadow: _glassShadow(context),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 18, color: context.colors.primary),
+            const SizedBox(width: 8),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: context.colors.inkFaint,
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                Text(
+                  valueLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.keyboard_arrow_down, size: 18, color: context.colors.inkSoft),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PreferenceMenuOption<T> {
+  final T value;
+  final String label;
+  final IconData icon;
+
+  const _PreferenceMenuOption({
+    required this.value,
+    required this.label,
+    required this.icon,
+  });
+}
+
+enum _LocationAction { detect, manual, save }
+
 class _SellerToolsCard extends StatelessWidget {
   final bool isSeller;
   final AppLocalizations l10n;
@@ -1375,9 +1751,10 @@ class _SellerToolsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isSeller ? context.colors.primaryPale : context.colors.surface,
+        color: isSeller ? context.colors.primaryPale : _glassSurface(context),
         borderRadius: BorderRadius.circular(AppRadius.m),
         border: Border.all(color: context.colors.line),
+        boxShadow: _glassShadow(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1424,25 +1801,34 @@ class _SellerToolsCard extends StatelessWidget {
 }
 
 class _LocationSummary extends StatelessWidget {
-  final EthiopianLocation location;
+  final EthiopianLocation? location;
 
   const _LocationSummary({required this.location});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final current = location;
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: context.colors.primaryPale,
         borderRadius: BorderRadius.circular(AppRadius.s),
+        border: Border.all(color: context.colors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(location.region, style: Theme.of(context).textTheme.titleSmall),
+          Text(
+            current?.region ?? l10n.locationDetectedLabel,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
           const SizedBox(height: 4),
           Text(
-            '${location.city} - ${location.woreda}',
+            current == null
+                ? l10n.locationPendingText
+                : '${current.city} - ${current.woreda}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -1512,6 +1898,23 @@ class _NotificationsSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+Color _glassSurface(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  return isDark ? context.colors.surface.withValues(alpha: 0.78) : context.colors.surface;
+}
+
+List<BoxShadow> _glassShadow(BuildContext context) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  if (!isDark) return const [];
+  return [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: 0.28),
+      blurRadius: 24,
+      offset: const Offset(0, 12),
+    ),
+  ];
 }
 
 extension on ListingPurpose {
