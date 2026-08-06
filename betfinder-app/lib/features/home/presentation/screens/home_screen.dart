@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/settings/app_settings_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -29,8 +30,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: IndexedStack(
           index: _selectedIndex,
           children: [
-            const _HomeTab(),
-            _ComingSoonTab(title: l10n.navSearch),
+            _HomeTab(onSearchTap: () => setState(() => _selectedIndex = 1)),
+            const _SearchTab(),
             _ComingSoonTab(title: l10n.navFavorites),
             _ComingSoonTab(title: l10n.navChat),
             _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
@@ -73,7 +74,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _HomeTab extends StatelessWidget {
-  const _HomeTab();
+  final VoidCallback onSearchTap;
+
+  const _HomeTab({required this.onSearchTap});
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +92,7 @@ class _HomeTab extends StatelessWidget {
               children: [
                 const _TopBar(),
                 const SizedBox(height: 14),
-                _SearchButton(label: l10n.homeSearchHint),
+                _SearchButton(label: l10n.homeSearchHint, onTap: onSearchTap),
                 const SizedBox(height: 14),
                 _CategoryRail(
                   labels: [
@@ -168,14 +171,15 @@ class _TopBar extends ConsumerWidget {
 
 class _SearchButton extends StatelessWidget {
   final String label;
+  final VoidCallback onTap;
 
-  const _SearchButton({required this.label});
+  const _SearchButton({required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.m),
-      onTap: () {},
+      onTap: onTap,
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
@@ -201,6 +205,158 @@ class _SearchButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SearchTab extends StatefulWidget {
+  const _SearchTab();
+
+  @override
+  State<_SearchTab> createState() => _SearchTabState();
+}
+
+class _SearchTabState extends State<_SearchTab> {
+  final _queryController = TextEditingController();
+  ListingPurpose? _purpose;
+  PropertyType? _type;
+
+  @override
+  void dispose() {
+    _queryController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final query = _queryController.text.trim().toLowerCase();
+    final results = mockPropertyListings.where((listing) {
+      final matchesQuery = query.isEmpty ||
+          listing.title.toLowerCase().contains(query) ||
+          listing.locationLabel.toLowerCase().contains(query) ||
+          listing.type.label.toLowerCase().contains(query) ||
+          listing.purpose.label.toLowerCase().contains(query) ||
+          listing.priceEtb.toString().contains(query);
+      final matchesPurpose = _purpose == null || listing.purpose == _purpose;
+      final matchesType = _type == null || listing.type == _type;
+      return matchesQuery && matchesPurpose && matchesType;
+    }).toList();
+
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.navSearch, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _queryController,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: l10n.homeSearchHint,
+                    suffixIcon: query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear',
+                            onPressed: () {
+                              _queryController.clear();
+                              setState(() {});
+                            },
+                            icon: const Icon(Icons.close),
+                          ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _FilterChip(
+                      label: 'Rent',
+                      selected: _purpose == ListingPurpose.rent,
+                      onSelected: () => setState(() {
+                        _purpose = _purpose == ListingPurpose.rent ? null : ListingPurpose.rent;
+                      }),
+                    ),
+                    _FilterChip(
+                      label: 'Sale',
+                      selected: _purpose == ListingPurpose.sale,
+                      onSelected: () => setState(() {
+                        _purpose = _purpose == ListingPurpose.sale ? null : ListingPurpose.sale;
+                      }),
+                    ),
+                    for (final type in PropertyType.values.take(4))
+                      _FilterChip(
+                        label: type.label,
+                        selected: _type == type,
+                        onSelected: () => setState(() {
+                          _type = _type == type ? null : type;
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  '${results.length} result${results.length == 1 ? '' : 's'}',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (results.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'No properties match your search.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            sliver: SliverList.separated(
+              itemCount: results.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) => PropertyCard(
+                listing: results[index],
+                wide: true,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FilterChip(
+      selected: selected,
+      label: Text(label),
+      onSelected: (_) => onSelected(),
     );
   }
 }
@@ -359,57 +515,164 @@ class _ComingSoonTab extends StatelessWidget {
   }
 }
 
-class _ProfileTab extends StatelessWidget {
+class _ProfileTab extends ConsumerStatefulWidget {
   final VoidCallback onSignOut;
 
   const _ProfileTab({required this.onSignOut});
 
   @override
+  ConsumerState<_ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends ConsumerState<_ProfileTab> {
+  final _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(appSettingsControllerProvider);
+    if (_nameController.text.isEmpty) {
+      _nameController.text = settings.displayName;
+    }
 
-    return Padding(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.navProfile, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: context.colors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.m),
-              border: Border.all(color: context.colors.line),
-            ),
-            child: Row(
+    return CustomScrollView(
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  backgroundColor: context.colors.primaryPale,
-                  foregroundColor: context.colors.primary,
-                  child: const Icon(Icons.person),
+                Text(l10n.navProfile, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: context.colors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.m),
+                    border: Border.all(color: context.colors.line),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: context.colors.primaryPale,
+                        foregroundColor: context.colors.primary,
+                        child: const Icon(Icons.person),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(settings.displayName, style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.profileSignedInMessage,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    l10n.profileSignedInMessage,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                const SizedBox(height: 18),
+                Text('Settings', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _nameController,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'Display name',
+                    prefixIcon: Icon(Icons.badge_outlined),
+                  ),
+                  onSubmitted: (_) => _saveName(),
+                ),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton.icon(
+                    onPressed: _saveName,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Save name'),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text('Theme', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                SegmentedButton<ThemeMode>(
+                  segments: const [
+                    ButtonSegment(
+                      value: ThemeMode.system,
+                      icon: Icon(Icons.phone_android),
+                      label: Text('System'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.light,
+                      icon: Icon(Icons.light_mode_outlined),
+                      label: Text('Light'),
+                    ),
+                    ButtonSegment(
+                      value: ThemeMode.dark,
+                      icon: Icon(Icons.dark_mode_outlined),
+                      label: Text('Dark'),
+                    ),
+                  ],
+                  selected: {settings.themeMode},
+                  onSelectionChanged: (selection) {
+                    ref.read(appSettingsControllerProvider.notifier).setThemeMode(selection.first);
+                  },
+                ),
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onSignOut,
+                    icon: const Icon(Icons.logout),
+                    label: Text(l10n.profileSignOut),
                   ),
                 ),
               ],
             ),
           ),
-          const Spacer(),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: onSignOut,
-              icon: const Icon(Icons.logout),
-              label: Text(l10n.profileSignOut),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
+  }
+
+  void _saveName() {
+    ref.read(appSettingsControllerProvider.notifier).setDisplayName(_nameController.text);
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+}
+
+extension on ListingPurpose {
+  String get label {
+    return switch (this) {
+      ListingPurpose.rent => 'Rent',
+      ListingPurpose.sale => 'Sale',
+    };
+  }
+}
+
+extension on PropertyType {
+  String get label {
+    return switch (this) {
+      PropertyType.apartment => 'Apartment',
+      PropertyType.villa => 'Villa',
+      PropertyType.house => 'House',
+      PropertyType.condominium => 'Condominium',
+      PropertyType.sharedHouse => 'Shared house',
+      PropertyType.commercial => 'Commercial',
+      PropertyType.office => 'Office',
+      PropertyType.land => 'Land',
+    };
   }
 }
