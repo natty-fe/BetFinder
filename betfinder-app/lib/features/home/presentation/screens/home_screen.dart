@@ -25,6 +25,21 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
+  final Set<String> _favoriteIds = <String>{};
+
+  void _toggleFavorite(PropertyListing listing) {
+    setState(() {
+      if (_favoriteIds.contains(listing.id)) {
+        _favoriteIds.remove(listing.id);
+      } else {
+        _favoriteIds.add(listing.id);
+      }
+    });
+    _showSnack(
+      context,
+      _favoriteIds.contains(listing.id) ? 'Saved to favorites' : 'Removed from favorites',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,10 +50,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         child: IndexedStack(
           index: _selectedIndex,
           children: [
-            _HomeTab(onSearchTap: () => setState(() => _selectedIndex = 1)),
-            const _SearchTab(),
-            _ComingSoonTab(title: l10n.navFavorites),
-            _ComingSoonTab(title: l10n.navChat),
+            _HomeTab(
+              favoriteIds: _favoriteIds,
+              onFavoriteToggle: _toggleFavorite,
+              onSearchTap: () => setState(() => _selectedIndex = 1),
+            ),
+            _SearchTab(
+              favoriteIds: _favoriteIds,
+              onFavoriteToggle: _toggleFavorite,
+            ),
+            _FavoritesTab(
+              favoriteIds: _favoriteIds,
+              onFavoriteToggle: _toggleFavorite,
+              onExplore: () => setState(() => _selectedIndex = 1),
+            ),
+            const _ChatTab(),
             _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
           ],
         ),
@@ -79,9 +105,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 }
 
 class _HomeTab extends StatefulWidget {
+  final Set<String> favoriteIds;
+  final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onSearchTap;
 
-  const _HomeTab({required this.onSearchTap});
+  const _HomeTab({
+    required this.favoriteIds,
+    required this.onFavoriteToggle,
+    required this.onSearchTap,
+  });
 
   @override
   State<_HomeTab> createState() => _HomeTabState();
@@ -125,16 +157,22 @@ class _HomeTabState extends State<_HomeTab> {
                 _HorizontalSection(
                   title: l10n.homeSectionNearby,
                   listings: mockPropertyListings.take(3).toList(),
+                  favoriteIds: widget.favoriteIds,
+                  onFavoriteToggle: widget.onFavoriteToggle,
                   onSeeAll: widget.onSearchTap,
                 ),
                 _HorizontalSection(
                   title: l10n.homeSectionRecent,
                   listings: mockPropertyListings.skip(2).take(3).toList(),
+                  favoriteIds: widget.favoriteIds,
+                  onFavoriteToggle: widget.onFavoriteToggle,
                   onSeeAll: widget.onSearchTap,
                 ),
                 _VerticalSection(
                   title: l10n.homeSectionRecommended,
                   listings: mockPropertyListings,
+                  favoriteIds: widget.favoriteIds,
+                  onFavoriteToggle: widget.onFavoriteToggle,
                   onSeeAll: widget.onSearchTap,
                 ),
               ],
@@ -236,7 +274,13 @@ class _SearchButton extends StatelessWidget {
 }
 
 class _SearchTab extends StatefulWidget {
-  const _SearchTab();
+  final Set<String> favoriteIds;
+  final ValueChanged<PropertyListing> onFavoriteToggle;
+
+  const _SearchTab({
+    required this.favoriteIds,
+    required this.onFavoriteToggle,
+  });
 
   @override
   State<_SearchTab> createState() => _SearchTabState();
@@ -529,8 +573,9 @@ class _SearchTabState extends State<_SearchTab> {
               itemBuilder: (context, index) => PropertyCard(
                 listing: results[index],
                 wide: true,
+                isFavorite: widget.favoriteIds.contains(results[index].id),
                 onTap: () => context.push(AppRoutePaths.propertyDetail(results[index].id)),
-                onFavoriteTap: () => _showSnack(context, 'Saved to favorites'),
+                onFavoriteTap: () => widget.onFavoriteToggle(results[index]),
               ),
             ),
           ),
@@ -628,11 +673,15 @@ class _CategoryRail extends StatelessWidget {
 class _HorizontalSection extends StatelessWidget {
   final String title;
   final List<PropertyListing> listings;
+  final Set<String> favoriteIds;
+  final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onSeeAll;
 
   const _HorizontalSection({
     required this.title,
     required this.listings,
+    required this.favoriteIds,
+    required this.onFavoriteToggle,
     required this.onSeeAll,
   });
 
@@ -654,8 +703,9 @@ class _HorizontalSection extends StatelessWidget {
               separatorBuilder: (_, __) => const SizedBox(width: 12),
               itemBuilder: (context, index) => PropertyCard(
                 listing: listings[index],
+                isFavorite: favoriteIds.contains(listings[index].id),
                 onTap: () => context.push(AppRoutePaths.propertyDetail(listings[index].id)),
-                onFavoriteTap: () => _showSnack(context, 'Saved to favorites'),
+                onFavoriteTap: () => onFavoriteToggle(listings[index]),
               ),
             ),
           ),
@@ -668,11 +718,15 @@ class _HorizontalSection extends StatelessWidget {
 class _VerticalSection extends StatelessWidget {
   final String title;
   final List<PropertyListing> listings;
+  final Set<String> favoriteIds;
+  final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onSeeAll;
 
   const _VerticalSection({
     required this.title,
     required this.listings,
+    required this.favoriteIds,
+    required this.onFavoriteToggle,
     required this.onSeeAll,
   });
 
@@ -692,8 +746,9 @@ class _VerticalSection extends StatelessWidget {
               child: PropertyCard(
                 listing: listing,
                 wide: true,
+                isFavorite: favoriteIds.contains(listing.id),
                 onTap: () => context.push(AppRoutePaths.propertyDetail(listing.id)),
-                onFavoriteTap: () => _showSnack(context, 'Saved to favorites'),
+                onFavoriteTap: () => onFavoriteToggle(listing),
               ),
             ),
           ),
@@ -732,35 +787,313 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _ComingSoonTab extends StatelessWidget {
-  final String title;
+class _FavoritesTab extends StatelessWidget {
+  final Set<String> favoriteIds;
+  final ValueChanged<PropertyListing> onFavoriteToggle;
+  final VoidCallback onExplore;
 
-  const _ComingSoonTab({required this.title});
+  const _FavoritesTab({
+    required this.favoriteIds,
+    required this.onFavoriteToggle,
+    required this.onExplore,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final favorites = mockPropertyListings.where((listing) => favoriteIds.contains(listing.id)).toList();
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.construction_outlined, size: 36, color: context.colors.inkFaint),
-            const SizedBox(height: 12),
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 6),
-            Text(
-              l10n.homeFeatureComingSoon,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium,
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.navFavorites, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 6),
+                Text(
+                  'Saved homes stay here during this test session.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
             ),
-          ],
+          ),
+        ),
+        if (favorites.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.favorite_border, size: 42, color: context.colors.inkFaint),
+                  const SizedBox(height: 12),
+                  Text('No favorites yet', style: Theme.of(context).textTheme.titleLarge),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Tap the heart on a property to save it here.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: onExplore,
+                    icon: const Icon(Icons.search),
+                    label: const Text('Explore properties'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            sliver: SliverList.separated(
+              itemCount: favorites.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final listing = favorites[index];
+                return PropertyCard(
+                  listing: listing,
+                  wide: true,
+                  isFavorite: true,
+                  onTap: () => context.push(AppRoutePaths.propertyDetail(listing.id)),
+                  onFavoriteTap: () => onFavoriteToggle(listing),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ChatTab extends StatefulWidget {
+  const _ChatTab();
+
+  @override
+  State<_ChatTab> createState() => _ChatTabState();
+}
+
+class _ChatTabState extends State<_ChatTab> {
+  final List<_ChatConversation> _conversations = const [
+    _ChatConversation(
+      ownerName: 'Mekdes Realty',
+      propertyTitle: 'Modern 2BR Apartment, Bole',
+      lastMessage: 'Hello, the Bole apartment is available for viewing this week.',
+      timeLabel: '09:45',
+    ),
+    _ChatConversation(
+      ownerName: 'Adama Homes',
+      propertyTitle: 'Adama Commercial Space',
+      lastMessage: 'You can send your preferred visit time.',
+      timeLabel: 'Yesterday',
+    ),
+  ];
+
+  int _selectedIndex = 0;
+  final _messageController = TextEditingController();
+  final List<String> _localMessages = <String>[];
+
+  @override
+  void dispose() {
+    _messageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _conversations[_selectedIndex];
+
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text('Chats', style: Theme.of(context).textTheme.headlineSmall),
+              ),
+              IconButton.filledTonal(
+                tooltip: 'New chat',
+                onPressed: () => _showMessage(context, 'Open a property and tap Contact to start a new chat.'),
+                icon: const Icon(Icons.add_comment_outlined),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 88,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            scrollDirection: Axis.horizontal,
+            itemCount: _conversations.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, index) {
+              final conversation = _conversations[index];
+              final selected = index == _selectedIndex;
+              return ChoiceChip(
+                selected: selected,
+                onSelected: (_) => setState(() => _selectedIndex = index),
+                avatar: const CircleAvatar(child: Icon(Icons.person, size: 16)),
+                label: SizedBox(
+                  width: 150,
+                  child: Text(
+                    conversation.ownerName,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 12),
+            children: [
+              _ConversationHeader(conversation: selected),
+              const SizedBox(height: 14),
+              _MessageBubble(text: selected.lastMessage, isMine: false),
+              const _MessageBubble(
+                text: 'Hi, I am interested. Can I get more details and schedule a visit?',
+                isMine: true,
+              ),
+              for (final message in _localMessages) _MessageBubble(text: message, isMine: true),
+            ],
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _messageController,
+                    decoration: const InputDecoration(
+                      hintText: 'Write a message',
+                      prefixIcon: Icon(Icons.message_outlined),
+                    ),
+                    onSubmitted: (_) => _sendMessage(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  tooltip: 'Send',
+                  onPressed: _sendMessage,
+                  icon: const Icon(Icons.send),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _sendMessage() {
+    final message = _messageController.text.trim();
+    if (message.isEmpty) return;
+    setState(() {
+      _localMessages.add(message);
+      _messageController.clear();
+    });
+  }
+
+  void _showMessage(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _ConversationHeader extends StatelessWidget {
+  final _ChatConversation conversation;
+
+  const _ConversationHeader({required this.conversation});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        border: Border.all(color: context.colors.line),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: context.colors.primaryPale,
+            foregroundColor: context.colors.primary,
+            child: const Icon(Icons.person),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(conversation.ownerName, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 3),
+                Text(
+                  conversation.propertyTitle,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          Text(conversation.timeLabel, style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  final String text;
+  final bool isMine;
+
+  const _MessageBubble({required this.text, required this.isMine});
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 290),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+        decoration: BoxDecoration(
+          color: isMine ? context.colors.primary : context.colors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.m),
+          border: isMine ? null : Border.all(color: context.colors.line),
+        ),
+        child: Text(
+          text,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: isMine ? Colors.white : context.colors.ink,
+              ),
         ),
       ),
     );
   }
+}
+
+class _ChatConversation {
+  final String ownerName;
+  final String propertyTitle;
+  final String lastMessage;
+  final String timeLabel;
+
+  const _ChatConversation({
+    required this.ownerName,
+    required this.propertyTitle,
+    required this.lastMessage,
+    required this.timeLabel,
+  });
 }
 
 class _ProfileTab extends ConsumerStatefulWidget {

@@ -10,12 +10,14 @@ import '../../domain/entities/property_listing.dart';
 class PropertyCard extends StatelessWidget {
   final PropertyListing listing;
   final bool wide;
+  final bool isFavorite;
   final VoidCallback? onTap;
   final VoidCallback? onFavoriteTap;
 
   const PropertyCard({
     required this.listing,
     this.wide = false,
+    this.isFavorite = false,
     this.onTap,
     this.onFavoriteTap,
     super.key,
@@ -30,8 +32,16 @@ class PropertyCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: wide
-            ? _WideCard(listing: listing, onFavoriteTap: onFavoriteTap)
-            : _CompactCard(listing: listing, onFavoriteTap: onFavoriteTap),
+            ? _WideCard(
+                listing: listing,
+                isFavorite: isFavorite,
+                onFavoriteTap: onFavoriteTap,
+              )
+            : _CompactCard(
+                listing: listing,
+                isFavorite: isFavorite,
+                onFavoriteTap: onFavoriteTap,
+              ),
       ),
     );
   }
@@ -39,9 +49,14 @@ class PropertyCard extends StatelessWidget {
 
 class _CompactCard extends StatelessWidget {
   final PropertyListing listing;
+  final bool isFavorite;
   final VoidCallback? onFavoriteTap;
 
-  const _CompactCard({required this.listing, required this.onFavoriteTap});
+  const _CompactCard({
+    required this.listing,
+    required this.isFavorite,
+    required this.onFavoriteTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +65,12 @@ class _CompactCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _PropertyImage(listing: listing, height: 126, onFavoriteTap: onFavoriteTap),
+          _PropertyImage(
+            listing: listing,
+            height: 126,
+            isFavorite: isFavorite,
+            onFavoriteTap: onFavoriteTap,
+          ),
           _PropertyBody(listing: listing),
         ],
       ),
@@ -60,9 +80,14 @@ class _CompactCard extends StatelessWidget {
 
 class _WideCard extends StatelessWidget {
   final PropertyListing listing;
+  final bool isFavorite;
   final VoidCallback? onFavoriteTap;
 
-  const _WideCard({required this.listing, required this.onFavoriteTap});
+  const _WideCard({
+    required this.listing,
+    required this.isFavorite,
+    required this.onFavoriteTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +95,12 @@ class _WideCard extends StatelessWidget {
       children: [
         SizedBox(
           width: 122,
-          child: _PropertyImage(listing: listing, height: 132, onFavoriteTap: onFavoriteTap),
+          child: _PropertyImage(
+            listing: listing,
+            height: 132,
+            isFavorite: isFavorite,
+            onFavoriteTap: onFavoriteTap,
+          ),
         ),
         Expanded(child: _PropertyBody(listing: listing)),
       ],
@@ -81,11 +111,13 @@ class _WideCard extends StatelessWidget {
 class _PropertyImage extends StatelessWidget {
   final PropertyListing listing;
   final double height;
+  final bool isFavorite;
   final VoidCallback? onFavoriteTap;
 
   const _PropertyImage({
     required this.listing,
     required this.height,
+    required this.isFavorite,
     required this.onFavoriteTap,
   });
 
@@ -111,8 +143,9 @@ class _PropertyImage extends StatelessWidget {
             top: 8,
             right: 8,
             child: _CircleIconButton(
-              icon: Icons.favorite_border,
+              icon: isFavorite ? Icons.favorite : Icons.favorite_border,
               semanticLabel: l10n.homeFavoriteTooltip,
+              isActive: isFavorite,
               onPressed: onFavoriteTap,
             ),
           ),
@@ -216,11 +249,13 @@ class _PropertyBody extends StatelessWidget {
 class _CircleIconButton extends StatelessWidget {
   final IconData icon;
   final String semanticLabel;
+  final bool isActive;
   final VoidCallback? onPressed;
 
   const _CircleIconButton({
     required this.icon,
     required this.semanticLabel,
+    required this.isActive,
     required this.onPressed,
   });
 
@@ -234,7 +269,7 @@ class _CircleIconButton extends StatelessWidget {
         onPressed: onPressed,
         style: IconButton.styleFrom(
           backgroundColor: Colors.white.withValues(alpha: 0.92),
-          foregroundColor: context.colors.primary,
+          foregroundColor: isActive ? context.colors.danger : context.colors.primary,
           fixedSize: const Size(30, 30),
           minimumSize: const Size(30, 30),
           padding: EdgeInsets.zero,
