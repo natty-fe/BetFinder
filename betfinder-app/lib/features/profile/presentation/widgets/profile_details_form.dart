@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../application/profile_details_controller.dart';
 
 class ProfileDetailsForm extends ConsumerStatefulWidget {
@@ -50,6 +51,7 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
   Widget build(BuildContext context) {
     final state = ref.watch(profileDetailsControllerProvider);
     final details = state.details;
+    final l10n = AppLocalizations.of(context);
 
     if (!_didHydrate && state.hasLoaded) {
       _nameController.text = details.fullName;
@@ -85,7 +87,7 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                 right: 0,
                 bottom: 0,
                 child: IconButton.filled(
-                  tooltip: 'Change profile photo',
+                  tooltip: l10n.profileChangePhotoTooltip,
                   onPressed: state.isSaving
                       ? null
                       : ref.read(profileDetailsControllerProvider.notifier).pickAndUploadPhoto,
@@ -99,18 +101,18 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
         TextField(
           controller: _nameController,
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(
-            labelText: 'Name',
-            prefixIcon: Icon(Icons.person_outline),
+          decoration: InputDecoration(
+            labelText: l10n.profileNameLabel,
+            prefixIcon: const Icon(Icons.person_outline),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _fatherNameController,
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(
-            labelText: "Father's name",
-            prefixIcon: Icon(Icons.family_restroom_outlined),
+          decoration: InputDecoration(
+            labelText: l10n.profileFatherNameLabel,
+            prefixIcon: const Icon(Icons.family_restroom_outlined),
           ),
         ),
         const SizedBox(height: 12),
@@ -118,10 +120,10 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
           controller: _phoneController,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(
-            labelText: 'Phone number',
-            hintText: '+2519xxxxxxxx',
-            prefixIcon: Icon(Icons.phone_outlined),
+          decoration: InputDecoration(
+            labelText: l10n.profilePhoneNumberLabel,
+            hintText: l10n.profilePhoneHint,
+            prefixIcon: const Icon(Icons.phone_outlined),
           ),
         ),
         const SizedBox(height: 12),
@@ -129,9 +131,9 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
           controller: _emailController,
           keyboardType: TextInputType.emailAddress,
           textInputAction: TextInputAction.done,
-          decoration: const InputDecoration(
-            labelText: 'Email',
-            prefixIcon: Icon(Icons.email_outlined),
+          decoration: InputDecoration(
+            labelText: l10n.commonEmail,
+            prefixIcon: const Icon(Icons.email_outlined),
           ),
           onSubmitted: (_) => _save(),
         ),
@@ -155,7 +157,7 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : const Icon(Icons.save_outlined),
-          label: const Text('Save profile'),
+          label: Text(l10n.profileSaveButton),
         ),
       ],
     );

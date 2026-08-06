@@ -10,6 +10,7 @@ import '../../application/location_providers.dart';
 import '../../data/ethiopia_location_options.dart';
 import '../../domain/entities/ethiopian_location.dart';
 import '../location_failure_text.dart';
+import '../widgets/location_picker.dart';
 
 class LocationOnboardingScreen extends ConsumerStatefulWidget {
   const LocationOnboardingScreen({super.key});
@@ -22,9 +23,16 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
   @override
   void initState() {
     super.initState();
-    Future.microtask(
-      () => ref.read(locationControllerProvider.notifier).loadSavedLocation(),
-    );
+    Future.microtask(_loadLocation);
+  }
+
+  Future<void> _loadLocation() async {
+    final controller = ref.read(locationControllerProvider.notifier);
+    await controller.loadSavedLocation();
+    final state = ref.read(locationControllerProvider);
+    if (!state.isConfirmed && !state.isManualEntry) {
+      await controller.detectLocation();
+    }
   }
 
   @override
@@ -65,7 +73,11 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
               LinearProgressIndicator(color: context.colors.accent),
               const SizedBox(height: 16),
             ],
-            _DetectedLocationCard(location: selected),
+            _DetectedLocationCard(
+              location: selected,
+              isDetecting: state.isDetecting,
+              isManual: state.isManualEntry,
+            ),
             if (errorText != null) ...[
               const SizedBox(height: 12),
               _ErrorBanner(message: errorText),
@@ -96,7 +108,7 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
             ),
             if (state.isManualEntry) ...[
               const SizedBox(height: 22),
-              _ManualLocationPicker(
+              ManualLocationPicker(
                 selected: selected,
                 regionOptions: regionOptions,
                 onChanged: controller.selectManualLocation,
@@ -139,8 +151,14 @@ class _LocationTrail extends StatelessWidget {
 
 class _DetectedLocationCard extends StatelessWidget {
   final EthiopianLocation location;
+  final bool isDetecting;
+  final bool isManual;
 
-  const _DetectedLocationCard({required this.location});
+  const _DetectedLocationCard({
+    required this.location,
+    required this.isDetecting,
+    required this.isManual,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -157,13 +175,17 @@ class _DetectedLocationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            l10n.locationDetectedLabel,
+            isManual ? l10n.locationManualTitle : l10n.locationDetectedLabel,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: context.colors.inkFaint,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 0.6,
                 ),
           ),
+          if (isDetecting) ...[
+            const SizedBox(height: 10),
+            LinearProgressIndicator(color: context.colors.accent),
+          ],
           const SizedBox(height: 12),
           _LocationRow(label: l10n.locationCountryLabel, value: location.country),
           _LocationRow(label: l10n.locationRegionLabel, value: location.region),
@@ -201,112 +223,6 @@ class _LocationRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ManualLocationPicker extends StatelessWidget {
-  final EthiopianLocation selected;
-  final List<EthiopiaRegionOption> regionOptions;
-  final ValueChanged<EthiopianLocation> onChanged;
-
-  const _ManualLocationPicker({
-    required this.selected,
-    required this.regionOptions,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final selectedRegion = _regionFor(selected);
-    final selectedCity = _cityFor(selectedRegion, selected);
-    final selectedWoreda = selectedCity.woredas.contains(selected.woreda)
-        ? selected.woreda
-        : selectedCity.woredas.first;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l10n.locationManualTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<EthiopiaRegionOption>(
-          initialValue: selectedRegion,
-          items: regionOptions.map((region) {
-            return DropdownMenuItem(
-              value: region,
-              child: Text(region.name, overflow: TextOverflow.ellipsis),
-            );
-          }).toList(),
-          onChanged: (region) {
-            if (region == null) return;
-            final city = region.cities.first;
-            onChanged(_locationFrom(region, city, city.woredas.first));
-          },
-          decoration: InputDecoration(labelText: l10n.locationRegionLabel),
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<EthiopiaCityOption>(
-          initialValue: selectedCity,
-          items: selectedRegion.cities.map((city) {
-            return DropdownMenuItem(
-              value: city,
-              child: Text(city.name, overflow: TextOverflow.ellipsis),
-            );
-          }).toList(),
-          onChanged: (city) {
-            if (city == null) return;
-            onChanged(_locationFrom(selectedRegion, city, city.woredas.first));
-          },
-          decoration: InputDecoration(labelText: l10n.locationCityLabel),
-        ),
-        const SizedBox(height: 10),
-        DropdownButtonFormField<String>(
-          initialValue: selectedWoreda,
-          items: selectedCity.woredas.map((woreda) {
-            return DropdownMenuItem(
-              value: woreda,
-              child: Text(woreda, overflow: TextOverflow.ellipsis),
-            );
-          }).toList(),
-          onChanged: (woreda) {
-            if (woreda == null) return;
-            onChanged(_locationFrom(selectedRegion, selectedCity, woreda));
-          },
-          decoration: InputDecoration(labelText: l10n.locationWoredaLabel),
-        ),
-      ],
-    );
-  }
-
-  EthiopiaRegionOption _regionFor(EthiopianLocation location) {
-    return regionOptions.firstWhere(
-      (region) => region.name == location.region,
-      orElse: () => regionOptions.first,
-    );
-  }
-
-  EthiopiaCityOption _cityFor(EthiopiaRegionOption region, EthiopianLocation location) {
-    return region.cities.firstWhere(
-      (city) => city.name == location.city,
-      orElse: () => region.cities.first,
-    );
-  }
-
-  EthiopianLocation _locationFrom(
-    EthiopiaRegionOption region,
-    EthiopiaCityOption city,
-    String woreda,
-  ) {
-    return EthiopianLocation(
-      country: 'Ethiopia',
-      region: region.name,
-      city: city.name,
-      subcity: city.name,
-      woreda: woreda,
     );
   }
 }

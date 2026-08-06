@@ -10,6 +10,10 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../location/application/location_providers.dart';
 import '../../../location/data/ethiopia_location_options.dart';
+import '../../../location/domain/entities/ethiopian_location.dart';
+import '../../../location/presentation/location_failure_text.dart';
+import '../../../location/presentation/widgets/location_picker.dart';
+import '../../../onboarding/application/usage_intent_providers.dart';
 import '../../../profile/application/profile_details_controller.dart';
 import '../../../profile/presentation/widgets/profile_details_form.dart';
 import '../../../properties/data/mock_property_listings.dart';
@@ -814,7 +818,7 @@ class _FavoritesTab extends StatelessWidget {
                 Text(l10n.navFavorites, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 6),
                 Text(
-                  'Saved homes stay here during this test session.',
+                  l10n.favoritesSavedSession,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
@@ -831,10 +835,10 @@ class _FavoritesTab extends StatelessWidget {
                 children: [
                   Icon(Icons.favorite_border, size: 42, color: context.colors.inkFaint),
                   const SizedBox(height: 12),
-                  Text('No favorites yet', style: Theme.of(context).textTheme.titleLarge),
+                  Text(l10n.favoritesEmptyTitle, style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 6),
                   Text(
-                    'Tap the heart on a property to save it here.',
+                    l10n.favoritesEmptySubtitle,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
@@ -842,7 +846,7 @@ class _FavoritesTab extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onExplore,
                     icon: const Icon(Icons.search),
-                    label: const Text('Explore properties'),
+                    label: Text(l10n.favoritesExplore),
                   ),
                 ],
               ),
@@ -906,6 +910,7 @@ class _ChatTabState extends State<_ChatTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final selected = _conversations[_selectedIndex];
 
     return Column(
@@ -915,11 +920,11 @@ class _ChatTabState extends State<_ChatTab> {
           child: Row(
             children: [
               Expanded(
-                child: Text('Chats', style: Theme.of(context).textTheme.headlineSmall),
+                child: Text(l10n.chatTitle, style: Theme.of(context).textTheme.headlineSmall),
               ),
               IconButton.filledTonal(
-                tooltip: 'New chat',
-                onPressed: () => _showMessage(context, 'Open a property and tap Contact to start a new chat.'),
+                tooltip: l10n.chatNewTooltip,
+                onPressed: () => _showMessage(context, l10n.chatNewMessage),
                 icon: const Icon(Icons.add_comment_outlined),
               ),
             ],
@@ -974,16 +979,16 @@ class _ChatTabState extends State<_ChatTab> {
                 Expanded(
                   child: TextField(
                     controller: _messageController,
-                    decoration: const InputDecoration(
-                      hintText: 'Write a message',
-                      prefixIcon: Icon(Icons.message_outlined),
+                    decoration: InputDecoration(
+                      hintText: l10n.chatInputHint,
+                      prefixIcon: const Icon(Icons.message_outlined),
                     ),
                     onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  tooltip: 'Send',
+                  tooltip: l10n.chatSendTooltip,
                   onPressed: _sendMessage,
                   icon: const Icon(Icons.send),
                 ),
@@ -1107,10 +1112,24 @@ class _ProfileTab extends ConsumerStatefulWidget {
 
 class _ProfileTabState extends ConsumerState<_ProfileTab> {
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(locationControllerProvider.notifier).loadSavedLocation(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsControllerProvider);
     final profile = ref.watch(profileDetailsControllerProvider).details;
+    final usageIntent = ref.watch(usageIntentControllerProvider).selectedIntent;
+    final locationState = ref.watch(locationControllerProvider);
+    final locationController = ref.read(locationControllerProvider.notifier);
+    final regionOptions = ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
+    final selectedLocation = locationState.selectedLocation ?? ethiopiaLocationOptions.first;
+    final locationError = locationFailureText(l10n, locationState.failureReason);
 
     return CustomScrollView(
       slivers: [
@@ -1120,34 +1139,40 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.navProfile, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 18),
+                Text(l10n.profileAccountTitle, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: context.colors.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.m),
+                    color: context.colors.primaryPale,
+                    borderRadius: BorderRadius.circular(AppRadius.l),
                     border: Border.all(color: context.colors.line),
                   ),
                   child: Row(
                     children: [
                       CircleAvatar(
-                        backgroundColor: context.colors.primaryPale,
+                        radius: 31,
+                        backgroundColor: context.colors.surface,
                         foregroundColor: context.colors.primary,
-                        child: const Icon(Icons.person),
+                        foregroundImage: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
+                            ? null
+                            : NetworkImage(profile.avatarUrl!),
+                        child: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
+                            ? const Icon(Icons.person, size: 31)
+                            : null,
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              profile.fullName.isEmpty ? 'BetFinder user' : profile.fullName,
-                              style: Theme.of(context).textTheme.titleMedium,
+                              profile.fullName.isEmpty ? l10n.profileDefaultName : profile.fullName,
+                              style: Theme.of(context).textTheme.titleLarge,
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              profile.email.isEmpty ? l10n.profileSignedInMessage : profile.email,
+                              profile.email.isEmpty ? l10n.profileCompleteDetails : profile.email,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
@@ -1157,48 +1182,125 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text('Settings', style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<ThemeMode>(
-                  initialValue: settings.themeMode,
-                  decoration: const InputDecoration(
-                    labelText: 'Theme',
-                    prefixIcon: Icon(Icons.palette_outlined),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: ThemeMode.system, child: Text('System')),
-                    DropdownMenuItem(value: ThemeMode.light, child: Text('Light')),
-                    DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+                _SellerToolsCard(
+                  isSeller: usageIntent == UsageIntent.seller,
+                  l10n: l10n,
+                  onPostProperty: () => context.push(AppRoutePaths.postProperty),
+                ),
+                const SizedBox(height: 14),
+                _SettingsCard(
+                  title: l10n.profilePreferencesTitle,
+                  icon: Icons.tune,
+                  children: [
+                    DropdownButtonFormField<ThemeMode>(
+                      initialValue: settings.themeMode,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: l10n.profileThemeLabel,
+                        prefixIcon: Icon(Icons.palette_outlined),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: ThemeMode.system, child: Text(l10n.commonSystem)),
+                        DropdownMenuItem(value: ThemeMode.light, child: Text(l10n.commonLight)),
+                        DropdownMenuItem(value: ThemeMode.dark, child: Text(l10n.commonDark)),
+                      ],
+                      onChanged: (mode) {
+                        if (mode == null) return;
+                        ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<AppLanguage>(
+                      initialValue: settings.language,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: l10n.profileLanguageLabel,
+                        prefixIcon: Icon(Icons.language),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: AppLanguage.system, child: Text(l10n.commonSystem)),
+                        DropdownMenuItem(value: AppLanguage.english, child: Text(l10n.commonEnglish)),
+                        DropdownMenuItem(value: AppLanguage.amharic, child: Text(l10n.commonAmharic)),
+                      ],
+                      onChanged: (language) {
+                        if (language == null) return;
+                        ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                      },
+                    ),
                   ],
-                  onChanged: (mode) {
-                    if (mode == null) return;
-                    ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
-                  },
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<AppLanguage>(
-                  initialValue: settings.language,
-                  decoration: const InputDecoration(
-                    labelText: 'Language',
-                    prefixIcon: Icon(Icons.language),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: AppLanguage.system, child: Text('System')),
-                    DropdownMenuItem(value: AppLanguage.english, child: Text('English')),
-                    DropdownMenuItem(value: AppLanguage.amharic, child: Text('Amharic')),
+                const SizedBox(height: 14),
+                _SettingsCard(
+                  title: l10n.profileLocationTitle,
+                  icon: Icons.location_on_outlined,
+                  children: [
+                    _LocationSummary(location: selectedLocation),
+                    if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(color: context.colors.accent),
+                    ],
+                    if (locationError != null) ...[
+                      const SizedBox(height: 12),
+                      _InlineError(message: locationError),
+                    ],
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: locationState.isDetecting || locationState.isSaving
+                                ? null
+                                : locationController.detectLocation,
+                            icon: const Icon(Icons.my_location),
+                            label: Text(l10n.commonAuto),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: locationState.isSaving
+                                ? null
+                                : locationController.chooseManualEntry,
+                            icon: const Icon(Icons.edit_location_alt_outlined),
+                            label: Text(l10n.commonManual),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (locationState.isManualEntry) ...[
+                      const SizedBox(height: 14),
+                      ManualLocationPicker(
+                        selected: selectedLocation,
+                        regionOptions: regionOptions,
+                        onChanged: locationController.selectManualLocation,
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: locationState.isSaving ? null : locationController.confirmLocation,
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: Text(
+                          locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation,
+                        ),
+                      ),
+                    ),
                   ],
-                  onChanged: (language) {
-                    if (language == null) return;
-                    ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
-                  },
                 ),
-                const SizedBox(height: 18),
-                const ProfileDetailsForm(
-                  title: 'Profile details',
-                  subtitle: 'Update your name, father name, phone, email, and photo.',
-                  showHeader: false,
+                const SizedBox(height: 14),
+                _SettingsCard(
+                  title: l10n.profileDetailsTitle,
+                  icon: Icons.badge_outlined,
+                  children: [
+                    ProfileDetailsForm(
+                      title: l10n.profileDetailsTitle,
+                      subtitle: l10n.profileDetailsSubtitle,
+                      showHeader: false,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -1217,6 +1319,155 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
 
 }
 
+class _SettingsCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  const _SettingsCard({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        border: Border.all(color: context.colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, color: context.colors.primary, size: 20),
+              const SizedBox(width: 8),
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _SellerToolsCard extends StatelessWidget {
+  final bool isSeller;
+  final AppLocalizations l10n;
+  final VoidCallback onPostProperty;
+
+  const _SellerToolsCard({
+    required this.isSeller,
+    required this.l10n,
+    required this.onPostProperty,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isSeller ? context.colors.primaryPale : context.colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        border: Border.all(color: context.colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: context.colors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.s),
+                ),
+                child: Icon(Icons.add_home_work_outlined, color: context.colors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.profileSellerToolsTitle, style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 3),
+                    Text(
+                      isSeller
+                          ? l10n.profileSellerToolsSellerSubtitle
+                          : l10n.profileSellerToolsBuyerSubtitle,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onPostProperty,
+            icon: const Icon(Icons.photo_camera_outlined),
+            label: Text(l10n.profilePostPropertyWithPhotos),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocationSummary extends StatelessWidget {
+  final EthiopianLocation location;
+
+  const _LocationSummary({required this.location});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: context.colors.primaryPale,
+        borderRadius: BorderRadius.circular(AppRadius.s),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(location.region, style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            '${location.city} - ${location.woreda}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InlineError extends StatelessWidget {
+  final String message;
+
+  const _InlineError({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      message,
+      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: context.colors.danger,
+            fontWeight: FontWeight.w700,
+          ),
+    );
+  }
+}
+
 class _FilterSectionTitle extends StatelessWidget {
   final String label;
 
@@ -1233,18 +1484,20 @@ class _NotificationsSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Notifications', style: Theme.of(context).textTheme.titleLarge),
+          Text(l10n.notificationsTitle, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           ListTile(
             leading: const Icon(Icons.verified_outlined),
-            title: const Text('Verified listings are prioritized'),
-            subtitle: const Text('Owner alerts and saved-search notifications will appear here.'),
+            title: Text(l10n.notificationsVerifiedTitle),
+            subtitle: Text(l10n.notificationsVerifiedSubtitle),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
           ),
           const SizedBox(height: 8),
@@ -1252,7 +1505,7 @@ class _NotificationsSheet extends StatelessWidget {
             width: double.infinity,
             child: FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Done'),
+              child: Text(l10n.commonDone),
             ),
           ),
         ],

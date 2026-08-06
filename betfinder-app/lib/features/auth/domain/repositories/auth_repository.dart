@@ -16,6 +16,8 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  Future<Result<void>> sendPasswordResetEmail(String email);
+
   /// Requests an OTP be sent to [phoneNumber] via SMS.
   /// [phoneNumber] must already be in E.164 format (e.g. +251912345678) —
   /// formatting/validation happens in the use case, not here.

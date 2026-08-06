@@ -67,21 +67,21 @@ class AppColors extends ThemeExtension<AppColors> {
 
   static const dark = AppColors(
     bg: Color(0xFF0F1715),
-    primary: Color(0xFF163832),
-    primaryLight: Color(0xFF2D5F52),
-    primaryPale: Color(0xFF1B2A26),
+    primary: Color(0xFF62D6BF),
+    primaryLight: Color(0xFF91E7D5),
+    primaryPale: Color(0xFF183B35),
     accent: Color(0xFFE8A33D),
-    accentDeep: Color(0xFFC97829),
-    surface: Color(0xFF17221F),
-    ink: Color(0xFFF1F3F0),
-    inkSoft: Color(0xFFA9B5B0),
-    inkFaint: Color(0xFF657069),
-    line: Color(0xFF26332F),
-    success: Color(0xFF2F855A),
+    accentDeep: Color(0xFFF2B861),
+    surface: Color(0xFF17231F),
+    ink: Color(0xFFF7FAF8),
+    inkSoft: Color(0xFFC4D0CB),
+    inkFaint: Color(0xFF93A19B),
+    line: Color(0xFF33433E),
+    success: Color(0xFF57C88D),
     successPale: Color(0xFF12261D),
-    danger: Color(0xFFC0392B),
+    danger: Color(0xFFFF7A6D),
     dangerPale: Color(0xFF2A1A18),
-    verified: Color(0xFF1B6F5C),
+    verified: Color(0xFF33B996),
   );
 
   @override

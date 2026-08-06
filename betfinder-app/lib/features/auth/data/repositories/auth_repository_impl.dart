@@ -41,6 +41,18 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<void>> sendPasswordResetEmail(String email) async {
+    try {
+      await _remote.sendPasswordResetEmail(email);
+      return const Success(null);
+    } on supabase.AuthException catch (e) {
+      return Error(AuthFailure(AuthFailureReason.unknown, e.message));
+    } catch (_) {
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
   Future<Result<void>> sendOtp(String phoneNumber) async {
     try {
       await _remote.sendOtp(phoneNumber);

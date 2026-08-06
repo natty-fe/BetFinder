@@ -150,6 +150,181 @@ class AppLocalizationsAm extends AppLocalizations {
   String get profileSignOut => 'ውጣ';
 
   @override
+  String get commonSystem => 'ስርዓት';
+
+  @override
+  String get commonEnglish => 'እንግሊዝኛ';
+
+  @override
+  String get commonAmharic => 'አማርኛ';
+
+  @override
+  String get commonLight => 'ብሩህ';
+
+  @override
+  String get commonDark => 'ጨለማ';
+
+  @override
+  String get commonAuto => 'ራስ-ሰር';
+
+  @override
+  String get commonManual => 'በእጅ';
+
+  @override
+  String get commonEmail => 'ኢሜይል';
+
+  @override
+  String get commonPassword => 'የይለፍ ቃል';
+
+  @override
+  String get commonDone => 'ተጠናቋል';
+
+  @override
+  String get splashTagline => 'በኢትዮጵያ የታመኑ ቤቶችን ያግኙ';
+
+  @override
+  String get splashFooter => 'ቤቶች። አካባቢዎች። እምነት።';
+
+  @override
+  String get authWelcomeBack => 'እንኳን ተመለሱ';
+
+  @override
+  String get authCreateAccountTitle => 'የBetFinder መለያዎን ይፍጠሩ';
+
+  @override
+  String get authCreateAccountSubtitle =>
+      'ቤቶችን ለማስቀመጥ፣ ከባለቤቶች ጋር ለመወያየት እና መገለጫዎን ለማስተዳደር በኢሜይል ይመዝገቡ።';
+
+  @override
+  String get authSignInSubtitle => 'በኢሜይልዎ እና በይለፍ ቃልዎ ይግቡ።';
+
+  @override
+  String get authEmailHint => 'you@example.com';
+
+  @override
+  String get authPasswordHint => 'ቢያንስ 6 ፊደላት';
+
+  @override
+  String get authCreateAccountButton => 'መለያ ፍጠር';
+
+  @override
+  String get authSignInButton => 'ግባ';
+
+  @override
+  String get authForgotPassword => 'የይለፍ ቃል ረሱ?';
+
+  @override
+  String get authSendingResetEmail => 'የመቀየሪያ ኢሜይል በመላክ ላይ...';
+
+  @override
+  String get authAlreadyHaveAccount => 'መለያ አለዎት? ይግቡ';
+
+  @override
+  String get authNewHere => 'አዲስ ነዎት? መለያ ይፍጠሩ';
+
+  @override
+  String get profileAccountTitle => 'መለያ';
+
+  @override
+  String get profileDefaultName => 'የBetFinder ተጠቃሚ';
+
+  @override
+  String get profileCompleteDetails => 'የመገለጫ መረጃዎን ከታች ያሟሉ።';
+
+  @override
+  String get profilePreferencesTitle => 'ምርጫዎች';
+
+  @override
+  String get profileThemeLabel => 'ገጽታ';
+
+  @override
+  String get profileLanguageLabel => 'ቋንቋ';
+
+  @override
+  String get profileLocationTitle => 'አካባቢ';
+
+  @override
+  String get profileSaveLocation => 'አካባቢ አስቀምጥ';
+
+  @override
+  String get profileSavingLocation => 'አካባቢ በማስቀመጥ ላይ...';
+
+  @override
+  String get profileDetailsTitle => 'የመገለጫ መረጃ';
+
+  @override
+  String get profileDetailsSubtitle => 'ስም፣ የአባት ስም፣ ስልክ፣ ኢሜይል እና ፎቶ ያዘምኑ።';
+
+  @override
+  String get profileNameLabel => 'ስም';
+
+  @override
+  String get profileFatherNameLabel => 'የአባት ስም';
+
+  @override
+  String get profilePhoneNumberLabel => 'ስልክ ቁጥር';
+
+  @override
+  String get profilePhoneHint => '+2519xxxxxxxx';
+
+  @override
+  String get profileChangePhotoTooltip => 'የመገለጫ ፎቶ ቀይር';
+
+  @override
+  String get profileSaveButton => 'መገለጫ አስቀምጥ';
+
+  @override
+  String get profileSellerToolsTitle => 'የሻጭ መሳሪያዎች';
+
+  @override
+  String get profileSellerToolsSellerSubtitle =>
+      'የቤት ፎቶዎችን ይጫኑ እና ንብረትዎን ያስገቡ።';
+
+  @override
+  String get profileSellerToolsBuyerSubtitle =>
+      'ቤት ማከራየት ወይም መሸጥ ይፈልጋሉ? እዚህ ይለጥፉ።';
+
+  @override
+  String get profilePostPropertyWithPhotos => 'ንብረት ከፎቶዎች ጋር ለጥፍ';
+
+  @override
+  String get favoritesSavedSession => 'ያስቀመጧቸው ቤቶች በዚህ የሙከራ ጊዜ እዚህ ይቆያሉ።';
+
+  @override
+  String get favoritesEmptyTitle => 'እስካሁን የተቀመጠ የለም';
+
+  @override
+  String get favoritesEmptySubtitle => 'ንብረት ለማስቀመጥ የልብ ምልክቱን ይንኩ።';
+
+  @override
+  String get favoritesExplore => 'ንብረቶችን ፈልግ';
+
+  @override
+  String get chatTitle => 'ውይይቶች';
+
+  @override
+  String get chatNewTooltip => 'አዲስ ውይይት';
+
+  @override
+  String get chatNewMessage => 'አዲስ ውይይት ለመጀመር ንብረት ይክፈቱ እና Contact ይንኩ።';
+
+  @override
+  String get chatInputHint => 'መልእክት ይጻፉ';
+
+  @override
+  String get chatSendTooltip => 'ላክ';
+
+  @override
+  String get notificationsTitle => 'ማሳወቂያዎች';
+
+  @override
+  String get notificationsVerifiedTitle => 'የተረጋገጡ ዝርዝሮች ቅድሚያ ያገኛሉ';
+
+  @override
+  String get notificationsVerifiedSubtitle =>
+      'የባለቤት ማሳወቂያዎች እና የተቀመጡ ፍለጋ ማሳወቂያዎች እዚህ ይታያሉ።';
+
+  @override
   String get locationOnboardingTitle => 'አካባቢዎን ይምረጡ';
 
   @override

@@ -350,6 +350,348 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get profileSignOut;
 
+  /// No description provided for @commonSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get commonSystem;
+
+  /// No description provided for @commonEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get commonEnglish;
+
+  /// No description provided for @commonAmharic.
+  ///
+  /// In en, this message translates to:
+  /// **'Amharic'**
+  String get commonAmharic;
+
+  /// No description provided for @commonLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get commonLight;
+
+  /// No description provided for @commonDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get commonDark;
+
+  /// No description provided for @commonAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get commonAuto;
+
+  /// No description provided for @commonManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get commonManual;
+
+  /// No description provided for @commonEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get commonEmail;
+
+  /// No description provided for @commonPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get commonPassword;
+
+  /// No description provided for @commonDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get commonDone;
+
+  /// No description provided for @splashTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Find trusted homes in Ethiopia'**
+  String get splashTagline;
+
+  /// No description provided for @splashFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Homes. Locations. Confidence.'**
+  String get splashFooter;
+
+  /// No description provided for @authWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get authWelcomeBack;
+
+  /// No description provided for @authCreateAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your BetFinder account'**
+  String get authCreateAccountTitle;
+
+  /// No description provided for @authCreateAccountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up with email to save homes, chat with owners, and manage your profile.'**
+  String get authCreateAccountSubtitle;
+
+  /// No description provided for @authSignInSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your email and password.'**
+  String get authSignInSubtitle;
+
+  /// No description provided for @authEmailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'you@example.com'**
+  String get authEmailHint;
+
+  /// No description provided for @authPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get authPasswordHint;
+
+  /// No description provided for @authCreateAccountButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get authCreateAccountButton;
+
+  /// No description provided for @authSignInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get authSignInButton;
+
+  /// No description provided for @authForgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get authForgotPassword;
+
+  /// No description provided for @authSendingResetEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending reset email...'**
+  String get authSendingResetEmail;
+
+  /// No description provided for @authAlreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get authAlreadyHaveAccount;
+
+  /// No description provided for @authNewHere.
+  ///
+  /// In en, this message translates to:
+  /// **'New here? Create an account'**
+  String get authNewHere;
+
+  /// No description provided for @profileAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get profileAccountTitle;
+
+  /// No description provided for @profileDefaultName.
+  ///
+  /// In en, this message translates to:
+  /// **'BetFinder user'**
+  String get profileDefaultName;
+
+  /// No description provided for @profileCompleteDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your profile details below.'**
+  String get profileCompleteDetails;
+
+  /// No description provided for @profilePreferencesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get profilePreferencesTitle;
+
+  /// No description provided for @profileThemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get profileThemeLabel;
+
+  /// No description provided for @profileLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get profileLanguageLabel;
+
+  /// No description provided for @profileLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get profileLocationTitle;
+
+  /// No description provided for @profileSaveLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Save location'**
+  String get profileSaveLocation;
+
+  /// No description provided for @profileSavingLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving location...'**
+  String get profileSavingLocation;
+
+  /// No description provided for @profileDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile details'**
+  String get profileDetailsTitle;
+
+  /// No description provided for @profileDetailsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update your name, father name, phone, email, and photo.'**
+  String get profileDetailsSubtitle;
+
+  /// No description provided for @profileNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get profileNameLabel;
+
+  /// No description provided for @profileFatherNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Father\'s name'**
+  String get profileFatherNameLabel;
+
+  /// No description provided for @profilePhoneNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get profilePhoneNumberLabel;
+
+  /// No description provided for @profilePhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'+2519xxxxxxxx'**
+  String get profilePhoneHint;
+
+  /// No description provided for @profileChangePhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile photo'**
+  String get profileChangePhotoTooltip;
+
+  /// No description provided for @profileSaveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Save profile'**
+  String get profileSaveButton;
+
+  /// No description provided for @profileSellerToolsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller tools'**
+  String get profileSellerToolsTitle;
+
+  /// No description provided for @profileSellerToolsSellerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload house photos and submit your property.'**
+  String get profileSellerToolsSellerSubtitle;
+
+  /// No description provided for @profileSellerToolsBuyerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Need to rent or sell a house? Post it here.'**
+  String get profileSellerToolsBuyerSubtitle;
+
+  /// No description provided for @profilePostPropertyWithPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Post property with photos'**
+  String get profilePostPropertyWithPhotos;
+
+  /// No description provided for @favoritesSavedSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved homes stay here during this test session.'**
+  String get favoritesSavedSession;
+
+  /// No description provided for @favoritesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No favorites yet'**
+  String get favoritesEmptyTitle;
+
+  /// No description provided for @favoritesEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on a property to save it here.'**
+  String get favoritesEmptySubtitle;
+
+  /// No description provided for @favoritesExplore.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore properties'**
+  String get favoritesExplore;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatTitle;
+
+  /// No description provided for @chatNewTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get chatNewTooltip;
+
+  /// No description provided for @chatNewMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a property and tap Contact to start a new chat.'**
+  String get chatNewMessage;
+
+  /// No description provided for @chatInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message'**
+  String get chatInputHint;
+
+  /// No description provided for @chatSendTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSendTooltip;
+
+  /// No description provided for @notificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// No description provided for @notificationsVerifiedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified listings are prioritized'**
+  String get notificationsVerifiedTitle;
+
+  /// No description provided for @notificationsVerifiedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner alerts and saved-search notifications will appear here.'**
+  String get notificationsVerifiedSubtitle;
+
   /// No description provided for @locationOnboardingTitle.
   ///
   /// In en, this message translates to:

@@ -153,6 +153,185 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileSignOut => 'Sign out';
 
   @override
+  String get commonSystem => 'System';
+
+  @override
+  String get commonEnglish => 'English';
+
+  @override
+  String get commonAmharic => 'Amharic';
+
+  @override
+  String get commonLight => 'Light';
+
+  @override
+  String get commonDark => 'Dark';
+
+  @override
+  String get commonAuto => 'Auto';
+
+  @override
+  String get commonManual => 'Manual';
+
+  @override
+  String get commonEmail => 'Email';
+
+  @override
+  String get commonPassword => 'Password';
+
+  @override
+  String get commonDone => 'Done';
+
+  @override
+  String get splashTagline => 'Find trusted homes in Ethiopia';
+
+  @override
+  String get splashFooter => 'Homes. Locations. Confidence.';
+
+  @override
+  String get authWelcomeBack => 'Welcome back';
+
+  @override
+  String get authCreateAccountTitle => 'Create your BetFinder account';
+
+  @override
+  String get authCreateAccountSubtitle =>
+      'Sign up with email to save homes, chat with owners, and manage your profile.';
+
+  @override
+  String get authSignInSubtitle => 'Sign in with your email and password.';
+
+  @override
+  String get authEmailHint => 'you@example.com';
+
+  @override
+  String get authPasswordHint => 'At least 6 characters';
+
+  @override
+  String get authCreateAccountButton => 'Create account';
+
+  @override
+  String get authSignInButton => 'Sign in';
+
+  @override
+  String get authForgotPassword => 'Forgot password?';
+
+  @override
+  String get authSendingResetEmail => 'Sending reset email...';
+
+  @override
+  String get authAlreadyHaveAccount => 'Already have an account? Sign in';
+
+  @override
+  String get authNewHere => 'New here? Create an account';
+
+  @override
+  String get profileAccountTitle => 'Account';
+
+  @override
+  String get profileDefaultName => 'BetFinder user';
+
+  @override
+  String get profileCompleteDetails => 'Complete your profile details below.';
+
+  @override
+  String get profilePreferencesTitle => 'Preferences';
+
+  @override
+  String get profileThemeLabel => 'Theme';
+
+  @override
+  String get profileLanguageLabel => 'Language';
+
+  @override
+  String get profileLocationTitle => 'Location';
+
+  @override
+  String get profileSaveLocation => 'Save location';
+
+  @override
+  String get profileSavingLocation => 'Saving location...';
+
+  @override
+  String get profileDetailsTitle => 'Profile details';
+
+  @override
+  String get profileDetailsSubtitle =>
+      'Update your name, father name, phone, email, and photo.';
+
+  @override
+  String get profileNameLabel => 'Name';
+
+  @override
+  String get profileFatherNameLabel => 'Father\'s name';
+
+  @override
+  String get profilePhoneNumberLabel => 'Phone number';
+
+  @override
+  String get profilePhoneHint => '+2519xxxxxxxx';
+
+  @override
+  String get profileChangePhotoTooltip => 'Change profile photo';
+
+  @override
+  String get profileSaveButton => 'Save profile';
+
+  @override
+  String get profileSellerToolsTitle => 'Seller tools';
+
+  @override
+  String get profileSellerToolsSellerSubtitle =>
+      'Upload house photos and submit your property.';
+
+  @override
+  String get profileSellerToolsBuyerSubtitle =>
+      'Need to rent or sell a house? Post it here.';
+
+  @override
+  String get profilePostPropertyWithPhotos => 'Post property with photos';
+
+  @override
+  String get favoritesSavedSession =>
+      'Saved homes stay here during this test session.';
+
+  @override
+  String get favoritesEmptyTitle => 'No favorites yet';
+
+  @override
+  String get favoritesEmptySubtitle =>
+      'Tap the heart on a property to save it here.';
+
+  @override
+  String get favoritesExplore => 'Explore properties';
+
+  @override
+  String get chatTitle => 'Chats';
+
+  @override
+  String get chatNewTooltip => 'New chat';
+
+  @override
+  String get chatNewMessage =>
+      'Open a property and tap Contact to start a new chat.';
+
+  @override
+  String get chatInputHint => 'Write a message';
+
+  @override
+  String get chatSendTooltip => 'Send';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsVerifiedTitle => 'Verified listings are prioritized';
+
+  @override
+  String get notificationsVerifiedSubtitle =>
+      'Owner alerts and saved-search notifications will appear here.';
+
+  @override
   String get locationOnboardingTitle => 'Choose your location';
 
   @override

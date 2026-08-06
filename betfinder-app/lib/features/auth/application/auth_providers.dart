@@ -59,23 +59,31 @@ final emailAuthControllerProvider =
 class EmailAuthState {
   final bool isSignUp;
   final bool isSubmitting;
+  final bool isSendingReset;
   final String? errorMessage;
+  final String? successMessage;
 
   const EmailAuthState({
     this.isSignUp = false,
     this.isSubmitting = false,
+    this.isSendingReset = false,
     this.errorMessage,
+    this.successMessage,
   });
 
   EmailAuthState copyWith({
     bool? isSignUp,
     bool? isSubmitting,
+    bool? isSendingReset,
     String? errorMessage,
+    String? successMessage,
   }) {
     return EmailAuthState(
       isSignUp: isSignUp ?? this.isSignUp,
       isSubmitting: isSubmitting ?? this.isSubmitting,
+      isSendingReset: isSendingReset ?? this.isSendingReset,
       errorMessage: errorMessage,
+      successMessage: successMessage,
     );
   }
 }
@@ -109,12 +117,41 @@ class EmailAuthController extends Notifier<EmailAuthState> {
     result.when(
       success: (user) {
         ref.read(authControllerProvider.notifier).setSignedIn(user);
-        state = state.copyWith(isSubmitting: false);
+        state = state.copyWith(
+          isSubmitting: false,
+          successMessage: state.isSignUp ? 'Welcome to BetFinder.' : null,
+        );
       },
       failure: (failure) {
         state = state.copyWith(
           isSubmitting: false,
           errorMessage: failure.message.isEmpty ? 'Something went wrong. Please try again.' : failure.message,
+        );
+      },
+    );
+  }
+
+  Future<void> sendPasswordResetEmail(String email) async {
+    final trimmedEmail = email.trim();
+    if (trimmedEmail.isEmpty) {
+      state = state.copyWith(errorMessage: 'Enter your email first.');
+      return;
+    }
+
+    state = state.copyWith(isSendingReset: true);
+    final result = await ref.read(authRepositoryProvider).sendPasswordResetEmail(trimmedEmail);
+
+    result.when(
+      success: (_) {
+        state = state.copyWith(
+          isSendingReset: false,
+          successMessage: 'Password reset email sent. The link expires in 5 minutes if Supabase is configured that way.',
+        );
+      },
+      failure: (failure) {
+        state = state.copyWith(
+          isSendingReset: false,
+          errorMessage: failure.message.isEmpty ? 'Could not send reset email.' : failure.message,
         );
       },
     );

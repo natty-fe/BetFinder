@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/settings/app_settings_controller.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/brand_logo.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../application/auth_providers.dart';
 
 class EmailAuthScreen extends ConsumerStatefulWidget {
@@ -26,6 +30,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(emailAuthControllerProvider);
     final settings = ref.watch(appSettingsControllerProvider);
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -39,89 +44,133 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: DropdownButton<AppLanguage>(
-                      value: settings.language,
-                      underline: const SizedBox.shrink(),
-                      icon: const Icon(Icons.language),
-                      items: const [
-                        DropdownMenuItem(value: AppLanguage.system, child: Text('System')),
-                        DropdownMenuItem(value: AppLanguage.english, child: Text('English')),
-                        DropdownMenuItem(value: AppLanguage.amharic, child: Text('Amharic')),
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      color: context.colors.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.l),
+                      border: Border.all(color: context.colors.line),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: DropdownButton<AppLanguage>(
+                            value: settings.language,
+                            underline: const SizedBox.shrink(),
+                            icon: const Icon(Icons.language),
+                            items: [
+                              DropdownMenuItem(value: AppLanguage.system, child: Text(l10n.commonSystem)),
+                              DropdownMenuItem(value: AppLanguage.english, child: Text(l10n.commonEnglish)),
+                              DropdownMenuItem(value: AppLanguage.amharic, child: Text(l10n.commonAmharic)),
+                            ],
+                            onChanged: (language) {
+                              if (language == null) return;
+                              ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const BetFinderWordmark(markSize: 48),
+                        const SizedBox(height: 12),
+                        Text(
+                          state.isSignUp ? l10n.authCreateAccountTitle : l10n.authWelcomeBack,
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          state.isSignUp
+                              ? l10n.authCreateAccountSubtitle
+                              : l10n.authSignInSubtitle,
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 24),
+                        TextField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          autofillHints: const [AutofillHints.email],
+                          decoration: InputDecoration(
+                            labelText: l10n.commonEmail,
+                            hintText: l10n.authEmailHint,
+                            prefixIcon: const Icon(Icons.email_outlined),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _passwordController,
+                          obscureText: true,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) => _submit(),
+                          decoration: InputDecoration(
+                            labelText: l10n.commonPassword,
+                            hintText: l10n.authPasswordHint,
+                            prefixIcon: const Icon(Icons.lock_outline),
+                          ),
+                        ),
+                        if (state.errorMessage != null) ...[
+                          const SizedBox(height: 12),
+                          _AuthMessage(
+                            message: state.errorMessage!,
+                            icon: Icons.error_outline,
+                            color: context.colors.danger,
+                            backgroundColor: context.colors.dangerPale,
+                          ),
+                        ],
+                        if (state.successMessage != null) ...[
+                          const SizedBox(height: 12),
+                          _AuthMessage(
+                            message: state.successMessage!,
+                            icon: Icons.check_circle_outline,
+                            color: context.colors.success,
+                            backgroundColor: context.colors.successPale,
+                          ),
+                        ],
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: state.isSubmitting ? null : _submit,
+                          child: state.isSubmitting
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : Text(state.isSignUp ? l10n.authCreateAccountButton : l10n.authSignInButton),
+                        ),
+                        if (!state.isSignUp) ...[
+                          const SizedBox(height: 8),
+                          TextButton.icon(
+                            onPressed: state.isSendingReset
+                                ? null
+                                : () => ref
+                                    .read(emailAuthControllerProvider.notifier)
+                                    .sendPasswordResetEmail(_emailController.text),
+                            icon: state.isSendingReset
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.mark_email_read_outlined),
+                            label: Text(
+                              state.isSendingReset ? l10n.authSendingResetEmail : l10n.authForgotPassword,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 4),
+                        TextButton(
+                          onPressed: state.isSubmitting
+                              ? null
+                              : () => ref.read(emailAuthControllerProvider.notifier).toggleMode(),
+                          child: Text(
+                            state.isSignUp
+                                ? l10n.authAlreadyHaveAccount
+                                : l10n.authNewHere,
+                          ),
+                        ),
                       ],
-                      onChanged: (language) {
-                        if (language == null) return;
-                        ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    state.isSignUp ? 'Create your BetFinder account' : 'Sign in to BetFinder',
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    state.isSignUp
-                        ? 'Use email while SMS login is not configured.'
-                        : 'Use the email and password you registered with.',
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 24),
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      hintText: 'you@example.com',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    textInputAction: TextInputAction.done,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) => _submit(),
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      hintText: 'At least 6 characters',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  if (state.errorMessage != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      state.errorMessage!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: state.isSubmitting ? null : _submit,
-                    child: state.isSubmitting
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(state.isSignUp ? 'Create account' : 'Sign in'),
-                  ),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: state.isSubmitting
-                        ? null
-                        : () => ref.read(emailAuthControllerProvider.notifier).toggleMode(),
-                    child: Text(
-                      state.isSignUp
-                          ? 'Already have an account? Sign in'
-                          : 'New here? Create an account',
                     ),
                   ),
                 ],
@@ -138,5 +187,46 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
           email: _emailController.text,
           password: _passwordController.text,
         );
+  }
+}
+
+class _AuthMessage extends StatelessWidget {
+  final String message;
+  final IconData icon;
+  final Color color;
+  final Color backgroundColor;
+
+  const _AuthMessage({
+    required this.message,
+    required this.icon,
+    required this.color,
+    required this.backgroundColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(AppRadius.s),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

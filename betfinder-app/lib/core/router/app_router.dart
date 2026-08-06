@@ -12,6 +12,7 @@ import '../../features/onboarding/presentation/screens/usage_intent_screen.dart'
 import '../../features/profile/application/profile_details_controller.dart';
 import '../../features/profile/presentation/screens/profile_details_onboarding_screen.dart';
 import '../../features/properties/data/mock_property_listings.dart';
+import '../../features/properties/presentation/screens/post_property_screen.dart';
 import '../../features/properties/presentation/screens/property_detail_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 
@@ -25,6 +26,7 @@ class AppRoutePaths {
   static const location = '/location';
   static const home = '/home';
   static const property = '/property';
+  static const postProperty = '/post-property';
 
   static String propertyDetail(String id) => '$property/$id';
 }
@@ -70,6 +72,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.home,
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.postProperty,
+        builder: (context, state) => const PostPropertyScreen(),
       ),
       GoRoute(
         path: '${AppRoutePaths.property}/:id',

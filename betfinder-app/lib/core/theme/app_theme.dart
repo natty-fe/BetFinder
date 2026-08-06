@@ -26,6 +26,10 @@ class AppTheme {
       secondary: colors.accent,
       surface: colors.surface,
       error: colors.danger,
+      onPrimary: brightness == Brightness.dark ? const Color(0xFF06231D) : Colors.white,
+      onSecondary: const Color(0xFF1E1506),
+      onSurface: colors.ink,
+      onError: brightness == Brightness.dark ? const Color(0xFF2A0704) : Colors.white,
     );
 
     return ThemeData(
@@ -39,15 +43,50 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: colors.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: colorScheme.onPrimary,
+          disabledBackgroundColor: colors.line,
+          disabledForegroundColor: colors.inkFaint,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
         ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: colors.primary,
+          side: BorderSide(color: colors.line),
+          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: colors.primary),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: colors.primary),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: colors.surface,
+        indicatorColor: colors.primaryPale,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          return IconThemeData(
+            color: states.contains(WidgetState.selected) ? colors.primary : colors.inkSoft,
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          return TextStyle(
+            color: states.contains(WidgetState.selected) ? colors.primary : colors.inkSoft,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+          );
+        }),
       ),
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: colors.surface,
+        labelStyle: TextStyle(color: colors.inkSoft),
+        hintStyle: TextStyle(color: colors.inkFaint),
+        prefixIconColor: colors.inkSoft,
+        suffixIconColor: colors.inkSoft,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.s),
           borderSide: BorderSide(color: colors.line),

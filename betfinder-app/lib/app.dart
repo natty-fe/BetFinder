@@ -10,7 +10,7 @@ import 'l10n/app_localizations.dart';
 /// Root widget. `MaterialApp.router` hands navigation entirely to
 /// go_router (see core/router/app_router.dart), which is what makes the
 /// auth redirect guard possible — MaterialApp itself has no concept of
-/// "redirect based on app state."
+/// "redirect based on app state."flutter clean
 class BetFinderApp extends ConsumerWidget {
   const BetFinderApp({super.key});
 

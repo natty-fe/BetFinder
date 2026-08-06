@@ -34,6 +34,10 @@ class AuthRemoteDataSource {
     return _appUserFromAuthResponse(response);
   }
 
+  Future<void> sendPasswordResetEmail(String email) {
+    return _client.auth.resetPasswordForEmail(email);
+  }
+
   Future<void> sendOtp(String phoneNumber) {
     return _client.auth.signInWithOtp(phone: phoneNumber);
   }
