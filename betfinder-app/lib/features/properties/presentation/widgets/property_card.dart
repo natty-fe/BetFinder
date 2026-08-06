@@ -11,11 +11,13 @@ class PropertyCard extends StatelessWidget {
   final PropertyListing listing;
   final bool wide;
   final VoidCallback? onTap;
+  final VoidCallback? onFavoriteTap;
 
   const PropertyCard({
     required this.listing,
     this.wide = false,
     this.onTap,
+    this.onFavoriteTap,
     super.key,
   });
 
@@ -27,7 +29,9 @@ class PropertyCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        child: wide ? _WideCard(listing: listing) : _CompactCard(listing: listing),
+        child: wide
+            ? _WideCard(listing: listing, onFavoriteTap: onFavoriteTap)
+            : _CompactCard(listing: listing, onFavoriteTap: onFavoriteTap),
       ),
     );
   }
@@ -35,8 +39,9 @@ class PropertyCard extends StatelessWidget {
 
 class _CompactCard extends StatelessWidget {
   final PropertyListing listing;
+  final VoidCallback? onFavoriteTap;
 
-  const _CompactCard({required this.listing});
+  const _CompactCard({required this.listing, required this.onFavoriteTap});
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +50,7 @@ class _CompactCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _PropertyImage(listing: listing, height: 126),
+          _PropertyImage(listing: listing, height: 126, onFavoriteTap: onFavoriteTap),
           _PropertyBody(listing: listing),
         ],
       ),
@@ -55,8 +60,9 @@ class _CompactCard extends StatelessWidget {
 
 class _WideCard extends StatelessWidget {
   final PropertyListing listing;
+  final VoidCallback? onFavoriteTap;
 
-  const _WideCard({required this.listing});
+  const _WideCard({required this.listing, required this.onFavoriteTap});
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +70,7 @@ class _WideCard extends StatelessWidget {
       children: [
         SizedBox(
           width: 122,
-          child: _PropertyImage(listing: listing, height: 132),
+          child: _PropertyImage(listing: listing, height: 132, onFavoriteTap: onFavoriteTap),
         ),
         Expanded(child: _PropertyBody(listing: listing)),
       ],
@@ -75,8 +81,13 @@ class _WideCard extends StatelessWidget {
 class _PropertyImage extends StatelessWidget {
   final PropertyListing listing;
   final double height;
+  final VoidCallback? onFavoriteTap;
 
-  const _PropertyImage({required this.listing, required this.height});
+  const _PropertyImage({
+    required this.listing,
+    required this.height,
+    required this.onFavoriteTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +113,7 @@ class _PropertyImage extends StatelessWidget {
             child: _CircleIconButton(
               icon: Icons.favorite_border,
               semanticLabel: l10n.homeFavoriteTooltip,
+              onPressed: onFavoriteTap,
             ),
           ),
           if (listing.isVerified)
@@ -204,22 +216,31 @@ class _PropertyBody extends StatelessWidget {
 class _CircleIconButton extends StatelessWidget {
   final IconData icon;
   final String semanticLabel;
+  final VoidCallback? onPressed;
 
-  const _CircleIconButton({required this.icon, required this.semanticLabel});
+  const _CircleIconButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.onPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       label: semanticLabel,
       button: true,
-      child: Container(
-        width: 30,
-        height: 30,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.92),
-          shape: BoxShape.circle,
+      child: IconButton(
+        tooltip: semanticLabel,
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.white.withValues(alpha: 0.92),
+          foregroundColor: context.colors.primary,
+          fixedSize: const Size(30, 30),
+          minimumSize: const Size(30, 30),
+          padding: EdgeInsets.zero,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
-        child: Icon(icon, size: 17, color: context.colors.primary),
+        icon: Icon(icon, size: 17),
       ),
     );
   }

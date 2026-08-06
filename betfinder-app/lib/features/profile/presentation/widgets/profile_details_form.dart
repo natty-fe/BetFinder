@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../application/profile_details_controller.dart';
+
+class ProfileDetailsForm extends ConsumerStatefulWidget {
+  final String title;
+  final String subtitle;
+  final bool showHeader;
+  final VoidCallback? onSaved;
+
+  const ProfileDetailsForm({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.showHeader = true,
+    this.onSaved,
+  });
+
+  @override
+  ConsumerState<ProfileDetailsForm> createState() => _ProfileDetailsFormState();
+}
+
+class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
+  final _nameController = TextEditingController();
+  final _fatherNameController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _emailController = TextEditingController();
+  bool _didHydrate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(profileDetailsControllerProvider.notifier).loadProfile(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _fatherNameController.dispose();
+    _phoneController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(profileDetailsControllerProvider);
+    final details = state.details;
+
+    if (!_didHydrate && state.hasLoaded) {
+      _nameController.text = details.fullName;
+      _fatherNameController.text = details.fatherName;
+      _phoneController.text = details.phoneNumber;
+      _emailController.text = details.email;
+      _didHydrate = true;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.showHeader) ...[
+          Text(widget.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 10),
+          Text(widget.subtitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 22),
+        ],
+        Center(
+          child: Stack(
+            children: [
+              CircleAvatar(
+                radius: 45,
+                backgroundColor: context.colors.primaryPale,
+                foregroundImage: details.avatarUrl == null || details.avatarUrl!.isEmpty
+                    ? null
+                    : NetworkImage(details.avatarUrl!),
+                child: details.avatarUrl == null || details.avatarUrl!.isEmpty
+                    ? Icon(Icons.person, size: 42, color: context.colors.primary)
+                    : null,
+              ),
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: IconButton.filled(
+                  tooltip: 'Change profile photo',
+                  onPressed: state.isSaving
+                      ? null
+                      : ref.read(profileDetailsControllerProvider.notifier).pickAndUploadPhoto,
+                  icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        TextField(
+          controller: _nameController,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(
+            labelText: 'Name',
+            prefixIcon: Icon(Icons.person_outline),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _fatherNameController,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(
+            labelText: "Father's name",
+            prefixIcon: Icon(Icons.family_restroom_outlined),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _phoneController,
+          keyboardType: TextInputType.phone,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(
+            labelText: 'Phone number',
+            hintText: '+2519xxxxxxxx',
+            prefixIcon: Icon(Icons.phone_outlined),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(
+            labelText: 'Email',
+            prefixIcon: Icon(Icons.email_outlined),
+          ),
+          onSubmitted: (_) => _save(),
+        ),
+        if (state.errorMessage != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            state.errorMessage!,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ],
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: state.isSaving || state.isLoading ? null : _save,
+          icon: state.isSaving
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.save_outlined),
+          label: const Text('Save profile'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _save() async {
+    await ref.read(profileDetailsControllerProvider.notifier).saveProfile(
+          fullName: _nameController.text,
+          fatherName: _fatherNameController.text,
+          phoneNumber: _phoneController.text,
+          email: _emailController.text,
+        );
+    final state = ref.read(profileDetailsControllerProvider);
+    if (state.errorMessage == null && state.isComplete) {
+      widget.onSaved?.call();
+    }
+  }
+}

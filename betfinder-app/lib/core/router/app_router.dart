@@ -9,6 +9,10 @@ import '../../features/location/application/location_providers.dart';
 import '../../features/location/presentation/screens/location_onboarding_screen.dart';
 import '../../features/onboarding/application/usage_intent_providers.dart';
 import '../../features/onboarding/presentation/screens/usage_intent_screen.dart';
+import '../../features/profile/application/profile_details_controller.dart';
+import '../../features/profile/presentation/screens/profile_details_onboarding_screen.dart';
+import '../../features/properties/data/mock_property_listings.dart';
+import '../../features/properties/presentation/screens/property_detail_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 
 class AppRoutePaths {
@@ -17,14 +21,19 @@ class AppRoutePaths {
   static const splash = '/splash';
   static const auth = '/auth';
   static const usageIntent = '/usage-intent';
+  static const profileDetails = '/profile-details';
   static const location = '/location';
   static const home = '/home';
+  static const property = '/property';
+
+  static String propertyDetail(String id) => '$property/$id';
 }
 
 class _RouteChangeNotifier extends ChangeNotifier {
   _RouteChangeNotifier(Ref ref) {
     ref.listen(authControllerProvider, (_, __) => notifyListeners());
     ref.listen(usageIntentControllerProvider, (_, __) => notifyListeners());
+    ref.listen(profileDetailsControllerProvider, (_, __) => notifyListeners());
     ref.listen(locationControllerProvider, (_, __) => notifyListeners());
   }
 }
@@ -51,12 +60,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const UsageIntentScreen(),
       ),
       GoRoute(
+        path: AppRoutePaths.profileDetails,
+        builder: (context, state) => const ProfileDetailsOnboardingScreen(),
+      ),
+      GoRoute(
         path: AppRoutePaths.location,
         builder: (context, state) => const LocationOnboardingScreen(),
       ),
       GoRoute(
         path: AppRoutePaths.home,
         builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutePaths.property}/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          final listing = mockPropertyListings.firstWhere(
+            (listing) => listing.id == id,
+            orElse: () => mockPropertyListings.first,
+          );
+          return PropertyDetailScreen(listing: listing);
+        },
       ),
     ],
   );
@@ -72,6 +96,7 @@ String? _redirect(Ref ref, GoRouterState state) {
 
   final isSignedIn = !authState.hasError && authState.value != null;
   final usageIntentState = ref.read(usageIntentControllerProvider);
+  final profileDetailsState = ref.read(profileDetailsControllerProvider);
   final locationState = ref.read(locationControllerProvider);
 
   if (!isSignedIn) {
@@ -87,12 +112,22 @@ String? _redirect(Ref ref, GoRouterState state) {
     return currentPath == AppRoutePaths.usageIntent ? null : AppRoutePaths.usageIntent;
   }
 
+  if (!profileDetailsState.hasLoaded) {
+    ref.read(profileDetailsControllerProvider.notifier).loadProfile();
+    return currentPath == AppRoutePaths.splash ? null : AppRoutePaths.splash;
+  }
+
+  if (!profileDetailsState.isComplete) {
+    return currentPath == AppRoutePaths.profileDetails ? null : AppRoutePaths.profileDetails;
+  }
+
   if (!locationState.isConfirmed) {
     return currentPath == AppRoutePaths.location ? null : AppRoutePaths.location;
   }
 
   final onEntryScreen = currentPath == AppRoutePaths.splash ||
       currentPath == AppRoutePaths.auth ||
-      currentPath == AppRoutePaths.usageIntent;
+      currentPath == AppRoutePaths.usageIntent ||
+      currentPath == AppRoutePaths.profileDetails;
   return onEntryScreen ? AppRoutePaths.home : null;
 }

@@ -39,6 +39,9 @@ dependencies:
   # -- Maps (search/details screens) --
   google_maps_flutter: ^2.9.0
 
+  # -- Media --
+  image_picker: ^1.1.2
+
   cupertino_icons: ^1.0.8
   google_fonts: ^6.2.1
 

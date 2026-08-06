@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/settings/app_settings_controller.dart';
 import '../../application/auth_providers.dart';
 
 class EmailAuthScreen extends ConsumerStatefulWidget {
@@ -24,6 +25,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(emailAuthControllerProvider);
+    final settings = ref.watch(appSettingsControllerProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -37,6 +39,24 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: DropdownButton<AppLanguage>(
+                      value: settings.language,
+                      underline: const SizedBox.shrink(),
+                      icon: const Icon(Icons.language),
+                      items: const [
+                        DropdownMenuItem(value: AppLanguage.system, child: Text('System')),
+                        DropdownMenuItem(value: AppLanguage.english, child: Text('English')),
+                        DropdownMenuItem(value: AppLanguage.amharic, child: Text('Amharic')),
+                      ],
+                      onChanged: (language) {
+                        if (language == null) return;
+                        ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     state.isSignUp ? 'Create your BetFinder account' : 'Sign in to BetFinder',
                     style: theme.textTheme.headlineSmall,
