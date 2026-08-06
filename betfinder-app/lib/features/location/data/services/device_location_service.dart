@@ -35,17 +35,23 @@ class DeviceLocationService {
     }
 
     try {
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
+      final position = await _currentOrLastKnownPosition();
+      if (position == null) {
+        return const DeviceLocationResult.failure(LocationFailureReason.unknown);
+      }
+
       final placemarks = await placemarkFromCoordinates(
         position.latitude,
         position.longitude,
-      );
+      ).timeout(const Duration(seconds: 8), onTimeout: () => const <Placemark>[]);
       final placemark = placemarks.isNotEmpty ? placemarks.first : null;
       final country = placemark?.country ?? '';
 
-      if (!_isEthiopia(country)) {
+      if (country.isNotEmpty && !_isEthiopia(country)) {
+        return const DeviceLocationResult.failure(LocationFailureReason.outsideEthiopia);
+      }
+
+      if (country.isEmpty && !_looksInsideEthiopia(position)) {
         return const DeviceLocationResult.failure(LocationFailureReason.outsideEthiopia);
       }
 
@@ -65,8 +71,28 @@ class DeviceLocationService {
     }
   }
 
+  Future<Position?> _currentOrLastKnownPosition() async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+    } catch (_) {
+      return Geolocator.getLastKnownPosition();
+    }
+  }
+
   bool _isEthiopia(String country) {
     return country.trim().toLowerCase() == 'ethiopia';
+  }
+
+  bool _looksInsideEthiopia(Position position) {
+    return position.latitude >= 3 &&
+        position.latitude <= 15 &&
+        position.longitude >= 33 &&
+        position.longitude <= 48;
   }
 
   String _clean(String? value, {required String fallback}) {
