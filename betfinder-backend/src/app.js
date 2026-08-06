@@ -1,0 +1,52 @@
+import cors from 'cors';
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import helmet from 'helmet';
+
+import { authenticate } from './middleware/authenticate.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { propertiesRouter } from './routes/properties.js';
+import { NotFoundError } from './utils/AppError.js';
+
+export function createApp() {
+  const app = express();
+
+  app.use(helmet());
+  app.use(cors()); // TODO: restrict to the Flutter app's known origins once web/embedded views are in scope; mobile clients aren't origin-restricted the same way, so this is deliberately open for now.
+  app.use(express.json());
+
+  // Applies to every route below. 100 requests / 15 min per IP is a
+  // starting point, not a tuned value — revisit once real traffic
+  // patterns exist. Per your spec's security requirements, this exists
+  // specifically to blunt brute-force and scraping attempts against the
+  // API, not to shape normal usage.
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      limit: 100,
+      standardHeaders: true,
+      legacyHeaders: false,
+    })
+  );
+
+  app.get('/health', (req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  // Proves the auth middleware chain end-to-end: a valid Supabase JWT
+  // gets back its own id + app role. Not a "feature" — remove or repurpose
+  // once the first real protected route (Phase 2+) makes it redundant.
+  app.get('/api/me', authenticate, (req, res) => {
+    res.json({ user: req.user });
+  });
+
+  app.use('/api/properties', propertiesRouter);
+
+  app.use((req, res, next) => {
+    next(new NotFoundError(`No route for ${req.method} ${req.originalUrl}`));
+  });
+
+  app.use(errorHandler);
+
+  return app;
+}

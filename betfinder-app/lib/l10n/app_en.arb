@@ -1,0 +1,112 @@
+{
+  "@@locale": "en",
+
+  "authPhoneEntryTitle": "Enter your phone number",
+  "authPhoneEntrySubtitle": "We'll text you a code to verify it's you.",
+  "authPhoneEntryHint": "91 234 5678",
+  "authPhoneEntryCountryCode": "+251",
+  "authPhoneEntrySendCodeButton": "Send code",
+  "authPhoneEntryInvalidNumber": "Enter a valid Ethiopian phone number, e.g. 091 234 5678.",
+  "authErrorInvalidCode": "That code isn't right. Please check and try again.",
+  "authErrorExpiredCode": "That code has expired. Request a new one.",
+  "authErrorTooManyAttempts": "Too many attempts. Please wait a moment and try again.",
+  "authErrorUnknown": "Something went wrong. Please try again.",
+  "authOtpEntryTitle": "Enter the code",
+  "authOtpEntrySubtitle": "We sent a 6-digit code to {phoneNumber}",
+  "@authOtpEntrySubtitle": {
+    "placeholders": {
+      "phoneNumber": {
+        "type": "String",
+        "example": "+251912345678"
+      }
+    }
+  },
+  "authOtpEntryHint": "000000",
+  "authOtpEntryVerifyButton": "Verify",
+
+  "navHome": "Home",
+  "navSearch": "Search",
+  "navFavorites": "Favorites",
+  "navChat": "Chat",
+  "navProfile": "Profile",
+
+  "homeLocationLabel": "Addis Ababa",
+  "homeLocationDetail": "Bole · detected location",
+  "homeLocationDetailDynamic": "{subcity} · confirmed location",
+  "@homeLocationDetailDynamic": {
+    "placeholders": {
+      "subcity": {
+        "type": "String",
+        "example": "Bole"
+      }
+    }
+  },
+  "homeNotificationTooltip": "Notifications",
+  "homeSearchHint": "Search by city, subcity, price, or property type",
+  "homeFavoriteTooltip": "Save property",
+  "homeCategoryAll": "All",
+  "homeCategoryRent": "For Rent",
+  "homeCategorySale": "For Sale",
+  "homeCategoryApartments": "Apartments",
+  "homeCategoryVillas": "Villas",
+  "homeSectionNearby": "Nearby properties",
+  "homeSectionRecent": "Recently added",
+  "homeSectionRecommended": "Recommended",
+  "homeSeeAll": "See all",
+  "homeVerified": "Verified",
+  "homePricePeriodMonth": "/mo",
+  "homeFeatureComingSoon": "This feature is next in the MVP sequence.",
+  "homeQualityScore": "{score}%",
+  "@homeQualityScore": {
+    "placeholders": {
+      "score": {
+        "type": "int",
+        "example": "85"
+      }
+    }
+  },
+  "homePriceEtb": "ETB {amount}",
+  "@homePriceEtb": {
+    "placeholders": {
+      "amount": {
+        "type": "String",
+        "example": "28,500"
+      }
+    }
+  },
+  "homeAreaSquareMeters": "{area}m²",
+  "@homeAreaSquareMeters": {
+    "placeholders": {
+      "area": {
+        "type": "int",
+        "example": "120"
+      }
+    }
+  },
+
+  "profileSignedInMessage": "You are signed in. Profile setup and role switching come after location onboarding.",
+  "profileSignOut": "Sign out",
+
+  "locationOnboardingTitle": "Choose your location",
+  "locationOnboardingSubtitle": "BetFinder uses your country, region, city, subcity, and woreda to show relevant properties in Ethiopia.",
+  "locationDetectedLabel": "Location",
+  "locationCountryLabel": "Country",
+  "locationRegionLabel": "Region",
+  "locationCityLabel": "City / zone",
+  "locationSubcityLabel": "Subcity",
+  "locationWoredaLabel": "Woreda",
+  "locationDetectButton": "Detect my location",
+  "locationDetectingButton": "Detecting location...",
+  "locationManualButton": "Change manually",
+  "locationManualTitle": "Manual location",
+  "locationManualSelectLabel": "Select location",
+  "locationConfirmButton": "Confirm location",
+  "locationSavingButton": "Saving location...",
+  "locationErrorPermissionDenied": "Location permission was denied. Choose your location manually.",
+  "locationErrorPermissionPermanentlyDenied": "Location permission is blocked in system settings. Choose manually or enable location permission in settings.",
+  "locationErrorServiceDisabled": "Location services are turned off. Turn them on or choose your location manually.",
+  "locationErrorOutsideEthiopia": "BetFinder is Ethiopia-only for V1. Choose an Ethiopian location manually.",
+  "locationErrorSaveFailed": "We could not save your location. Please try again.",
+  "locationErrorLoadFailed": "We could not load your saved location. Confirm or change it manually.",
+  "locationErrorUnknown": "We could not detect your location. Choose your location manually."
+}

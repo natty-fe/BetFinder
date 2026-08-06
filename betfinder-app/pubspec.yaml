@@ -1,0 +1,60 @@
+name: betfinder
+description: BetFinder — Ethiopian location-based real estate platform.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # -- State management --
+  # Standard Riverpod providers keep the MVP easy to run without a
+  # build_runner step.
+  flutter_riverpod: ^2.5.1
+
+  # -- Navigation --
+  go_router: ^14.2.0
+
+  # -- Backend --
+  supabase_flutter: ^2.5.6
+
+  # -- Localization --
+  # flutter_localizations ships with the SDK; intl is required alongside
+  # it for date/number formatting used later (price formatting, etc).
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
+
+  # -- Location (used starting next milestone) --
+  geolocator: ^13.0.1
+  geocoding: ^3.0.0
+
+  # -- Push notifications (owner dashboard alerts, chat, appointments) --
+  firebase_messaging: ^15.1.0
+  firebase_core: ^3.4.0
+
+  # -- Maps (search/details screens) --
+  google_maps_flutter: ^2.9.0
+
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # Lints — flutter_lints ships Flutter's recommended rule set; we extend
+  # it in analysis_options.yaml rather than replacing it, so we keep
+  # Flutter's own baseline plus BetFinder-specific rules (e.g. banning
+  # relative imports across feature boundaries — added when the second
+  # feature is built, to keep this file focused on what auth needed).
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true # enables flutter gen-l10n from lib/l10n/*.arb
+  assets:
+    - assets/data/ethiopia_admin_hierarchy.json

@@ -1,0 +1,17 @@
+betfinder-app/.dart_tool/
+betfinder-app/.idea/
+betfinder-app/build/
+betfinder-app/env/
+betfinder-app/supabase/.temp/
+betfinder-app/*.iml
+betfinder-app/.flutter-plugins
+betfinder-app/.flutter-plugins-dependencies
+betfinder-app/.packages
+betfinder-app/*.log
+
+betfinder-backend/node_modules/
+betfinder-backend/.env
+betfinder-backend/*.log
+
+.DS_Store
+Thumbs.db

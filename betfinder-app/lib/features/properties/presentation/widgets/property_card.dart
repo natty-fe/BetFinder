@@ -1,0 +1,307 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../domain/entities/property_listing.dart';
+
+class PropertyCard extends StatelessWidget {
+  final PropertyListing listing;
+  final bool wide;
+  final VoidCallback? onTap;
+
+  const PropertyCard({
+    required this.listing,
+    this.wide = false,
+    this.onTap,
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: context.colors.surface,
+      borderRadius: BorderRadius.circular(AppRadius.m),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: wide ? _WideCard(listing: listing) : _CompactCard(listing: listing),
+      ),
+    );
+  }
+}
+
+class _CompactCard extends StatelessWidget {
+  final PropertyListing listing;
+
+  const _CompactCard({required this.listing});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 210,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _PropertyImage(listing: listing, height: 126),
+          _PropertyBody(listing: listing),
+        ],
+      ),
+    );
+  }
+}
+
+class _WideCard extends StatelessWidget {
+  final PropertyListing listing;
+
+  const _WideCard({required this.listing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 122,
+          child: _PropertyImage(listing: listing, height: 132),
+        ),
+        Expanded(child: _PropertyBody(listing: listing)),
+      ],
+    );
+  }
+}
+
+class _PropertyImage extends StatelessWidget {
+  final PropertyListing listing;
+  final double height;
+
+  const _PropertyImage({required this.listing, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.network(
+            listing.imageUrl,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => ColoredBox(
+              color: context.colors.primaryPale,
+              child: Icon(Icons.apartment, color: context.colors.primary),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: _CircleIconButton(
+              icon: Icons.favorite_border,
+              semanticLabel: l10n.homeFavoriteTooltip,
+            ),
+          ),
+          if (listing.isVerified)
+            Positioned(
+              top: 8,
+              left: 8,
+              child: _VerifiedPill(label: l10n.homeVerified),
+            ),
+          Positioned(
+            bottom: 8,
+            left: 8,
+            child: _QualityPill(
+              label: l10n.homeQualityScore(listing.qualityScore),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PropertyBody extends StatelessWidget {
+  final PropertyListing listing;
+
+  const _PropertyBody({required this.listing});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final formattedPrice = NumberFormat.decimalPattern().format(listing.priceEtb);
+    final period = listing.purpose == ListingPurpose.rent ? l10n.homePricePeriodMonth : '';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RichText(
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            text: TextSpan(
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: context.colors.primary,
+                    fontFamily: AppTypography.monoLabel(context.colors.primary).fontFamily,
+                    fontWeight: FontWeight.w700,
+                  ),
+              children: [
+                TextSpan(text: l10n.homePriceEtb(formattedPrice)),
+                TextSpan(
+                  text: period,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: context.colors.inkFaint,
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            listing.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelLarge,
+          ),
+          const SizedBox(height: 3),
+          Row(
+            children: [
+              Icon(Icons.location_on_outlined, size: 14, color: context.colors.inkSoft),
+              const SizedBox(width: 3),
+              Expanded(
+                child: Text(
+                  listing.locationLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 10,
+            runSpacing: 4,
+            children: [
+              _MetaItem(icon: Icons.bed_outlined, label: '${listing.bedrooms}'),
+              _MetaItem(icon: Icons.bathtub_outlined, label: '${listing.bathrooms}'),
+              _MetaItem(
+                icon: Icons.square_foot_outlined,
+                label: l10n.homeAreaSquareMeters(listing.areaSquareMeters),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CircleIconButton extends StatelessWidget {
+  final IconData icon;
+  final String semanticLabel;
+
+  const _CircleIconButton({required this.icon, required this.semanticLabel});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      button: true,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.92),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 17, color: context.colors.primary),
+      ),
+    );
+  }
+}
+
+class _VerifiedPill extends StatelessWidget {
+  final String label;
+
+  const _VerifiedPill({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: context.colors.verified,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.check, size: 11, color: Colors.white),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: Colors.white,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QualityPill extends StatelessWidget {
+  final String label;
+
+  const _QualityPill({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: context.colors.ink.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.monoLabel(Colors.white).copyWith(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+class _MetaItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _MetaItem({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: context.colors.inkSoft),
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: context.colors.inkSoft,
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+      ],
+    );
+  }
+}
