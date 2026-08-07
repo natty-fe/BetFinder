@@ -16,11 +16,18 @@ class EmailAuthScreen extends ConsumerStatefulWidget {
 }
 
 class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
+  final _nameController = TextEditingController();
+  final _fatherNameController = TextEditingController();
+  final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
+    _nameController.dispose();
+    _fatherNameController.dispose();
+    _phoneController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -32,6 +39,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
     final settings = ref.watch(appSettingsControllerProvider);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final optionalLabel = Localizations.localeOf(context).languageCode == 'am' ? 'አማራጭ' : 'optional';
 
     return Scaffold(
       body: SafeArea(
@@ -86,6 +94,39 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                           style: theme.textTheme.bodyMedium,
                         ),
                         const SizedBox(height: 24),
+                        if (state.isSignUp) ...[
+                          TextField(
+                            controller: _nameController,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.name],
+                            decoration: InputDecoration(
+                              labelText: l10n.profileNameLabel,
+                              prefixIcon: const Icon(Icons.person_outline),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _fatherNameController,
+                            textInputAction: TextInputAction.next,
+                            decoration: InputDecoration(
+                              labelText: '${l10n.profileFatherNameLabel} ($optionalLabel)',
+                              prefixIcon: const Icon(Icons.family_restroom_outlined),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _phoneController,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.next,
+                            autofillHints: const [AutofillHints.telephoneNumber],
+                            decoration: InputDecoration(
+                              labelText: l10n.profilePhoneNumberLabel,
+                              hintText: l10n.profilePhoneHint,
+                              prefixIcon: const Icon(Icons.phone_outlined),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         TextField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
@@ -100,7 +141,7 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                         const SizedBox(height: 12),
                         TextField(
                           controller: _passwordController,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.password],
                           onSubmitted: (_) => _submit(),
@@ -108,6 +149,15 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                             labelText: l10n.commonPassword,
                             hintText: l10n.authPasswordHint,
                             prefixIcon: const Icon(Icons.lock_outline),
+                            suffixIcon: IconButton(
+                              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                              icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                              onPressed: () {
+                                setState(() {
+                                  _obscurePassword = !_obscurePassword;
+                                });
+                              },
+                            ),
                           ),
                         ),
                         if (state.errorMessage != null) ...[
@@ -186,6 +236,9 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
     ref.read(emailAuthControllerProvider.notifier).submit(
           email: _emailController.text,
           password: _passwordController.text,
+          fullName: _nameController.text,
+          fatherName: _fatherNameController.text,
+          phoneNumber: _phoneController.text,
         );
   }
 }

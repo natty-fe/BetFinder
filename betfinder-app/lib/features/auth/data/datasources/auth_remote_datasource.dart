@@ -26,11 +26,28 @@ class AuthRemoteDataSource {
   Future<AppUserModel> signUpWithEmail({
     required String email,
     required String password,
+    required String fullName,
+    required String fatherName,
+    required String phoneNumber,
   }) async {
     final response = await _client.auth.signUp(
       email: email,
       password: password,
+      data: {
+        'full_name': fullName,
+        'father_name': fatherName,
+        'phone_number': phoneNumber,
+        'contact_email': email,
+      },
     );
+    if (response.user != null && response.session != null) {
+      await _client.from('profiles').update({
+        'full_name': fullName,
+        'father_name': fatherName,
+        'phone_number': phoneNumber,
+        'contact_email': email,
+      }).eq('id', response.user!.id);
+    }
     return _appUserFromAuthResponse(response);
   }
 

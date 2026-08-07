@@ -101,8 +101,14 @@ class EmailAuthController extends Notifier<EmailAuthState> {
   Future<void> submit({
     required String email,
     required String password,
+    String fullName = '',
+    String fatherName = '',
+    String phoneNumber = '',
   }) async {
     final trimmedEmail = email.trim();
+    final trimmedFullName = fullName.trim();
+    final trimmedFatherName = fatherName.trim();
+    final trimmedPhoneNumber = phoneNumber.trim();
     if (trimmedEmail.isEmpty || password.length < 6) {
       state = state.copyWith(
         errorMessage: 'Enter an email and a password with at least 6 characters.',
@@ -113,8 +119,21 @@ class EmailAuthController extends Notifier<EmailAuthState> {
     state = state.copyWith(isSubmitting: true);
     final repository = ref.read(authRepositoryProvider);
     final isSignUp = state.isSignUp;
+    if (isSignUp && (trimmedFullName.isEmpty || trimmedPhoneNumber.isEmpty)) {
+      state = state.copyWith(
+        isSubmitting: false,
+        errorMessage: 'Enter your name and phone number. Father name is optional.',
+      );
+      return;
+    }
     final result = isSignUp
-        ? await repository.signUpWithEmail(email: trimmedEmail, password: password)
+        ? await repository.signUpWithEmail(
+            email: trimmedEmail,
+            password: password,
+            fullName: trimmedFullName,
+            fatherName: trimmedFatherName,
+            phoneNumber: trimmedPhoneNumber,
+          )
         : await repository.signInWithEmail(email: trimmedEmail, password: password);
 
     result.when(

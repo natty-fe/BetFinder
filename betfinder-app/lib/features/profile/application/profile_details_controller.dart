@@ -23,7 +23,6 @@ class ProfileDetails {
 
   bool get isComplete =>
       fullName.trim().isNotEmpty &&
-      fatherName.trim().isNotEmpty &&
       phoneNumber.trim().isNotEmpty &&
       email.trim().isNotEmpty;
 }
@@ -135,7 +134,7 @@ class ProfileDetailsController extends Notifier<ProfileDetailsState> {
     );
 
     if (!cleaned.isComplete) {
-      state = state.copyWith(errorMessage: 'Please fill name, father name, phone number, and email.');
+      state = state.copyWith(errorMessage: 'Please fill name, phone number, and email. Father name is optional.');
       return;
     }
 

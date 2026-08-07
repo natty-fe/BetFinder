@@ -52,6 +52,7 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
     final state = ref.watch(profileDetailsControllerProvider);
     final details = state.details;
     final l10n = AppLocalizations.of(context);
+    final optionalLabel = Localizations.localeOf(context).languageCode == 'am' ? 'አማራጭ' : 'optional';
 
     if (!_didHydrate && state.hasLoaded) {
       _nameController.text = details.fullName;
@@ -111,7 +112,7 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
           controller: _fatherNameController,
           textInputAction: TextInputAction.next,
           decoration: InputDecoration(
-            labelText: l10n.profileFatherNameLabel,
+            labelText: '${l10n.profileFatherNameLabel} ($optionalLabel)',
             prefixIcon: const Icon(Icons.family_restroom_outlined),
           ),
         ),

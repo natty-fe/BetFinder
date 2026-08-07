@@ -29,9 +29,18 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Result<AppUser>> signUpWithEmail({
     required String email,
     required String password,
+    required String fullName,
+    required String fatherName,
+    required String phoneNumber,
   }) async {
     try {
-      final user = await _remote.signUpWithEmail(email: email, password: password);
+      final user = await _remote.signUpWithEmail(
+        email: email,
+        password: password,
+        fullName: fullName,
+        fatherName: fatherName,
+        phoneNumber: phoneNumber,
+      );
       return Success(user);
     } on supabase.AuthException catch (e) {
       return Error(AuthFailure(AuthFailureReason.unknown, e.message));

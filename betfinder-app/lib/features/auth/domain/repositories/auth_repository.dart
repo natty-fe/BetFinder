@@ -14,6 +14,9 @@ abstract interface class AuthRepository {
   Future<Result<AppUser>> signUpWithEmail({
     required String email,
     required String password,
+    required String fullName,
+    required String fatherName,
+    required String phoneNumber,
   });
 
   Future<Result<void>> sendPasswordResetEmail(String email);
