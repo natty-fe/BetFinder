@@ -41,7 +41,8 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
     final state = ref.watch(locationControllerProvider);
     final regionOptions = ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
     final controller = ref.read(locationControllerProvider.notifier);
-    final selected = state.selectedLocation ?? ethiopiaLocationOptions.first;
+    final selected = state.selectedLocation;
+    final manualSelected = selected ?? ethiopiaLocationOptions.first;
     final errorText = locationFailureText(l10n, state.failureReason);
 
     ref.listen(locationControllerProvider, (previous, next) {
@@ -73,11 +74,14 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
               LinearProgressIndicator(color: context.colors.accent),
               const SizedBox(height: 16),
             ],
-            _DetectedLocationCard(
-              location: selected,
-              isDetecting: state.isDetecting,
-              isManual: state.isManualEntry,
-            ),
+            if (selected == null && !state.isManualEntry)
+              _LocationPendingCard(isDetecting: state.isDetecting)
+            else
+              _DetectedLocationCard(
+                location: manualSelected,
+                isDetecting: state.isDetecting,
+                isManual: state.isManualEntry,
+              ),
             if (errorText != null) ...[
               const SizedBox(height: 12),
               _ErrorBanner(message: errorText),
@@ -109,7 +113,7 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
             if (state.isManualEntry) ...[
               const SizedBox(height: 22),
               ManualLocationPicker(
-                selected: selected,
+                selected: manualSelected,
                 regionOptions: regionOptions,
                 onChanged: controller.selectManualLocation,
               ),
@@ -192,6 +196,46 @@ class _DetectedLocationCard extends StatelessWidget {
           _LocationRow(label: l10n.locationCityLabel, value: location.city),
           _LocationRow(label: l10n.locationSubcityLabel, value: location.subcity),
           _LocationRow(label: l10n.locationWoredaLabel, value: location.woreda),
+        ],
+      ),
+    );
+  }
+}
+
+class _LocationPendingCard extends StatelessWidget {
+  final bool isDetecting;
+
+  const _LocationPendingCard({required this.isDetecting});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.l),
+        border: Border.all(color: context.colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.locationDetectedLabel,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: context.colors.inkFaint,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
+          ),
+          const SizedBox(height: 12),
+          if (isDetecting) LinearProgressIndicator(color: context.colors.accent),
+          if (!isDetecting)
+            Text(
+              l10n.locationPendingText,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
         ],
       ),
     );

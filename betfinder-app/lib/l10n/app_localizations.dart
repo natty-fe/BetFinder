@@ -215,13 +215,13 @@ abstract class AppLocalizations {
   /// No description provided for @homeLocationLabel.
   ///
   /// In en, this message translates to:
-  /// **'Addis Ababa'**
+  /// **'Choose location'**
   String get homeLocationLabel;
 
   /// No description provided for @homeLocationDetail.
   ///
   /// In en, this message translates to:
-  /// **'Bole · detected location'**
+  /// **'Detect automatically or choose manually'**
   String get homeLocationDetail;
 
   /// No description provided for @homeLocationDetailDynamic.
@@ -769,6 +769,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select location'**
   String get locationManualSelectLabel;
+
+  /// No description provided for @locationPendingText.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect your current location or choose manually.'**
+  String get locationPendingText;
 
   /// No description provided for @locationConfirmButton.
   ///

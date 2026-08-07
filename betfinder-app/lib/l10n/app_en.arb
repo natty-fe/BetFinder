@@ -30,8 +30,8 @@
   "navChat": "Chat",
   "navProfile": "Profile",
 
-  "homeLocationLabel": "Addis Ababa",
-  "homeLocationDetail": "Bole · detected location",
+  "homeLocationLabel": "Choose location",
+  "homeLocationDetail": "Detect automatically or choose manually",
   "homeLocationDetailDynamic": "{subcity} · confirmed location",
   "@homeLocationDetailDynamic": {
     "placeholders": {
@@ -162,6 +162,7 @@
   "locationManualButton": "Change manually",
   "locationManualTitle": "Manual location",
   "locationManualSelectLabel": "Select location",
+  "locationPendingText": "Detect your current location or choose manually.",
   "locationConfirmButton": "Confirm location",
   "locationSavingButton": "Saving location...",
   "locationErrorPermissionDenied": "Location permission was denied. Choose your location manually.",

@@ -55,9 +55,18 @@ dev_dependencies:
   # relative imports across feature boundaries — added when the second
   # feature is built, to keep this file focused on what auth needed).
   flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: "ic_launcher"
+  image_path: "assets/logo.png"
+  min_sdk_android: 21 # android min sdk min:16, default:21
+  adaptive_icon_background: "#F2F2F2" # Matches the light gray in the image
+  adaptive_icon_foreground: "assets/logo.png"
 
 flutter:
   uses-material-design: true
   generate: true # enables flutter gen-l10n from lib/l10n/*.arb
   assets:
     - assets/data/ethiopia_admin_hierarchy.json
+    - assets/logo.png

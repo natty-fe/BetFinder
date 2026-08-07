@@ -2,8 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/about/presentation/screens/about_screen.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/location/application/location_providers.dart';
 import '../../features/location/presentation/screens/location_onboarding_screen.dart';
@@ -21,12 +23,14 @@ class AppRoutePaths {
 
   static const splash = '/splash';
   static const auth = '/auth';
+  static const resetPassword = '/reset-password';
   static const usageIntent = '/usage-intent';
   static const profileDetails = '/profile-details';
   static const location = '/location';
   static const home = '/home';
   static const property = '/property';
   static const postProperty = '/post-property';
+  static const about = '/about';
 
   static String propertyDetail(String id) => '$property/$id';
 }
@@ -58,6 +62,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const AuthScreen(),
       ),
       GoRoute(
+        path: AppRoutePaths.resetPassword,
+        builder: (context, state) => const ResetPasswordScreen(),
+      ),
+      GoRoute(
         path: AppRoutePaths.usageIntent,
         builder: (context, state) => const UsageIntentScreen(),
       ),
@@ -78,6 +86,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const PostPropertyScreen(),
       ),
       GoRoute(
+        path: AppRoutePaths.about,
+        builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
         path: '${AppRoutePaths.property}/:id',
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
@@ -95,6 +107,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 String? _redirect(Ref ref, GoRouterState state) {
   final authState = ref.read(authControllerProvider);
   final currentPath = state.matchedLocation;
+
+  if (currentPath == AppRoutePaths.resetPassword) {
+    return null;
+  }
 
   if (authState.isLoading) {
     return currentPath == AppRoutePaths.splash ? null : AppRoutePaths.splash;

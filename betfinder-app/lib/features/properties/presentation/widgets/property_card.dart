@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -25,23 +27,35 @@ class PropertyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: context.colors.surface,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.m),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: wide
-            ? _WideCard(
-                listing: listing,
-                isFavorite: isFavorite,
-                onFavoriteTap: onFavoriteTap,
-              )
-            : _CompactCard(
-                listing: listing,
-                isFavorite: isFavorite,
-                onFavoriteTap: onFavoriteTap,
-              ),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: Material(
+          color: context.colors.surface.withValues(alpha: isDark ? 0.68 : 0.82),
+          elevation: isDark ? 10 : 6,
+          shadowColor: Colors.black.withValues(alpha: isDark ? 0.50 : 0.18),
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.m),
+            side: BorderSide(color: context.colors.line.withValues(alpha: isDark ? 0.7 : 0.9)),
+          ),
+          child: InkWell(
+            onTap: onTap,
+            child: wide
+                ? _WideCard(
+                    listing: listing,
+                    isFavorite: isFavorite,
+                    onFavoriteTap: onFavoriteTap,
+                  )
+                : _CompactCard(
+                    listing: listing,
+                    isFavorite: isFavorite,
+                    onFavoriteTap: onFavoriteTap,
+                  ),
+          ),
+        ),
       ),
     );
   }
@@ -137,6 +151,24 @@ class _PropertyImage extends StatelessWidget {
             errorBuilder: (context, error, stackTrace) => ColoredBox(
               color: context.colors.primaryPale,
               child: Icon(Icons.apartment, color: context.colors.primary),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 58,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.45),
+                  ],
+                ),
+              ),
             ),
           ),
           Positioned(
@@ -323,8 +355,9 @@ class _QualityPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
-        color: context.colors.ink.withValues(alpha: 0.78),
+        color: Colors.black.withValues(alpha: 0.48),
         borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
       ),
       child: Text(
         label,
@@ -348,12 +381,12 @@ class _MetaItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: context.colors.inkSoft),
+        Icon(icon, size: 14, color: context.colors.ink),
         const SizedBox(width: 3),
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: context.colors.inkSoft,
+                color: context.colors.ink,
                 fontWeight: FontWeight.w600,
               ),
         ),

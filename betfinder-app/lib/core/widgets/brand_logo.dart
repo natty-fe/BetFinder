@@ -42,9 +42,15 @@ class BrandLogoMark extends StatelessWidget {
             ),
           Transform.translate(
             offset: Offset(0, -lift * size * 0.18),
-            child: CustomPaint(
-              size: Size.square(size),
-              painter: _BrandLogoPainter(colors: context.colors),
+            child: Image.asset(
+              'assets/logo.png',
+              width: size,
+              height: size,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => CustomPaint(
+                size: Size.square(size),
+                painter: _BrandLogoPainter(colors: context.colors),
+              ),
             ),
           ),
         ],
@@ -65,25 +71,9 @@ class BetFinderWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = [
-      BrandLogoMark(size: markSize, showShadow: false),
-      SizedBox(width: markSize * 0.18),
-      Flexible(
-        child: Text(
-          'BetFinder',
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                color: context.colors.ink,
-                fontWeight: FontWeight.w900,
-              ),
-        ),
-      ),
-    ];
-
-    return Row(
-      mainAxisAlignment: centered ? MainAxisAlignment.center : MainAxisAlignment.start,
-      mainAxisSize: centered ? MainAxisSize.min : MainAxisSize.max,
-      children: content,
+    return BrandLogoMark(
+      size: markSize * 2.5, // Increased size because it contains the text now
+      showShadow: false,
     );
   }
 }
@@ -112,20 +102,21 @@ class AnimatedBetFinderLogo extends StatelessWidget {
             Transform.scale(
               scale: pulse,
               child: Container(
-                width: size * 1.32,
-                height: size * 1.32,
+                width: size * 1.2,
+                height: size * 1.2,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: context.colors.accent.withValues(alpha: 0.36),
-                    width: 2,
+                    color: context.colors.primary.withValues(alpha: 0.12),
+                    width: 4,
                   ),
                 ),
               ),
             ),
+            // Subtler rotation for the logo since it now includes text
             Transform.rotate(
-              angle: (animation.value - 0.5) * 0.08,
-              child: BrandLogoMark(size: size, lift: bounce),
+              angle: (animation.value - 0.5) * 0.04,
+              child: BrandLogoMark(size: size, lift: bounce, showShadow: false),
             ),
           ],
         );
@@ -142,51 +133,48 @@ class _BrandLogoPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final pinPaint = Paint()
+    final shieldPaint = Paint()
       ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [colors.primaryLight, colors.primary],
+        colors: [colors.primary, colors.primaryLight],
       ).createShader(rect);
 
+    final shield = Path()
+      ..moveTo(size.width * 0.5, size.height * 0.08)
+      ..lineTo(size.width * 0.82, size.height * 0.22)
+      ..lineTo(size.width * 0.76, size.height * 0.53)
+      ..cubicTo(size.width * 0.72, size.height * 0.72, size.width * 0.61, size.height * 0.86, size.width * 0.5, size.height * 0.96)
+      ..cubicTo(size.width * 0.39, size.height * 0.86, size.width * 0.28, size.height * 0.72, size.width * 0.24, size.height * 0.53)
+      ..lineTo(size.width * 0.18, size.height * 0.22)
+      ..close();
+    canvas.drawPath(shield, shieldPaint);
+
+    final shinePaint = Paint()..color = colors.success.withValues(alpha: 0.62);
+    final shine = Path()
+      ..moveTo(size.width * 0.5, size.height * 0.08)
+      ..lineTo(size.width * 0.82, size.height * 0.22)
+      ..lineTo(size.width * 0.79, size.height * 0.42)
+      ..cubicTo(size.width * 0.68, size.height * 0.36, size.width * 0.58, size.height * 0.28, size.width * 0.5, size.height * 0.18)
+      ..close();
+    canvas.drawPath(shine, shinePaint);
+
+    final pinPaint = Paint()..color = colors.bg;
     final pin = Path()
-      ..moveTo(size.width * 0.5, size.height * 0.96)
-      ..cubicTo(size.width * 0.16, size.height * 0.62, 0, size.height * 0.43, size.width * 0.08, size.height * 0.24)
-      ..cubicTo(size.width * 0.18, 0, size.width * 0.82, 0, size.width * 0.92, size.height * 0.24)
-      ..cubicTo(size.width, size.height * 0.43, size.width * 0.84, size.height * 0.62, size.width * 0.5, size.height * 0.96)
+      ..addOval(Rect.fromCircle(center: Offset(size.width * 0.5, size.height * 0.47), radius: size.width * 0.18))
+      ..moveTo(size.width * 0.36, size.height * 0.58)
+      ..lineTo(size.width * 0.64, size.height * 0.58)
+      ..lineTo(size.width * 0.5, size.height * 0.78)
       ..close();
     canvas.drawPath(pin, pinPaint);
 
-    final innerPaint = Paint()..color = colors.surface;
-    canvas.drawCircle(Offset(size.width * 0.5, size.height * 0.38), size.width * 0.31, innerPaint);
-
-    final roofPaint = Paint()
-      ..color = colors.accent
-      ..style = PaintingStyle.fill;
-    final roof = Path()
-      ..moveTo(size.width * 0.27, size.height * 0.4)
-      ..lineTo(size.width * 0.5, size.height * 0.22)
-      ..lineTo(size.width * 0.73, size.height * 0.4)
-      ..lineTo(size.width * 0.66, size.height * 0.4)
-      ..lineTo(size.width * 0.66, size.height * 0.58)
-      ..lineTo(size.width * 0.34, size.height * 0.58)
-      ..lineTo(size.width * 0.34, size.height * 0.4)
-      ..close();
-    canvas.drawPath(roof, roofPaint);
-
-    final bodyPaint = Paint()..color = colors.primary;
-    final body = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.36, size.height * 0.39, size.width * 0.28, size.height * 0.2),
-      Radius.circular(size.width * 0.035),
+    final keyholePaint = Paint()..color = colors.primary;
+    canvas.drawCircle(Offset(size.width * 0.5, size.height * 0.45), size.width * 0.075, keyholePaint);
+    final stem = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * 0.465, size.height * 0.52, size.width * 0.07, size.height * 0.18),
+      Radius.circular(size.width * 0.018),
     );
-    canvas.drawRRect(body, bodyPaint);
-
-    final doorPaint = Paint()..color = colors.surface;
-    final door = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.47, size.height * 0.47, size.width * 0.07, size.height * 0.12),
-      Radius.circular(size.width * 0.02),
-    );
-    canvas.drawRRect(door, doorPaint);
+    canvas.drawRRect(stem, keyholePaint);
   }
 
   @override

@@ -34,8 +34,18 @@ class AuthRemoteDataSource {
     return _appUserFromAuthResponse(response);
   }
 
-  Future<void> sendPasswordResetEmail(String email) {
-    return _client.auth.resetPasswordForEmail(email);
+  Future<void> sendPasswordResetEmail(String email) async {
+    final response = await _client.functions.invoke(
+      'send-password-reset',
+      body: {'email': email},
+    );
+    if (response.status >= 400) {
+      final data = response.data;
+      final message = data is Map && data['error'] is String
+          ? data['error'] as String
+          : 'Password reset email failed.';
+      throw supabase.AuthException(message);
+    }
   }
 
   Future<void> sendOtp(String phoneNumber) {

@@ -45,7 +45,7 @@ class LocationController extends Notifier<LocationState> {
   }
 
   LocationState _initialState() {
-    return LocationState(selectedLocation: ethiopiaLocationOptions.first);
+    return const LocationState();
   }
 
   Future<void> loadSavedLocation() async {
@@ -89,7 +89,11 @@ class LocationController extends Notifier<LocationState> {
   }
 
   void chooseManualEntry() {
-    state = state.copyWith(isManualEntry: true, clearFailure: true);
+    state = state.copyWith(
+      selectedLocation: state.selectedLocation ?? ethiopiaLocationOptions.first,
+      isManualEntry: true,
+      clearFailure: true,
+    );
   }
 
   void selectManualLocation(EthiopianLocation location) {

@@ -1,21 +1,41 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../data/services/property_translation_service.dart';
 import '../../domain/entities/property_listing.dart';
 
-class PropertyDetailScreen extends StatelessWidget {
+class PropertyDetailScreen extends ConsumerStatefulWidget {
   final PropertyListing listing;
 
   const PropertyDetailScreen({required this.listing, super.key});
 
   @override
+  ConsumerState<PropertyDetailScreen> createState() => _PropertyDetailScreenState();
+}
+
+class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
+  late bool _showAmharic;
+  String? _translatedEn;
+  String? _translatedAm;
+  bool _isTranslating = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _showAmharic = Localizations.localeOf(context).languageCode == 'am';
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final listing = widget.listing;
     final l10n = AppLocalizations.of(context);
     final formattedPrice = NumberFormat.decimalPattern().format(listing.priceEtb);
     final pricePeriod = listing.purpose == ListingPurpose.rent ? l10n.homePricePeriodMonth : '';
+    final description = _currentDescription(listing);
 
     return Scaffold(
       body: CustomScrollView(
@@ -92,13 +112,36 @@ class PropertyDetailScreen extends StatelessWidget {
                       ),
                       _FactTile(icon: Icons.home_work_outlined, label: _propertyTypeLabel(listing.type)),
                       _FactTile(icon: Icons.sell_outlined, label: _purposeLabel(listing.purpose)),
+                      _FactTile(icon: Icons.chair_outlined, label: _furnishingLabel(listing.furnishingStatus)),
+                      _FactTile(icon: Icons.layers_outlined, label: 'Floor ${listing.floorLevel}'),
                     ],
                   ),
                   const SizedBox(height: 24),
-                  Text('Details', style: Theme.of(context).textTheme.titleLarge),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text('Details', style: Theme.of(context).textTheme.titleLarge),
+                      ),
+                      SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('EN')),
+                          ButtonSegment(value: true, label: Text('አማ')),
+                        ],
+                        selected: {_showAmharic},
+                        onSelectionChanged: (value) {
+                          setState(() => _showAmharic = value.first);
+                          _translateIfNeeded();
+                        },
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
+                  if (_isTranslating) ...[
+                    LinearProgressIndicator(color: context.colors.accent),
+                    const SizedBox(height: 8),
+                  ],
                   Text(
-                    'This listing includes the core information a buyer or renter needs first: location, price, rooms, area, verification status, and quality score. Owner contact, appointments, map view, and image gallery are the next detail-screen upgrades.',
+                    description,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 24),
@@ -153,6 +196,49 @@ class PropertyDetailScreen extends StatelessWidget {
       PropertyType.land => 'Land',
     };
   }
+
+  String _furnishingLabel(FurnishingStatus status) {
+    return switch (status) {
+      FurnishingStatus.furnished => 'Furnished',
+      FurnishingStatus.semiFurnished => 'Semi furnished',
+      FurnishingStatus.unfurnished => 'Normal',
+    };
+  }
+
+  String _currentDescription(PropertyListing listing) {
+    if (_showAmharic) {
+      return _translatedAm ?? listing.descriptionAm;
+    }
+    return _translatedEn ?? listing.descriptionEn;
+  }
+
+  Future<void> _translateIfNeeded() async {
+    final listing = widget.listing;
+    if (_showAmharic && listing.descriptionAm.trim().isNotEmpty) return;
+    if (!_showAmharic && listing.descriptionEn.trim().isNotEmpty) return;
+
+    final source = _showAmharic ? listing.descriptionEn : listing.descriptionAm;
+    if (source.trim().isEmpty) return;
+
+    setState(() => _isTranslating = true);
+    try {
+      final translated = await ref.read(propertyTranslationServiceProvider).translate(
+            text: source,
+            sourceLanguage: _showAmharic ? 'en' : 'am',
+            targetLanguage: _showAmharic ? 'am' : 'en',
+          );
+      if (!mounted) return;
+      setState(() {
+        if (_showAmharic) {
+          _translatedAm = translated;
+        } else {
+          _translatedEn = translated;
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _isTranslating = false);
+    }
+  }
 }
 
 class _DetailPill extends StatelessWidget {
@@ -189,19 +275,26 @@ class _FactTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: context.colors.surface,
-        border: Border.all(color: context.colors.line),
+        color: isDark ? context.colors.primaryPale : context.colors.surface,
+        border: Border.all(color: isDark ? context.colors.primary.withValues(alpha: 0.35) : context.colors.line),
         borderRadius: BorderRadius.circular(AppRadius.s),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: context.colors.inkSoft),
+          Icon(icon, size: 18, color: isDark ? context.colors.primaryLight : context.colors.inkSoft),
           const SizedBox(width: 6),
-          Text(label, style: Theme.of(context).textTheme.labelMedium),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: context.colors.ink,
+                  fontWeight: FontWeight.w800,
+                ),
+          ),
         ],
       ),
     );

@@ -28,22 +28,17 @@ const ethiopiaRegions = [
   EthiopiaRegionOption(
     name: 'Addis Ababa',
     cities: [
-      EthiopiaCityOption(
-        name: 'Addis Ababa',
-        woredas: [
-          'Addis Ketema',
-          'Akaky Kaliti',
-          'Arada',
-          'Bole',
-          'Gullele',
-          'Kirkos',
-          'Kolfe Keranio',
-          'Lemi Kura',
-          'Lideta',
-          'Nifas Silk-Lafto',
-          'Yeka',
-        ],
-      ),
+      EthiopiaCityOption(name: 'Addis Ketema', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+      EthiopiaCityOption(name: 'Akaky Kaliti', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+      EthiopiaCityOption(name: 'Arada', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+      EthiopiaCityOption(name: 'Bole', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15']),
+      EthiopiaCityOption(name: 'Gullele', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+      EthiopiaCityOption(name: 'Kirkos', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']),
+      EthiopiaCityOption(name: 'Kolfe Keranio', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+      EthiopiaCityOption(name: 'Lemi Kura', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+      EthiopiaCityOption(name: 'Lideta', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+      EthiopiaCityOption(name: 'Nifas Silk-Lafto', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']),
+      EthiopiaCityOption(name: 'Yeka', woredas: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13']),
     ],
   ),
   EthiopiaRegionOption(
@@ -169,7 +164,7 @@ List<EthiopianLocation> buildEthiopiaLocationOptions() {
           EthiopianLocation(
             country: 'Ethiopia',
             region: region.name,
-            city: city.name,
+            city: region.name == 'Addis Ababa' ? 'Addis Ababa' : city.name,
             subcity: city.name,
             woreda: woreda,
           ),

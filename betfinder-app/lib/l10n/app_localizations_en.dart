@@ -73,10 +73,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navProfile => 'Profile';
 
   @override
-  String get homeLocationLabel => 'Addis Ababa';
+  String get homeLocationLabel => 'Choose location';
 
   @override
-  String get homeLocationDetail => 'Bole · detected location';
+  String get homeLocationDetail => 'Detect automatically or choose manually';
 
   @override
   String homeLocationDetailDynamic(String subcity) {
@@ -370,6 +370,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationManualSelectLabel => 'Select location';
+
+  @override
+  String get locationPendingText =>
+      'Detect your current location or choose manually.';
 
   @override
   String get locationConfirmButton => 'Confirm location';

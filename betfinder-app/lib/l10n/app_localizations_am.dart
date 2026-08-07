@@ -72,10 +72,10 @@ class AppLocalizationsAm extends AppLocalizations {
   String get navProfile => 'መገለጫ';
 
   @override
-  String get homeLocationLabel => 'አዲስ አበባ';
+  String get homeLocationLabel => 'አካባቢ ይምረጡ';
 
   @override
-  String get homeLocationDetail => 'ቦሌ · የተገኘ አካባቢ';
+  String get homeLocationDetail => 'በራስ-ሰር ያግኙ ወይም በእጅ ይምረጡ';
 
   @override
   String homeLocationDetailDynamic(String subcity) {
@@ -363,6 +363,9 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get locationManualSelectLabel => 'አካባቢ ይምረጡ';
+
+  @override
+  String get locationPendingText => 'ያሉበትን አካባቢ ያግኙ ወይም በእጅ ይምረጡ።';
 
   @override
   String get locationConfirmButton => 'አካባቢ አረጋግጥ';

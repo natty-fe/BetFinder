@@ -1,5 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
@@ -9,7 +12,6 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../location/application/location_providers.dart';
-import '../../../location/application/location_state.dart';
 import '../../../location/data/ethiopia_location_options.dart';
 import '../../../location/domain/entities/ethiopian_location.dart';
 import '../../../location/presentation/location_failure_text.dart';
@@ -31,6 +33,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
   final Set<String> _favoriteIds = <String>{};
+  DateTime? _lastBackPressed;
 
   void _toggleFavorite(PropertyListing listing) {
     setState(() {
@@ -50,60 +53,79 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Scaffold(
-      body: SafeArea(
-        child: IndexedStack(
-          index: _selectedIndex,
-          children: [
-            _HomeTab(
-              favoriteIds: _favoriteIds,
-              onFavoriteToggle: _toggleFavorite,
-              onSearchTap: () => setState(() => _selectedIndex = 1),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (_selectedIndex != 0) {
+          setState(() => _selectedIndex = 0);
+          return;
+        }
+        final now = DateTime.now();
+        final shouldExit = _lastBackPressed != null &&
+            now.difference(_lastBackPressed!) < const Duration(seconds: 2);
+        if (shouldExit) {
+          SystemNavigator.pop();
+          return;
+        }
+        _lastBackPressed = now;
+        _showSnack(context, 'Press back again to exit.');
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              _HomeTab(
+                favoriteIds: _favoriteIds,
+                onFavoriteToggle: _toggleFavorite,
+                onSearchTap: () => setState(() => _selectedIndex = 1),
+              ),
+              _SearchTab(
+                favoriteIds: _favoriteIds,
+                onFavoriteToggle: _toggleFavorite,
+              ),
+              _FavoritesTab(
+                favoriteIds: _favoriteIds,
+                onFavoriteToggle: _toggleFavorite,
+                onExplore: () => setState(() => _selectedIndex = 1),
+              ),
+              const _ChatTab(),
+              _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home),
+              label: l10n.navHome,
             ),
-            _SearchTab(
-              favoriteIds: _favoriteIds,
-              onFavoriteToggle: _toggleFavorite,
+            NavigationDestination(
+              icon: const Icon(Icons.search_outlined),
+              selectedIcon: const Icon(Icons.search),
+              label: l10n.navSearch,
             ),
-            _FavoritesTab(
-              favoriteIds: _favoriteIds,
-              onFavoriteToggle: _toggleFavorite,
-              onExplore: () => setState(() => _selectedIndex = 1),
+            NavigationDestination(
+              icon: const Icon(Icons.favorite_border),
+              selectedIcon: const Icon(Icons.favorite),
+              label: l10n.navFavorites,
             ),
-            const _ChatTab(),
-            _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
+            NavigationDestination(
+              icon: const Icon(Icons.chat_bubble_outline),
+              selectedIcon: const Icon(Icons.chat_bubble),
+              label: l10n.navChat,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline),
+              selectedIcon: const Icon(Icons.person),
+              label: l10n.navProfile,
+            ),
           ],
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: l10n.navHome,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.search_outlined),
-            selectedIcon: const Icon(Icons.search),
-            label: l10n.navSearch,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.favorite_border),
-            selectedIcon: const Icon(Icons.favorite),
-            label: l10n.navFavorites,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline),
-            selectedIcon: const Icon(Icons.chat_bubble),
-            label: l10n.navChat,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
-            label: l10n.navProfile,
-          ),
-        ],
       ),
     );
   }
@@ -302,6 +324,7 @@ class _SearchTabState extends State<_SearchTab> {
   String? _woreda;
   int? _minBedrooms;
   _PricePreset? _pricePreset;
+  bool _filtersExpanded = false;
 
   @override
   void dispose() {
@@ -376,103 +399,118 @@ class _SearchTabState extends State<_SearchTab> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const _FilterSectionTitle(label: 'Location'),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<EthiopiaRegionOption>(
-                  initialValue: _region,
-                  decoration: const InputDecoration(
-                    labelText: 'Region',
-                    prefixIcon: Icon(Icons.map_outlined),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: OutlinedButton.icon(
+                    onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
+                    icon: Icon(_filtersExpanded ? Icons.tune : Icons.tune_outlined),
+                    label: Text(_activeFilterCount == 0 ? 'Filters' : 'Filters ($_activeFilterCount)'),
                   ),
-                  items: [
-                    const DropdownMenuItem<EthiopiaRegionOption>(
-                      value: null,
-                      child: Text('All Ethiopia'),
-                    ),
-                    for (final region in ethiopiaRegions)
-                      DropdownMenuItem(
-                        value: region,
-                        child: Text(region.name, overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: (region) => setState(() {
-                    _region = region;
-                    _city = null;
-                    _woreda = null;
-                  }),
                 ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<EthiopiaCityOption>(
-                  initialValue: _city,
-                  decoration: const InputDecoration(
-                    labelText: 'City / zone',
-                    prefixIcon: Icon(Icons.location_city_outlined),
-                  ),
-                  items: [
-                    const DropdownMenuItem<EthiopiaCityOption>(
-                      value: null,
-                      child: Text('All cities'),
-                    ),
-                    for (final city in (_region?.cities ?? const <EthiopiaCityOption>[]))
-                      DropdownMenuItem(
-                        value: city,
-                        child: Text(city.name, overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: _region == null
-                      ? null
-                      : (city) => setState(() {
-                            _city = city;
+                if (_filtersExpanded) ...[
+                  const SizedBox(height: 12),
+                  _GlassPanel(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _FilterSectionTitle(label: 'Location'),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<EthiopiaRegionOption>(
+                          initialValue: _region,
+                          decoration: const InputDecoration(
+                            labelText: 'Region',
+                            prefixIcon: Icon(Icons.map_outlined),
+                          ),
+                          items: [
+                            const DropdownMenuItem<EthiopiaRegionOption>(
+                              value: null,
+                              child: Text('All Ethiopia'),
+                            ),
+                            for (final region in ethiopiaRegions)
+                              DropdownMenuItem(
+                                value: region,
+                                child: Text(region.name, overflow: TextOverflow.ellipsis),
+                              ),
+                          ],
+                          onChanged: (region) => setState(() {
+                            _region = region;
+                            _city = null;
                             _woreda = null;
                           }),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: _woreda,
-                  decoration: const InputDecoration(
-                    labelText: 'Woreda',
-                    prefixIcon: Icon(Icons.place_outlined),
-                  ),
-                  items: [
-                    const DropdownMenuItem<String>(
-                      value: null,
-                      child: Text('All woredas'),
-                    ),
-                    for (final woreda in (_city?.woredas ?? const <String>[]))
-                      DropdownMenuItem(
-                        value: woreda,
-                        child: Text(woreda, overflow: TextOverflow.ellipsis),
-                      ),
-                  ],
-                  onChanged: _city == null ? null : (woreda) => setState(() => _woreda = woreda),
-                ),
-                const SizedBox(height: 14),
-                const _FilterSectionTitle(label: 'Price'),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final preset in _PricePreset.values)
-                      _FilterChip(
-                        label: preset.label,
-                        selected: _pricePreset == preset,
-                        onSelected: () => setState(() {
-                          if (_pricePreset == preset) {
-                            _pricePreset = null;
-                            _minPriceController.clear();
-                            _maxPriceController.clear();
-                          } else {
-                            _pricePreset = preset;
-                            _minPriceController.text = preset.min?.toString() ?? '';
-                            _maxPriceController.text = preset.max?.toString() ?? '';
-                          }
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
+                        ),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<EthiopiaCityOption>(
+                          initialValue: _city,
+                          decoration: const InputDecoration(
+                            labelText: 'City / zone',
+                            prefixIcon: Icon(Icons.location_city_outlined),
+                          ),
+                          items: [
+                            const DropdownMenuItem<EthiopiaCityOption>(
+                              value: null,
+                              child: Text('All cities'),
+                            ),
+                            for (final city in (_region?.cities ?? const <EthiopiaCityOption>[]))
+                              DropdownMenuItem(
+                                value: city,
+                                child: Text(city.name, overflow: TextOverflow.ellipsis),
+                              ),
+                          ],
+                          onChanged: _region == null
+                              ? null
+                              : (city) => setState(() {
+                                    _city = city;
+                                    _woreda = null;
+                                  }),
+                        ),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<String>(
+                          initialValue: _woreda,
+                          decoration: const InputDecoration(
+                            labelText: 'Woreda',
+                            prefixIcon: Icon(Icons.place_outlined),
+                          ),
+                          items: [
+                            const DropdownMenuItem<String>(
+                              value: null,
+                              child: Text('All woredas'),
+                            ),
+                            for (final woreda in (_city?.woredas ?? const <String>[]))
+                              DropdownMenuItem(
+                                value: woreda,
+                                child: Text(woreda, overflow: TextOverflow.ellipsis),
+                              ),
+                          ],
+                          onChanged: _city == null ? null : (woreda) => setState(() => _woreda = woreda),
+                        ),
+                        const SizedBox(height: 14),
+                        const _FilterSectionTitle(label: 'Price'),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final preset in _PricePreset.values)
+                              _FilterChip(
+                                label: preset.label,
+                                selected: _pricePreset == preset,
+                                onSelected: () => setState(() {
+                                  if (_pricePreset == preset) {
+                                    _pricePreset = null;
+                                    _minPriceController.clear();
+                                    _maxPriceController.clear();
+                                  } else {
+                                    _pricePreset = preset;
+                                    _minPriceController.text = preset.min?.toString() ?? '';
+                                    _maxPriceController.text = preset.max?.toString() ?? '';
+                                  }
+                                }),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
                   children: [
                     Expanded(
                       child: TextField(
@@ -498,55 +536,59 @@ class _SearchTabState extends State<_SearchTab> {
                       ),
                     ),
                   ],
-                ),
-                const SizedBox(height: 14),
-                const _FilterSectionTitle(label: 'Property'),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _FilterChip(
-                      label: 'Rent',
-                      selected: _purpose == ListingPurpose.rent,
-                      onSelected: () => setState(() {
-                        _purpose = _purpose == ListingPurpose.rent ? null : ListingPurpose.rent;
-                      }),
+                        ),
+                        const SizedBox(height: 14),
+                        const _FilterSectionTitle(label: 'Property'),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _FilterChip(
+                              label: 'Rent',
+                              selected: _purpose == ListingPurpose.rent,
+                              onSelected: () => setState(() {
+                                _purpose = _purpose == ListingPurpose.rent ? null : ListingPurpose.rent;
+                              }),
+                            ),
+                            _FilterChip(
+                              label: 'Sale',
+                              selected: _purpose == ListingPurpose.sale,
+                              onSelected: () => setState(() {
+                                _purpose = _purpose == ListingPurpose.sale ? null : ListingPurpose.sale;
+                              }),
+                            ),
+                            for (final type in PropertyType.values.take(4))
+                              _FilterChip(
+                                label: type.label,
+                                selected: _type == type,
+                                onSelected: () => setState(() {
+                                  _type = _type == type ? null : type;
+                                }),
+                              ),
+                            for (final bedrooms in [1, 2, 3, 4, 5])
+                              _FilterChip(
+                                label: bedrooms == 5 ? '5+ beds' : '$bedrooms+ beds',
+                                selected: _minBedrooms == bedrooms,
+                                onSelected: () => setState(() {
+                                  _minBedrooms = _minBedrooms == bedrooms ? null : bedrooms;
+                                }),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            onPressed: _clearFilters,
+                            icon: const Icon(Icons.restart_alt),
+                            label: const Text('Clear filters'),
+                          ),
+                        ),
+                      ],
                     ),
-                    _FilterChip(
-                      label: 'Sale',
-                      selected: _purpose == ListingPurpose.sale,
-                      onSelected: () => setState(() {
-                        _purpose = _purpose == ListingPurpose.sale ? null : ListingPurpose.sale;
-                      }),
-                    ),
-                    for (final type in PropertyType.values.take(4))
-                      _FilterChip(
-                        label: type.label,
-                        selected: _type == type,
-                        onSelected: () => setState(() {
-                          _type = _type == type ? null : type;
-                        }),
-                      ),
-                    for (final bedrooms in [1, 2, 3, 4, 5])
-                      _FilterChip(
-                        label: bedrooms == 5 ? '5+ beds' : '$bedrooms+ beds',
-                        selected: _minBedrooms == bedrooms,
-                        onSelected: () => setState(() {
-                          _minBedrooms = _minBedrooms == bedrooms ? null : bedrooms;
-                        }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: _clearFilters,
-                    icon: const Icon(Icons.restart_alt),
-                    label: const Text('Clear filters'),
                   ),
-                ),
+                ],
                 const SizedBox(height: 18),
                 Text(
                   '${results.length} result${results.length == 1 ? '' : 's'}',
@@ -601,6 +643,22 @@ class _SearchTabState extends State<_SearchTab> {
       _minBedrooms = null;
       _pricePreset = null;
     });
+  }
+
+  int get _activeFilterCount {
+    var count = 0;
+    if (_purpose != null) count++;
+    if (_type != null) count++;
+    if (_region != null) count++;
+    if (_city != null) count++;
+    if (_woreda != null) count++;
+    if (_minBedrooms != null) count++;
+    if (_pricePreset != null ||
+        _minPriceController.text.trim().isNotEmpty ||
+        _maxPriceController.text.trim().isNotEmpty) {
+      count++;
+    }
+    return count;
   }
 }
 
@@ -872,6 +930,37 @@ class _FavoritesTab extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _GlassPanel extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const _GlassPanel({
+    required this.child,
+    this.padding = EdgeInsets.zero,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.m),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          width: double.infinity,
+          padding: padding,
+          decoration: BoxDecoration(
+            color: context.colors.surface.withValues(alpha: isDark ? 0.62 : 0.78),
+            border: Border.all(color: context.colors.line.withValues(alpha: 0.8)),
+            borderRadius: BorderRadius.circular(AppRadius.m),
+          ),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -1376,16 +1465,12 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                 _PreferenceMenuBar(
                   settings: settings,
                   l10n: l10n,
-                  locationState: locationState,
                   onThemeChanged: (mode) {
                     ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
                   },
                   onLanguageChanged: (language) {
                     ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
                   },
-                  onDetectLocation: locationController.detectLocation,
-                  onManualLocation: locationController.chooseManualEntry,
-                  onSaveLocation: locationController.confirmLocation,
                 ),
                 const SizedBox(height: 14),
                 Container(
@@ -1441,38 +1526,78 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                _SellerToolsCard(
-                  isSeller: usageIntent == UsageIntent.seller,
-                  l10n: l10n,
-                  onPostProperty: () => context.push(AppRoutePaths.postProperty),
-                ),
-                const SizedBox(height: 14),
-                if (locationState.isManualEntry || locationError != null || locationState.isDetecting) ...[
-                  _SettingsCard(
-                    title: l10n.profileLocationTitle,
-                    icon: Icons.location_on_outlined,
-                    children: [
-                      _LocationSummary(location: selectedLocation),
-                      if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
-                        const SizedBox(height: 12),
-                        LinearProgressIndicator(color: context.colors.accent),
-                      ],
-                      if (locationError != null) ...[
-                        const SizedBox(height: 12),
-                        _InlineError(message: locationError),
-                      ],
-                      if (locationState.isManualEntry) ...[
-                        const SizedBox(height: 14),
-                        ManualLocationPicker(
-                          selected: editableLocation,
-                          regionOptions: regionOptions,
-                          onChanged: locationController.selectManualLocation,
+                _SettingsCard(
+                  title: l10n.profileLocationTitle,
+                  icon: Icons.location_on_outlined,
+                  children: [
+                    _LocationSummary(location: selectedLocation),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: locationState.isDetecting ? null : locationController.detectLocation,
+                          icon: const Icon(Icons.my_location),
+                          label: Text(locationState.isDetecting ? l10n.locationDetectingButton : l10n.locationDetectButton),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: locationController.chooseManualEntry,
+                          icon: const Icon(Icons.edit_location_alt_outlined),
+                          label: Text(l10n.locationManualButton),
                         ),
                       ],
+                    ),
+                    if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(color: context.colors.accent),
                     ],
+                    if (locationError != null) ...[
+                      const SizedBox(height: 12),
+                      _InlineError(message: locationError),
+                    ],
+                    if (locationState.isManualEntry) ...[
+                      const SizedBox(height: 14),
+                      ManualLocationPicker(
+                        selected: editableLocation,
+                        regionOptions: regionOptions,
+                        onChanged: locationController.selectManualLocation,
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: locationState.isSaving ? null : locationController.confirmLocation,
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: Text(locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+                if (usageIntent == UsageIntent.seller) ...[
+                  _SellerToolsCard(
+                    isSeller: true,
+                    l10n: l10n,
+                    onPostProperty: () => context.push(AppRoutePaths.postProperty),
                   ),
                   const SizedBox(height: 14),
                 ],
+                _SettingsCard(
+                  title: 'About',
+                  icon: Icons.info_outline,
+                  children: [
+                    Text(
+                      'Learn what BetFinder does and contact the developer.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () => context.push(AppRoutePaths.about),
+                      icon: const Icon(Icons.open_in_new),
+                      label: const Text('Open About page'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -1535,22 +1660,14 @@ class _SettingsCard extends StatelessWidget {
 class _PreferenceMenuBar extends StatelessWidget {
   final AppSettingsState settings;
   final AppLocalizations l10n;
-  final LocationState locationState;
   final ValueChanged<ThemeMode> onThemeChanged;
   final ValueChanged<AppLanguage> onLanguageChanged;
-  final VoidCallback onDetectLocation;
-  final VoidCallback onManualLocation;
-  final VoidCallback onSaveLocation;
 
   const _PreferenceMenuBar({
     required this.settings,
     required this.l10n,
-    required this.locationState,
     required this.onThemeChanged,
     required this.onLanguageChanged,
-    required this.onDetectLocation,
-    required this.onManualLocation,
-    required this.onSaveLocation,
   });
 
   @override
@@ -1582,39 +1699,6 @@ class _PreferenceMenuBar extends StatelessWidget {
             ],
             onSelected: onLanguageChanged,
           ),
-          const SizedBox(width: 8),
-          _PreferencePopupButton<_LocationAction>(
-            icon: Icons.location_on_outlined,
-            label: l10n.profileLocationTitle,
-            valueLabel: _locationLabel(),
-            items: [
-              _PreferenceMenuOption(
-                value: _LocationAction.detect,
-                label: l10n.locationDetectButton,
-                icon: Icons.my_location,
-              ),
-              _PreferenceMenuOption(
-                value: _LocationAction.manual,
-                label: l10n.locationManualButton,
-                icon: Icons.edit_location_alt_outlined,
-              ),
-              _PreferenceMenuOption(
-                value: _LocationAction.save,
-                label: locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation,
-                icon: Icons.check_circle_outline,
-              ),
-            ],
-            onSelected: (action) {
-              switch (action) {
-                case _LocationAction.detect:
-                  onDetectLocation();
-                case _LocationAction.manual:
-                  onManualLocation();
-                case _LocationAction.save:
-                  onSaveLocation();
-              }
-            },
-          ),
         ],
       ),
     );
@@ -1634,13 +1718,6 @@ class _PreferenceMenuBar extends StatelessWidget {
       AppLanguage.english => l10n.commonEnglish,
       AppLanguage.amharic => l10n.commonAmharic,
     };
-  }
-
-  String _locationLabel() {
-    if (locationState.isDetecting) return l10n.locationDetectingButton;
-    if (locationState.isConfirmed) return l10n.locationConfirmButton;
-    if (locationState.isManualEntry) return l10n.commonManual;
-    return l10n.homeLocationLabel;
   }
 }
 
@@ -1731,8 +1808,6 @@ class _PreferenceMenuOption<T> {
     required this.icon,
   });
 }
-
-enum _LocationAction { detect, manual, save }
 
 class _SellerToolsCard extends StatelessWidget {
   final bool isSeller;

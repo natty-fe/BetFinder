@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -110,16 +112,20 @@ class EmailAuthController extends Notifier<EmailAuthState> {
 
     state = state.copyWith(isSubmitting: true);
     final repository = ref.read(authRepositoryProvider);
-    final result = state.isSignUp
+    final isSignUp = state.isSignUp;
+    final result = isSignUp
         ? await repository.signUpWithEmail(email: trimmedEmail, password: password)
         : await repository.signInWithEmail(email: trimmedEmail, password: password);
 
     result.when(
       success: (user) {
         ref.read(authControllerProvider.notifier).setSignedIn(user);
+        if (isSignUp) {
+          unawaited(_sendWelcomeEmail(trimmedEmail));
+        }
         state = state.copyWith(
           isSubmitting: false,
-          successMessage: state.isSignUp ? 'Welcome to BetFinder.' : null,
+          successMessage: isSignUp ? 'Welcome to BetFinder.' : null,
         );
       },
       failure: (failure) {
@@ -129,6 +135,20 @@ class EmailAuthController extends Notifier<EmailAuthState> {
         );
       },
     );
+  }
+
+  Future<void> _sendWelcomeEmail(String email) async {
+    try {
+      await ref.read(supabaseClientProvider).functions.invoke(
+        'send-auth-email',
+        body: {
+          'type': 'welcome',
+          'email': email,
+        },
+      );
+    } catch (_) {
+      // Welcome email failures must not block account creation.
+    }
   }
 
   Future<void> sendPasswordResetEmail(String email) async {
@@ -145,7 +165,7 @@ class EmailAuthController extends Notifier<EmailAuthState> {
       success: (_) {
         state = state.copyWith(
           isSendingReset: false,
-          successMessage: 'Password reset email sent. The link expires in 5 minutes if Supabase is configured that way.',
+          successMessage: 'Password reset email sent. Check your inbox.',
         );
       },
       failure: (failure) {

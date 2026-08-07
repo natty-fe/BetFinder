@@ -10,6 +10,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../location/application/location_providers.dart';
 import '../../../location/data/ethiopia_location_options.dart';
+import '../../data/services/property_translation_service.dart';
 import '../../domain/entities/property_listing.dart';
 
 class PostPropertyScreen extends ConsumerStatefulWidget {
@@ -22,14 +23,21 @@ class PostPropertyScreen extends ConsumerStatefulWidget {
 class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _descriptionAmController = TextEditingController();
   final _priceController = TextEditingController();
   final _bedroomsController = TextEditingController(text: '1');
   final _bathroomsController = TextEditingController(text: '1');
   final _areaController = TextEditingController();
+  final _floorController = TextEditingController(text: '1');
+  final _contactNameController = TextEditingController();
+  final _contactPhoneController = TextEditingController();
+  final _contactEmailController = TextEditingController();
+  final _contactTelegramController = TextEditingController();
   final _picker = ImagePicker();
 
   ListingPurpose _purpose = ListingPurpose.rent;
   PropertyType _type = PropertyType.apartment;
+  FurnishingStatus _furnishingStatus = FurnishingStatus.unfurnished;
   final List<_PickedHousePhoto> _photos = [];
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -47,10 +55,16 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
+    _descriptionAmController.dispose();
     _priceController.dispose();
     _bedroomsController.dispose();
     _bathroomsController.dispose();
     _areaController.dispose();
+    _floorController.dispose();
+    _contactNameController.dispose();
+    _contactPhoneController.dispose();
+    _contactEmailController.dispose();
+    _contactTelegramController.dispose();
     super.dispose();
   }
 
@@ -94,6 +108,17 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                     labelText: 'Description',
                     hintText: 'Tell renters or buyers about the home.',
                     prefixIcon: Icon(Icons.notes_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _descriptionAmController,
+                  minLines: 3,
+                  maxLines: 5,
+                  decoration: const InputDecoration(
+                    labelText: 'Amharic description',
+                    hintText: 'የቤቱን መግለጫ በአማርኛ ይጻፉ።',
+                    prefixIcon: Icon(Icons.translate),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -170,6 +195,75 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                     prefixIcon: Icon(Icons.square_foot_outlined),
                   ),
                 ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<FurnishingStatus>(
+                        initialValue: _furnishingStatus,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Furnishing'),
+                        items: FurnishingStatus.values
+                            .map((status) => DropdownMenuItem(
+                                  value: status,
+                                  child: Text(status.label, overflow: TextOverflow.ellipsis),
+                                ))
+                            .toList(),
+                        onChanged: _isSubmitting
+                            ? null
+                            : (status) => setState(() => _furnishingStatus = status ?? _furnishingStatus),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _floorController,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Floor level'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text('Seller contact', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _contactNameController,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Contact name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _contactPhoneController,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Contact phone',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _contactEmailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Contact email',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _contactTelegramController,
+                  textInputAction: TextInputAction.done,
+                  decoration: const InputDecoration(
+                    labelText: 'Telegram username',
+                    prefixIcon: Icon(Icons.send_outlined),
+                  ),
+                ),
               ],
             ),
             if (_errorMessage != null) ...[
@@ -229,6 +323,9 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     final bedrooms = int.tryParse(_bedroomsController.text.trim()) ?? 0;
     final bathrooms = int.tryParse(_bathroomsController.text.trim()) ?? 0;
     final area = int.tryParse(_areaController.text.trim());
+    final floor = int.tryParse(_floorController.text.trim()) ?? 0;
+    var descriptionEn = _descriptionController.text.trim();
+    var descriptionAm = _descriptionAmController.text.trim();
     final location = ref.read(locationControllerProvider).selectedLocation ?? ethiopiaLocationOptions.first;
     final client = ref.read(supabaseClientProvider);
     final userId = client.auth.currentUser?.id;
@@ -239,6 +336,10 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     }
     if (title.isEmpty || price == null || price <= 0 || area == null || area <= 0) {
       setState(() => _errorMessage = 'Fill title, price, and area with valid values.');
+      return;
+    }
+    if (_contactNameController.text.trim().isEmpty || _contactPhoneController.text.trim().isEmpty) {
+      setState(() => _errorMessage = 'Seller contact name and phone are required.');
       return;
     }
     if (_photos.isEmpty) {
@@ -253,6 +354,21 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     });
 
     try {
+      if (descriptionEn.isEmpty && descriptionAm.isNotEmpty) {
+        descriptionEn = await ref.read(propertyTranslationServiceProvider).translate(
+              text: descriptionAm,
+              sourceLanguage: 'am',
+              targetLanguage: 'en',
+            );
+      }
+      if (descriptionAm.isEmpty && descriptionEn.isNotEmpty) {
+        descriptionAm = await ref.read(propertyTranslationServiceProvider).translate(
+              text: descriptionEn,
+              sourceLanguage: 'en',
+              targetLanguage: 'am',
+            );
+      }
+
       final property = await client
           .from('properties')
           .insert({
@@ -260,11 +376,19 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
             'purpose': _purpose.databaseValue,
             'type': _type.databaseValue,
             'title': title,
-            'description': _descriptionController.text.trim(),
+            'description': descriptionEn.isNotEmpty ? descriptionEn : descriptionAm,
+            'description_en': descriptionEn,
+            'description_am': descriptionAm,
             'price_etb': price,
             'bedrooms': bedrooms,
             'bathrooms': bathrooms,
             'area_square_meters': area,
+            'furnishing_status': _furnishingStatus.databaseValue,
+            'floor_level': floor,
+            'contact_name': _contactNameController.text.trim(),
+            'contact_phone': _contactPhoneController.text.trim(),
+            'contact_email': _contactEmailController.text.trim(),
+            'contact_telegram': _contactTelegramController.text.trim(),
             'country': 'Ethiopia',
             'region': location.region,
             'city': location.city,
@@ -299,8 +423,13 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
         _photos.clear();
         _titleController.clear();
         _descriptionController.clear();
+        _descriptionAmController.clear();
         _priceController.clear();
         _areaController.clear();
+        _contactNameController.clear();
+        _contactPhoneController.clear();
+        _contactEmailController.clear();
+        _contactTelegramController.clear();
       });
     } on PostgrestException catch (e) {
       setState(() => _errorMessage = e.message);
@@ -553,6 +682,24 @@ extension on PropertyType {
       PropertyType.commercial => 'commercial',
       PropertyType.office => 'office',
       PropertyType.land => 'land',
+    };
+  }
+}
+
+extension on FurnishingStatus {
+  String get label {
+    return switch (this) {
+      FurnishingStatus.furnished => 'Furnished',
+      FurnishingStatus.semiFurnished => 'Semi furnished',
+      FurnishingStatus.unfurnished => 'Normal',
+    };
+  }
+
+  String get databaseValue {
+    return switch (this) {
+      FurnishingStatus.furnished => 'furnished',
+      FurnishingStatus.semiFurnished => 'semi_furnished',
+      FurnishingStatus.unfurnished => 'unfurnished',
     };
   }
 }

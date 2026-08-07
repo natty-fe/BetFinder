@@ -26,7 +26,7 @@ class AppTheme {
       secondary: colors.accent,
       surface: colors.surface,
       error: colors.danger,
-      onPrimary: brightness == Brightness.dark ? const Color(0xFF06231D) : Colors.white,
+      onPrimary: brightness == Brightness.dark ? const Color(0xFF020202) : Colors.white,
       onSecondary: const Color(0xFF1E1506),
       onSurface: colors.ink,
       onError: brightness == Brightness.dark ? const Color(0xFF2A0704) : Colors.white,

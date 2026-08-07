@@ -1,5 +1,7 @@
 enum ListingPurpose { rent, sale }
 
+enum FurnishingStatus { furnished, semiFurnished, unfurnished }
+
 enum PropertyType {
   apartment,
   villa,
@@ -25,6 +27,10 @@ class PropertyListing {
   final int bedrooms;
   final int bathrooms;
   final int areaSquareMeters;
+  final FurnishingStatus furnishingStatus;
+  final int floorLevel;
+  final String descriptionEn;
+  final String descriptionAm;
   final bool isVerified;
   final int qualityScore;
 
@@ -42,6 +48,11 @@ class PropertyListing {
     required this.bedrooms,
     required this.bathrooms,
     required this.areaSquareMeters,
+    this.furnishingStatus = FurnishingStatus.unfurnished,
+    this.floorLevel = 1,
+    this.descriptionEn =
+        'This home includes location, price, room, area, furnishing, floor level, and verification details.',
+    this.descriptionAm = 'ይህ ቤት አካባቢ፣ ዋጋ፣ ክፍሎች፣ ስፋት፣ የቤት ዕቃ ሁኔታ፣ የፎቅ ደረጃ እና ማረጋገጫ መረጃ ያካትታል።',
     required this.isVerified,
     required this.qualityScore,
   });

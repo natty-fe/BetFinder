@@ -41,6 +41,13 @@ class DeviceLocationService {
         return const DeviceLocationResult.failure(LocationFailureReason.unknown);
       }
 
+      // If accuracy is worse than 200m, it's likely using cell-tower 'guessing'
+      // instead of exact GPS pinning. We can consider this a failure for 'Exact' pinning.
+      if (position.accuracy > 200) {
+        // We still try to proceed but we should be aware it's a guess.
+        // For a high-quality production app, you might want to retry here.
+      }
+
       final placemarks = await placemarkFromCoordinates(
         position.latitude,
         position.longitude,
@@ -56,10 +63,12 @@ class DeviceLocationService {
         return const DeviceLocationResult.failure(LocationFailureReason.outsideEthiopia);
       }
 
+      final regions = await _loadRegions();
       return DeviceLocationResult.success(
         _resolveKnownLocation(
           position: position,
           placemark: placemark,
+          regions: regions,
         ),
       );
     } catch (_) {
@@ -69,14 +78,27 @@ class DeviceLocationService {
 
   Future<Position?> _currentOrLastKnownPosition() async {
     try {
+      // Use Android-specific settings to request high-precision 'fine' location.
+      // This helps prevent the app from 'guessing' with coarse/cached data.
       return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 12),
+        locationSettings: AndroidSettings(
+          accuracy: LocationAccuracy.best,
+          timeLimit: const Duration(seconds: 25),
+          forceLocationManager: true, // Force direct GPS if Fused is fuzzy
         ),
       );
     } catch (_) {
-      return Geolocator.getLastKnownPosition();
+      try {
+        // Fallback to standard settings if Android-specific fails
+        return await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.best,
+            timeLimit: Duration(seconds: 15),
+          ),
+        );
+      } catch (_) {
+        return await Geolocator.getLastKnownPosition();
+      }
     }
   }
 
@@ -100,87 +122,92 @@ class DeviceLocationService {
   EthiopianLocation _resolveKnownLocation({
     required Position position,
     required Placemark? placemark,
+    required List<EthiopiaRegionOption> regions,
   }) {
-    final textMatch = _matchPlacemark(placemark);
-    final coordinateMatch = _nearestKnownCity(position);
-    final selected = textMatch ?? coordinateMatch ?? ethiopiaLocationOptions.first;
+    final selected = _matchPlacemark(placemark, regions);
+    if (selected == null) {
+      throw StateError('Detected coordinates did not match the Ethiopia hierarchy confidently.');
+    }
     final geocoderWoreda = _clean(placemark?.subLocality, fallback: selected.woreda);
 
     return EthiopianLocation(
       country: 'Ethiopia',
       region: selected.region,
-      city: selected.city,
-      subcity: selected.subcity,
-      woreda: _bestWoreda(selected, geocoderWoreda),
+      city: selected.region == 'Addis Ababa' ? 'Addis Ababa' : selected.city,
+      subcity: selected.city,
+      woreda: _bestWoreda(selected, geocoderWoreda, regions),
       latitude: position.latitude,
       longitude: position.longitude,
     );
   }
 
-  EthiopianLocation? _matchPlacemark(Placemark? placemark) {
+  Future<List<EthiopiaRegionOption>> _loadRegions() async {
+    try {
+      final regions = await loadEthiopiaRegionsFromAsset();
+      if (regions.isNotEmpty) return regions;
+    } catch (_) {
+      // Fall back to the small built-in list if the asset cannot be loaded.
+    }
+    return ethiopiaRegions;
+  }
+
+  EthiopianLocation? _matchPlacemark(
+    Placemark? placemark,
+    List<EthiopiaRegionOption> regions,
+  ) {
     if (placemark == null) return null;
-    final haystack = [
+    final adminText = _normalize([
       placemark.administrativeArea,
       placemark.subAdministrativeArea,
       placemark.locality,
       placemark.subLocality,
-      placemark.street,
-    ].whereType<String>().map(_normalize).join(' ');
+    ].whereType<String>().join(' '));
+    final streetText = _normalize(placemark.street ?? '');
+    final fullText = '$adminText $streetText'.trim();
 
-    if (haystack.trim().isEmpty) return null;
+    if (fullText.isEmpty) return null;
 
-    for (final location in ethiopiaLocationOptions) {
-      final city = _normalize(location.city);
-      final woreda = _normalize(location.woreda);
-      if (haystack.contains(city) || haystack.contains(woreda)) {
-        return location;
+    EthiopianLocation? best;
+    var bestScore = 0;
+
+    for (final region in regions) {
+      final regionName = _normalize(region.name);
+      for (final city in region.cities) {
+        final cityName = _normalize(city.name);
+        for (final woreda in city.woredas) {
+          final woredaName = _normalize(woreda);
+          var score = 0;
+          if (_containsName(adminText, regionName)) score += 8;
+          if (_containsName(adminText, cityName)) score += 12;
+          if (_containsName(adminText, woredaName)) score += 16;
+          if (_containsName(streetText, cityName)) score += 3;
+          if (_containsName(streetText, woredaName)) score += 4;
+
+          if (score > bestScore) {
+            bestScore = score;
+            best = EthiopianLocation(
+              country: 'Ethiopia',
+              region: region.name,
+              city: city.name,
+              subcity: city.name,
+              woreda: woreda,
+            );
+          }
+        }
       }
     }
-    return null;
+
+    return bestScore >= 8 ? best : null;
   }
 
-  EthiopianLocation? _nearestKnownCity(Position position) {
-    _CityCoordinate? nearest;
-    var nearestKm = double.infinity;
-
-    for (final candidate in _cityCoordinates) {
-      final km = Geolocator.distanceBetween(
-            position.latitude,
-            position.longitude,
-            candidate.latitude,
-            candidate.longitude,
-          ) /
-          1000;
-      if (km < nearestKm) {
-        nearestKm = km;
-        nearest = candidate;
-      }
-    }
-
-    if (nearest == null || nearestKm > 95) return null;
-
-    final region = ethiopiaRegions.firstWhere(
-      (region) => region.name == nearest!.region,
-      orElse: () => ethiopiaRegions.first,
-    );
-    final city = region.cities.firstWhere(
-      (city) => city.name == nearest!.city,
-      orElse: () => region.cities.first,
-    );
-
-    return EthiopianLocation(
-      country: 'Ethiopia',
-      region: region.name,
-      city: city.name,
-      subcity: city.name,
-      woreda: city.woredas.first,
-    );
-  }
-
-  String _bestWoreda(EthiopianLocation selected, String geocoderWoreda) {
-    final region = ethiopiaRegions.firstWhere(
+  String _bestWoreda(
+    EthiopianLocation selected,
+    String geocoderWoreda,
+    List<EthiopiaRegionOption> regions,
+  ) {
+    final region = regions.firstWhere(
       (region) => region.name == selected.region,
-      orElse: () => ethiopiaRegions.first,
+      orElse: () => regions.first,
     );
     final city = region.cities.firstWhere(
       (city) => city.name == selected.city,
@@ -196,67 +223,12 @@ class DeviceLocationService {
   String _normalize(String value) {
     return value.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ');
   }
+
+  bool _containsName(String haystack, String needle) {
+    if (haystack.isEmpty || needle.isEmpty) return false;
+    return haystack == needle ||
+        haystack.startsWith('$needle ') ||
+        haystack.endsWith(' $needle') ||
+        haystack.contains(' $needle ');
+  }
 }
-
-class _CityCoordinate {
-  final String region;
-  final String city;
-  final double latitude;
-  final double longitude;
-
-  const _CityCoordinate({
-    required this.region,
-    required this.city,
-    required this.latitude,
-    required this.longitude,
-  });
-}
-
-const _cityCoordinates = [
-  _CityCoordinate(region: 'Addis Ababa', city: 'Addis Ababa', latitude: 9.03, longitude: 38.74),
-  _CityCoordinate(region: 'Afar', city: 'Semera', latitude: 11.79, longitude: 41.01),
-  _CityCoordinate(region: 'Afar', city: 'Asayita', latitude: 11.57, longitude: 41.44),
-  _CityCoordinate(region: 'Afar', city: 'Awash', latitude: 8.98, longitude: 40.17),
-  _CityCoordinate(region: 'Amhara', city: 'Bahir Dar', latitude: 11.59, longitude: 37.39),
-  _CityCoordinate(region: 'Amhara', city: 'Gondar', latitude: 12.60, longitude: 37.47),
-  _CityCoordinate(region: 'Amhara', city: 'Dessie', latitude: 11.13, longitude: 39.63),
-  _CityCoordinate(region: 'Amhara', city: 'Debre Birhan', latitude: 9.68, longitude: 39.53),
-  _CityCoordinate(region: 'Amhara', city: 'Debre Markos', latitude: 10.34, longitude: 37.72),
-  _CityCoordinate(region: 'Benishangul-Gumuz', city: 'Assosa', latitude: 10.07, longitude: 34.53),
-  _CityCoordinate(region: 'Benishangul-Gumuz', city: 'Gilgel Beles', latitude: 11.18, longitude: 36.32),
-  _CityCoordinate(region: 'Benishangul-Gumuz', city: 'Metekel', latitude: 11.00, longitude: 36.50),
-  _CityCoordinate(region: 'Central Ethiopia', city: 'Wolkite', latitude: 8.29, longitude: 37.78),
-  _CityCoordinate(region: 'Central Ethiopia', city: 'Hosaena', latitude: 7.55, longitude: 37.85),
-  _CityCoordinate(region: 'Central Ethiopia', city: 'Butajira', latitude: 8.12, longitude: 38.37),
-  _CityCoordinate(region: 'Central Ethiopia', city: 'Sodo', latitude: 6.86, longitude: 37.76),
-  _CityCoordinate(region: 'Dire Dawa', city: 'Dire Dawa', latitude: 9.60, longitude: 41.86),
-  _CityCoordinate(region: 'Gambella', city: 'Gambella', latitude: 8.25, longitude: 34.59),
-  _CityCoordinate(region: 'Gambella', city: 'Itang', latitude: 8.20, longitude: 34.27),
-  _CityCoordinate(region: 'Gambella', city: 'Agnuak', latitude: 7.78, longitude: 34.60),
-  _CityCoordinate(region: 'Harari', city: 'Harar', latitude: 9.31, longitude: 42.13),
-  _CityCoordinate(region: 'Oromia', city: 'Adama', latitude: 8.54, longitude: 39.27),
-  _CityCoordinate(region: 'Oromia', city: 'Jimma', latitude: 7.67, longitude: 36.83),
-  _CityCoordinate(region: 'Oromia', city: 'Bishoftu', latitude: 8.75, longitude: 38.99),
-  _CityCoordinate(region: 'Oromia', city: 'Shashamane', latitude: 7.20, longitude: 38.60),
-  _CityCoordinate(region: 'Oromia', city: 'Nekemte', latitude: 9.09, longitude: 36.55),
-  _CityCoordinate(region: 'Oromia', city: 'Ambo', latitude: 8.98, longitude: 37.86),
-  _CityCoordinate(region: 'Oromia', city: 'Bale Robe', latitude: 7.12, longitude: 40.00),
-  _CityCoordinate(region: 'Sidama', city: 'Hawassa', latitude: 7.05, longitude: 38.48),
-  _CityCoordinate(region: 'Sidama', city: 'Yirgalem', latitude: 6.75, longitude: 38.42),
-  _CityCoordinate(region: 'Sidama', city: 'Aleta Wondo', latitude: 6.60, longitude: 38.42),
-  _CityCoordinate(region: 'Somali', city: 'Jigjiga', latitude: 9.35, longitude: 42.80),
-  _CityCoordinate(region: 'Somali', city: 'Degehabur', latitude: 8.22, longitude: 43.57),
-  _CityCoordinate(region: 'Somali', city: 'Gode', latitude: 5.95, longitude: 43.45),
-  _CityCoordinate(region: 'Somali', city: 'Kebri Dehar', latitude: 6.74, longitude: 44.28),
-  _CityCoordinate(region: 'South Ethiopia', city: 'Arba Minch', latitude: 6.03, longitude: 37.55),
-  _CityCoordinate(region: 'South Ethiopia', city: 'Jinka', latitude: 5.79, longitude: 36.57),
-  _CityCoordinate(region: 'South Ethiopia', city: 'Dilla', latitude: 6.41, longitude: 38.31),
-  _CityCoordinate(region: 'South Ethiopia', city: 'Sawla', latitude: 6.29, longitude: 36.88),
-  _CityCoordinate(region: 'South West Ethiopia Peoples', city: 'Bonga', latitude: 7.27, longitude: 36.24),
-  _CityCoordinate(region: 'South West Ethiopia Peoples', city: 'Mizan Aman', latitude: 6.99, longitude: 35.58),
-  _CityCoordinate(region: 'South West Ethiopia Peoples', city: 'Tepi', latitude: 7.20, longitude: 35.45),
-  _CityCoordinate(region: 'Tigray', city: 'Mekelle', latitude: 13.50, longitude: 39.48),
-  _CityCoordinate(region: 'Tigray', city: 'Adigrat', latitude: 14.28, longitude: 39.46),
-  _CityCoordinate(region: 'Tigray', city: 'Axum', latitude: 14.12, longitude: 38.72),
-  _CityCoordinate(region: 'Tigray', city: 'Shire', latitude: 14.10, longitude: 38.28),
-];

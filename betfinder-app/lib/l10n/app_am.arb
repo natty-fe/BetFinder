@@ -22,8 +22,8 @@
   "navChat": "ውይይት",
   "navProfile": "መገለጫ",
 
-  "homeLocationLabel": "አዲስ አበባ",
-  "homeLocationDetail": "ቦሌ · የተገኘ አካባቢ",
+  "homeLocationLabel": "አካባቢ ይምረጡ",
+  "homeLocationDetail": "በራስ-ሰር ያግኙ ወይም በእጅ ይምረጡ",
   "homeLocationDetailDynamic": "{subcity} · የተረጋገጠ አካባቢ",
   "homeNotificationTooltip": "ማሳወቂያዎች",
   "homeSearchHint": "በከተማ፣ ክፍለ ከተማ፣ ዋጋ ወይም የንብረት አይነት ይፈልጉ",
@@ -122,6 +122,7 @@
   "locationManualButton": "በእጅ ቀይር",
   "locationManualTitle": "በእጅ የሚመረጥ አካባቢ",
   "locationManualSelectLabel": "አካባቢ ይምረጡ",
+  "locationPendingText": "ያሉበትን አካባቢ ያግኙ ወይም በእጅ ይምረጡ።",
   "locationConfirmButton": "አካባቢ አረጋግጥ",
   "locationSavingButton": "አካባቢ በማስቀመጥ ላይ...",
   "locationErrorPermissionDenied": "የአካባቢ ፈቃድ ተከልክሏል። አካባቢዎን በእጅ ይምረጡ።",

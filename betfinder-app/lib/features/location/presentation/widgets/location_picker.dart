@@ -63,7 +63,9 @@ class ManualLocationPicker extends StatelessWidget {
             if (city == null) return;
             onChanged(_locationFrom(selectedRegion, city, city.woredas.first));
           },
-          decoration: InputDecoration(labelText: l10n.locationCityLabel),
+          decoration: InputDecoration(
+            labelText: selectedRegion.name == 'Addis Ababa' ? 'Subcity' : l10n.locationCityLabel,
+          ),
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
@@ -94,7 +96,7 @@ class ManualLocationPicker extends StatelessWidget {
 
   EthiopiaCityOption _cityFor(EthiopiaRegionOption region, EthiopianLocation location) {
     return region.cities.firstWhere(
-      (city) => city.name == location.city,
+      (city) => city.name == location.subcity,
       orElse: () => region.cities.first,
     );
   }
@@ -107,7 +109,7 @@ class ManualLocationPicker extends StatelessWidget {
     return EthiopianLocation(
       country: 'Ethiopia',
       region: region.name,
-      city: city.name,
+      city: region.name == 'Addis Ababa' ? 'Addis Ababa' : city.name,
       subcity: city.name,
       woreda: woreda,
     );
