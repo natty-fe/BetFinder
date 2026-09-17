@@ -1898,7 +1898,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     final locationError = locationFailureText(l10n, locationState.failureReason);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 128),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
@@ -1916,8 +1916,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
 
               final publicProfile = GlassPanel(
                 width: double.infinity,
-                padding: const EdgeInsets.all(22),
-                radius: AppRadius.l,
+                padding: const EdgeInsets.all(16),
+                radius: AppRadius.m,
                 color: isDark
                     ? context.colors.surface.withValues(alpha: 0.58)
                     : context.colors.surface.withValues(alpha: 0.82),
@@ -1928,8 +1928,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                   builder: (context, cardConstraints) {
                     final horizontal = cardConstraints.maxWidth >= 720;
                     final photo = Container(
-                      width: horizontal ? 210 : double.infinity,
-                      height: horizontal ? 210 : 240,
+                      width: horizontal ? 138 : 118,
+                      height: horizontal ? 138 : 118,
                       decoration: BoxDecoration(
                         color: context.colors.primaryPale,
                         borderRadius: BorderRadius.circular(AppRadius.m),
@@ -1942,7 +1942,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                               ),
                       ),
                       child: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
-                          ? Icon(Icons.person, size: 72, color: context.colors.primary)
+                          ? Icon(Icons.person, size: 46, color: context.colors.primary)
                           : null,
                     );
 
@@ -1956,8 +1956,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(profileName, style: Theme.of(context).textTheme.headlineMedium),
-                                  const SizedBox(height: 4),
+                                  Text(profileName, style: Theme.of(context).textTheme.titleLarge),
+                                  const SizedBox(height: 2),
                                   Text(
                                     ownerRole,
                                     style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -1965,7 +1965,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                                           fontWeight: FontWeight.w800,
                                         ),
                                   ),
-                                  const SizedBox(height: 8),
+                                  const SizedBox(height: 6),
                                   Row(
                                     children: [
                                       Icon(Icons.location_on_outlined, size: 17, color: context.colors.inkSoft),
@@ -1987,10 +1987,10 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                           ],
                         ),
                         if (isOwnerProfile) ...[
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 10),
                           const _OwnerRatingSummary(score: '8.6', reviews: '24 landlord reviews'),
                         ],
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 12),
                         Wrap(
                           spacing: 10,
                           runSpacing: 10,
@@ -2012,7 +2012,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 22),
+                        const SizedBox(height: 14),
                         _ProfileInfoGrid(
                           items: [
                             _ProfileInfoItem('Phone', phoneText),
@@ -2032,7 +2032,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           photo,
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 12),
                           details,
                         ],
                       );
@@ -2042,7 +2042,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         photo,
-                        const SizedBox(width: 26),
+                        const SizedBox(width: 18),
                         Expanded(child: details),
                       ],
                     );
@@ -2086,14 +2086,14 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                 children: [
                   if (usageIntent == UsageIntent.seller) ...[
                     ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 720),
+                      constraints: const BoxConstraints(maxWidth: 640),
                       child: _SellerToolsCard(
                         isSeller: true,
                         l10n: l10n,
                         onPostProperty: () => context.push(AppRoutePaths.postProperty),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                   ],
                   Align(
                     alignment: Alignment.center,
@@ -2142,7 +2142,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   _SettingsCard(
                     title: l10n.profileLocationTitle,
                     icon: Icons.location_on_outlined,
@@ -2205,26 +2205,6 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  _SettingsCard(
-                    title: 'About',
-                    icon: Icons.info_outline,
-                    children: [
-                      Text(
-                        'Learn what ቤትFinder does and contact the developer.',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => context.push(AppRoutePaths.about),
-                          icon: const Icon(Icons.open_in_new),
-                          label: const Text('Open About page'),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               );
 
@@ -2233,21 +2213,21 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     preferencePanel,
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 920),
+                        constraints: const BoxConstraints(maxWidth: 760),
                         child: publicProfile,
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     Center(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 920),
+                        constraints: const BoxConstraints(maxWidth: 760),
                         child: editPanel,
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     actionPanel,
                   ],
                 );
@@ -2257,21 +2237,21 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   preferencePanel,
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 920),
+                      constraints: const BoxConstraints(maxWidth: 760),
                       child: publicProfile,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 920),
+                      constraints: const BoxConstraints(maxWidth: 760),
                       child: editPanel,
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 12),
                   actionPanel,
                 ],
               );
@@ -2425,11 +2405,11 @@ class _ProfileInfoGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoColumns = constraints.maxWidth >= 520;
-        final itemWidth = twoColumns ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth;
+        final itemWidth = twoColumns ? (constraints.maxWidth - 10) / 2 : constraints.maxWidth;
 
         return Wrap(
-          spacing: 14,
-          runSpacing: 14,
+          spacing: 10,
+          runSpacing: 10,
           children: [
             for (final item in items)
               SizedBox(
@@ -2447,7 +2427,7 @@ class _ProfileInfoGrid extends StatelessWidget {
                     ),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -2458,7 +2438,7 @@ class _ProfileInfoGrid extends StatelessWidget {
                                 fontWeight: FontWeight.w900,
                               ),
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 3),
                         Text(
                           item.value,
                           maxLines: 2,
@@ -2492,8 +2472,8 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassPanel(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      radius: AppRadius.l,
+      padding: const EdgeInsets.all(14),
+      radius: AppRadius.m,
       color: context.colors.surface.withValues(
         alpha: Theme.of(context).brightness == Brightness.dark ? 0.58 : 0.76,
       ),
@@ -2508,20 +2488,20 @@ class _SettingsCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 38,
-                height: 38,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: context.colors.primaryPale,
                   borderRadius: BorderRadius.circular(AppRadius.s),
                   border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
                 ),
-                child: Icon(icon, color: context.colors.primary, size: 20),
+                child: Icon(icon, color: context.colors.primary, size: 18),
               ),
               const SizedBox(width: 10),
               Text(title, style: Theme.of(context).textTheme.titleMedium),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           ...children,
         ],
       ),
@@ -2699,8 +2679,8 @@ class _SellerToolsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassPanel(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      radius: AppRadius.l,
+      padding: const EdgeInsets.all(14),
+      radius: AppRadius.m,
       color: isSeller
           ? context.colors.primaryPale.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.42 : 0.62)
           : null,
@@ -2715,22 +2695,22 @@ class _SellerToolsCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 34,
+                height: 34,
                 decoration: BoxDecoration(
                   color: context.colors.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(AppRadius.s),
                   border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
                 ),
-                child: Icon(Icons.add_home_work_outlined, color: context.colors.primary),
+                child: Icon(Icons.add_home_work_outlined, color: context.colors.primary, size: 18),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.profileSellerToolsTitle, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 3),
+                    Text(l10n.profileSellerToolsTitle, style: Theme.of(context).textTheme.titleSmall),
+                    const SizedBox(height: 2),
                     Text(
                       isSeller
                           ? l10n.profileSellerToolsSellerSubtitle
@@ -2742,11 +2722,11 @@ class _SellerToolsCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           FilledButton.icon(
             onPressed: onPostProperty,
             style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
             ),
             icon: const Icon(Icons.photo_camera_outlined),
