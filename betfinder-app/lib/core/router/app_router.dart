@@ -39,8 +39,10 @@ class AppRoutePaths {
 
 class _RouteChangeNotifier extends ChangeNotifier {
   static const _minimumSplashDuration = Duration(milliseconds: 3200);
+  static const _maximumSplashAuthWait = Duration(seconds: 8);
 
   late final Timer _splashTimer;
+  late final Timer _splashFallbackTimer;
 
   _RouteChangeNotifier(Ref ref) {
     ref.listen(authControllerProvider, (_, __) => notifyListeners());
@@ -48,17 +50,20 @@ class _RouteChangeNotifier extends ChangeNotifier {
     ref.listen(profileDetailsControllerProvider, (_, __) => notifyListeners());
     ref.listen(locationControllerProvider, (_, __) => notifyListeners());
     _splashTimer = Timer(_minimumSplashDuration, notifyListeners);
+    _splashFallbackTimer = Timer(_maximumSplashAuthWait, notifyListeners);
   }
 
   @override
   void dispose() {
     _splashTimer.cancel();
+    _splashFallbackTimer.cancel();
     super.dispose();
   }
 }
 
 final _appLaunchTime = DateTime.now();
 const _minimumSplashDuration = Duration(milliseconds: 3200);
+const _maximumSplashAuthWait = Duration(seconds: 8);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final routeNotifier = _RouteChangeNotifier(ref);
@@ -135,6 +140,10 @@ String? _redirect(Ref ref, GoRouterState state) {
   }
 
   if (authState.isLoading) {
+    final waitedTooLong = DateTime.now().difference(_appLaunchTime) > _maximumSplashAuthWait;
+    if (currentPath == AppRoutePaths.splash && waitedTooLong) {
+      return AppRoutePaths.auth;
+    }
     return currentPath == AppRoutePaths.splash ? null : AppRoutePaths.splash;
   }
 
