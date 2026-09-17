@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../chat/application/chat_providers.dart';
+import '../../../chat/data/chat_repository.dart';
 import '../../data/services/property_translation_service.dart';
 import '../../domain/entities/property_listing.dart';
 
@@ -149,9 +151,9 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     children: [
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: () => _showMessage(context, 'Contact owner will be connected next.'),
-                          icon: const Icon(Icons.call_outlined),
-                          label: const Text('Contact'),
+                          onPressed: _startChat,
+                          icon: const Icon(Icons.chat_bubble_outline),
+                          label: const Text('Message'),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -175,6 +177,24 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
 
   void _showMessage(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _startChat() async {
+    try {
+      await ref.read(chatRepositoryProvider).startConversation(
+            propertyId: widget.listing.id,
+            ownerId: widget.listing.ownerId,
+            propertyTitle: widget.listing.title,
+          );
+      if (!mounted) return;
+      _showMessage(context, 'Chat started. Open the Chat tab to continue.');
+    } on ChatUnavailableException catch (e) {
+      if (!mounted) return;
+      _showMessage(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage(context, 'Could not start the chat. Please try again.');
+    }
   }
 
   String _purposeLabel(ListingPurpose purpose) {

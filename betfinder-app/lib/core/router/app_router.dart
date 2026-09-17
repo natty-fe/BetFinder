@@ -38,7 +38,7 @@ class AppRoutePaths {
 }
 
 class _RouteChangeNotifier extends ChangeNotifier {
-  static const _minimumSplashDuration = Duration(milliseconds: 2300);
+  static const _minimumSplashDuration = Duration(milliseconds: 3200);
 
   late final Timer _splashTimer;
 
@@ -58,7 +58,7 @@ class _RouteChangeNotifier extends ChangeNotifier {
 }
 
 final _appLaunchTime = DateTime.now();
-const _minimumSplashDuration = Duration(milliseconds: 2300);
+const _minimumSplashDuration = Duration(milliseconds: 3200);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final routeNotifier = _RouteChangeNotifier(ref);

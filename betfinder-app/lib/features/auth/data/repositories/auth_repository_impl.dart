@@ -113,5 +113,17 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AppUser?> currentUser() => _remote.currentUser();
 
   @override
+  Future<Result<void>> deleteAccount({required String password}) async {
+    try {
+      await _remote.deleteAccount(password: password);
+      return const Success(null);
+    } on supabase.AuthException catch (e) {
+      return Error(AuthFailure(AuthFailureReason.unknown, e.message));
+    } catch (_) {
+      return const Error(UnknownFailure());
+    }
+  }
+
+  @override
   Future<void> signOut() => _remote.signOut();
 }

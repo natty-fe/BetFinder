@@ -65,6 +65,30 @@ class AuthRemoteDataSource {
     }
   }
 
+  Future<void> deleteAccount({required String password}) async {
+    final user = _client.auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null || email.isEmpty) {
+      throw const supabase.AuthException('Please sign in again before deleting your account.');
+    }
+
+    await _client.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+
+    final response = await _client.functions.invoke('delete-account');
+    if (response.status >= 400) {
+      final data = response.data;
+      final message = data is Map && data['error'] is String
+          ? data['error'] as String
+          : 'Account deletion failed.';
+      throw supabase.AuthException(message);
+    }
+
+    await _client.auth.signOut();
+  }
+
   Future<void> sendOtp(String phoneNumber) {
     return _client.auth.signInWithOtp(phone: phoneNumber);
   }

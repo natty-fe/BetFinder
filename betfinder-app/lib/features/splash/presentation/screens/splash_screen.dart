@@ -12,6 +12,8 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   static const _splashBackground = Color(0xFF0D100B);
+  static const _splashImage = 'assets/branding/final splash home with text.png';
+  static const _magnificationImage = 'assets/branding/magnification.png';
 
   late final AnimationController _controller;
 
@@ -20,8 +22,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    )..forward();
+      duration: const Duration(milliseconds: 2900),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Future<void>.delayed(const Duration(milliseconds: 180), () {
+        if (mounted) _controller.repeat(reverse: true);
+      });
+    });
   }
 
   @override
@@ -32,152 +39,59 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
     return Scaffold(
       backgroundColor: _splashBackground,
-      body: SizedBox.expand(
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment(0, -0.36),
-              radius: 0.92,
-              colors: [
-                Color(0xFF192415),
-                Color(0xFF0D100B),
-                Color(0xFF050704),
-              ],
-              stops: [0, 0.58, 1],
-            ),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -0.18),
+            radius: 1.15,
+            colors: [
+              Color(0xFF1A2615),
+              Color(0xFF0D100B),
+              Color(0xFF030503),
+            ],
+            stops: [0, 0.58, 1],
           ),
-          child: Center(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) {
-                final t = reduceMotion ? 1.0 : _controller.value;
-                final logoDrop = _dropValue(_interval(t, 0.04, 0.56));
-                final textSlide = _slideValue(_interval(t, 0.42, 0.82));
-                final impact = _interval(t, 0.48, 0.78);
-                final logoScale = reduceMotion ? 1.0 : logoDrop.scale;
-                final logoDy = reduceMotion ? 0.0 : logoDrop.dy;
-                final blur = reduceMotion ? 0.0 : _lerpDouble(10, 0, logoDrop.opacity);
-                final shadowOpacity =
-                    reduceMotion ? 1.0 : _shadowOpacity(logoDrop.opacity, logoDrop.phase);
-                final shadowScale =
-                    reduceMotion ? 0.6 : _shadowScale(logoDrop.opacity, logoDrop.phase);
+        ),
+        child: SafeArea(
+          child: SizedBox.expand(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final height = constraints.maxHeight;
+                final logoWidth = math.min(width * 0.46, 390.0);
+                final figuresWidth = math.min(width * 0.42, 360.0);
+                final compact = height < 620;
+                final rowLift = compact ? -26.0 : -38.0;
 
-                return Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    if (impact > 0 && impact < 1)
-                      Opacity(
-                        opacity: (0.5 * (1 - impact)).clamp(0.0, 1.0),
-                        child: Transform.scale(
-                          scale: _lerpDouble(0.5, 9.0, _easeOut(impact)),
-                          child: Container(
-                            width: 10,
-                            height: 10,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: const Color(0xFF94B900),
-                                width: 2,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    Column(
+                return Center(
+                  child: Transform.translate(
+                    offset: Offset(0, compact ? 10 : 20),
+                    child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SizedBox(
-                          width: 220,
-                          height: 220,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Positioned(
-                                bottom: 2,
-                                child: Opacity(
-                                  opacity: shadowOpacity.clamp(0.0, 1.0),
-                                  child: Transform.scale(
-                                    scaleX: shadowScale,
-                                    child: Container(
-                                      width: 110,
-                                      height: 20,
-                                      decoration: const BoxDecoration(
-                                        gradient: RadialGradient(
-                                          colors: [
-                                            Color(0x7094B900),
-                                            Color(0x0094B900),
-                                          ],
-                                          stops: [0, 0.72],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Opacity(
-                                opacity: logoDrop.opacity.clamp(0.0, 1.0),
-                                child: Transform.translate(
-                                  offset: Offset(0, logoDy),
-                                  child: Transform.scale(
-                                    scale: logoScale,
-                                    child: ImageFiltered(
-                                      imageFilter: ui.ImageFilter.blur(
-                                        sigmaX: blur,
-                                        sigmaY: blur,
-                                      ),
-                                      child: Image.asset(
-                                        'assets/branding/splash_logo.png',
-                                        width: 220,
-                                        height: 220,
-                                        fit: BoxFit.contain,
-                                        filterQuality: FilterQuality.high,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                        Image.asset(
+                          _splashImage,
+                          width: logoWidth,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
                         ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          height: 70,
-                          child: Align(
-                            alignment: Alignment.topCenter,
-                            child: Opacity(
-                              opacity: reduceMotion ? 1.0 : textSlide.opacity,
-                              child: Transform.translate(
-                                offset: Offset(reduceMotion ? 0 : textSlide.dx, 0),
-                                child: RichText(
-                                  text: const TextSpan(
-                                    style: TextStyle(
-                                      fontFamily: 'Segoe UI',
-                                      color: Color(0xFFFFFFFF),
-                                      fontSize: 54,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0,
-                                      height: 1,
-                                    ),
-                                    children: [
-                                      TextSpan(text: 'ቤት'),
-                                      TextSpan(
-                                        text: 'Finder',
-                                        style: TextStyle(color: Color(0xFF94B900)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                        Transform.translate(
+                          offset: Offset(0, rowLift),
+                          child: AnimatedBuilder(
+                            animation: _controller,
+                            builder: (context, _) {
+                              return _MagnificationStage(
+                                width: figuresWidth,
+                                progress: MediaQuery.disableAnimationsOf(context) ? 1 : _controller.value,
+                              );
+                            },
                           ),
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 );
               },
             ),
@@ -186,94 +100,218 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       ),
     );
   }
+}
 
-  double _shadowOpacity(double reveal, double dropPhase) {
-    if (dropPhase <= 0) return reveal;
-    if (dropPhase <= 0.45) return _lerpDouble(0.2, 0.9, dropPhase / 0.45);
-    if (dropPhase <= 0.72) return _lerpDouble(0.9, 1.0, (dropPhase - 0.45) / 0.27);
-    return 1;
-  }
+class _MagnificationStage extends StatelessWidget {
+  final double width;
+  final double progress;
 
-  double _shadowScale(double reveal, double dropPhase) {
-    if (dropPhase <= 0) return _lerpDouble(0.35, 0.55, reveal);
-    if (dropPhase <= 0.45) return _lerpDouble(0.35, 0.68, dropPhase / 0.45);
-    if (dropPhase <= 0.72) return _lerpDouble(0.68, 0.56, (dropPhase - 0.45) / 0.27);
-    return _lerpDouble(0.56, 0.6, (dropPhase - 0.72) / 0.28);
-  }
+  const _MagnificationStage({
+    required this.width,
+    required this.progress,
+  });
 
-  _LogoFrame _dropValue(double p) {
-    if (p <= 0) return const _LogoFrame(dy: -360, scale: 0.96, opacity: 0, phase: 0);
-    if (p <= 0.72) {
-      final k = _easeOutBack(p / 0.72);
-      return _LogoFrame(
-        dy: _lerpDouble(-360, 8, k),
-        scale: _lerpDouble(0.96, 1.03, k),
-        opacity: _easeOutExpo(p),
-        phase: p,
-      );
-    }
-    final k = _easeOut((p - 0.72) / 0.28);
-    return _LogoFrame(
-      dy: _lerpDouble(8, 0, k),
-      scale: _lerpDouble(1.03, 1, k),
-      opacity: 1,
-      phase: p,
+  @override
+  Widget build(BuildContext context) {
+    final imageHeight = width * 0.333;
+    final glassSize = width * 0.2;
+    final scanX = _pausedScanX(width, progress);
+    final imageTop = 0.0;
+    final glassTop = imageTop + imageHeight * 0.1;
+    final glassLeft = width / 2 - glassSize / 2 + scanX;
+
+    return SizedBox(
+      width: width,
+      height: imageHeight,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: imageTop,
+            left: 0,
+            right: 0,
+            child: Image.asset(
+              _SplashScreenState._magnificationImage,
+              width: width,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+          ),
+          Positioned(
+            top: glassTop,
+            left: glassLeft,
+            child: _SearchGlass(
+              size: glassSize,
+              rowWidth: width,
+              rowHeight: imageHeight,
+              scanX: scanX,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  _TextFrame _slideValue(double p) {
-    if (p <= 0) return const _TextFrame(dx: -120, opacity: 0);
-    final k = _easeOutExpo(p);
-    return _TextFrame(
-      dx: _lerpDouble(-120, 0, k),
-      opacity: k,
+  double _pausedScanX(double width, double progress) {
+    const stops = [-0.43, -0.255, -0.08, 0.105, 0.285, 0.45];
+    final p = progress.clamp(0.0, 1.0);
+    final scaled = p * (stops.length - 1);
+    final index = scaled.floor().clamp(0, stops.length - 1);
+    if (index >= stops.length - 1) return width * stops.last;
+
+    final local = scaled - index;
+    final nextIndex = index + 1;
+    const pause = 0.015;
+    final pauseEdge = pause / 2;
+
+    if (local < pauseEdge) return width * stops[index];
+    if (local > 1 - pauseEdge) return width * stops[nextIndex];
+
+    final moving = (local - pauseEdge) / (1 - pause);
+    return width * _lerpDouble(stops[index], stops[nextIndex], _easeInOut(moving));
+  }
+}
+
+class _SearchGlass extends StatelessWidget {
+  final double size;
+  final double rowWidth;
+  final double rowHeight;
+  final double scanX;
+
+  const _SearchGlass({
+    required this.size,
+    required this.rowWidth,
+    required this.rowHeight,
+    required this.scanX,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const zoom = 1.46;
+    final targetX = rowWidth / 2 + scanX;
+    final targetY = rowHeight * 0.45;
+
+    return SizedBox(
+      width: size * 1.42,
+      height: size * 1.42,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: size * 0.82,
+            top: size * 0.82,
+            child: Transform.rotate(
+              angle: -0.72,
+              alignment: Alignment.topCenter,
+              child: Container(
+                width: size * 0.13,
+                height: size * 0.52,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xBFF8FFF6),
+                      Color(0x8C8EA663),
+                      Color(0x6631421B),
+                    ],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.3),
+                      blurRadius: size * 0.14,
+                      offset: Offset(size * 0.03, size * 0.06),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                center: const Alignment(-0.35, -0.45),
+                colors: [
+                  Colors.white.withValues(alpha: 0.22),
+                  Colors.white.withValues(alpha: 0.06),
+                  const Color(0xFFB7E7FF).withValues(alpha: 0.03),
+                ],
+                stops: const [0, 0.46, 1],
+              ),
+              border: Border.all(
+                color: const Color(0xFFE8FFF0).withValues(alpha: 0.72),
+                width: math.max(1.5, size * 0.035),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.26),
+                  blurRadius: size * 0.2,
+                  offset: Offset(size * 0.08, size * 0.11),
+                ),
+                BoxShadow(
+                  color: const Color(0xFFB7FF2A).withValues(alpha: 0.16),
+                  blurRadius: size * 0.22,
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 0.7, sigmaY: 0.7),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: size / 2 - targetX * zoom,
+                      top: size / 2 - targetY * zoom,
+                      child: Image.asset(
+                        _SplashScreenState._magnificationImage,
+                        width: rowWidth * zoom,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: RadialGradient(
+                          center: const Alignment(-0.35, -0.45),
+                          colors: [
+                            Colors.white.withValues(alpha: 0.18),
+                            Colors.white.withValues(alpha: 0.03),
+                            Colors.transparent,
+                          ],
+                          stops: const [0, 0.42, 1],
+                        ),
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                    Align(
+                      alignment: const Alignment(-0.42, -0.46),
+                      child: Container(
+                        width: size * 0.2,
+                        height: size * 0.08,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.38),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _LogoFrame {
-  final double dy;
-  final double scale;
-  final double opacity;
-  final double phase;
-
-  const _LogoFrame({
-    required this.dy,
-    required this.scale,
-    required this.opacity,
-    required this.phase,
-  });
-}
-
-class _TextFrame {
-  final double dx;
-  final double opacity;
-
-  const _TextFrame({
-    required this.dx,
-    required this.opacity,
-  });
-}
-
-double _interval(double t, double start, double end) {
-  if (t <= start) return 0;
-  if (t >= end) return 1;
-  return ((t - start) / (end - start)).clamp(0.0, 1.0);
-}
-
-double _easeOut(double t) {
-  return 1 - math.pow(1 - t, 3).toDouble();
-}
-
-double _easeOutExpo(double t) {
-  if (t >= 1) return 1;
-  return 1 - math.pow(2, -10 * t).toDouble();
-}
-
-double _easeOutBack(double t) {
-  const c1 = 1.70158;
-  const c3 = c1 + 1;
-  return 1 + c3 * math.pow(t - 1, 3).toDouble() + c1 * math.pow(t - 1, 2).toDouble();
+double _easeInOut(double t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - math.pow(-2 * t + 2, 3).toDouble() / 2;
 }
 
 double _lerpDouble(double start, double end, double t) {

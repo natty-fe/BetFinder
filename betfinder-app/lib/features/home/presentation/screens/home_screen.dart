@@ -12,6 +12,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/glass_panel.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
+import '../../../chat/application/chat_providers.dart';
+import '../../../chat/domain/chat_models.dart';
 import '../../../location/application/location_providers.dart';
 import '../../../location/data/ethiopia_location_options.dart';
 import '../../../location/domain/entities/ethiopian_location.dart';
@@ -1349,45 +1351,17 @@ class _GlassPanel extends StatelessWidget {
   }
 }
 
-class _ChatTab extends StatefulWidget {
+class _ChatTab extends ConsumerStatefulWidget {
   const _ChatTab();
 
   @override
-  State<_ChatTab> createState() => _ChatTabState();
+  ConsumerState<_ChatTab> createState() => _ChatTabState();
 }
 
-class _ChatTabState extends State<_ChatTab> {
-  final List<_ChatConversation> _conversations = [
-    const _ChatConversation(
-      ownerName: 'Mekdes Realty',
-      propertyTitle: 'Modern 2BR Apartment, Bole',
-      lastMessage: 'Hello, the Bole apartment is available for viewing this week.',
-      timeLabel: '09:45',
-      unreadCount: 2,
-      isOnline: true,
-    ),
-    const _ChatConversation(
-      ownerName: 'Adama Homes',
-      propertyTitle: 'Adama Commercial Space',
-      lastMessage: 'You can send your preferred visit time.',
-      timeLabel: 'Yesterday',
-      unreadCount: 0,
-      isOnline: false,
-    ),
-  ];
-
-  int? _selectedIndex;
+class _ChatTabState extends ConsumerState<_ChatTab> {
+  String? _selectedConversationId;
   final _messageController = TextEditingController();
-  final Map<int, List<_ChatMessage>> _messages = {
-    0: const [
-      _ChatMessage(text: 'Hello, the Bole apartment is available for viewing this week.', isMine: false, time: '09:45'),
-      _ChatMessage(text: 'Hi, can I see it after work?', isMine: true, time: '09:47'),
-      _ChatMessage(text: 'Yes. Friday after 5 PM works.', isMine: false, time: '09:49'),
-    ],
-    1: const [
-      _ChatMessage(text: 'You can send your preferred visit time.', isMine: false, time: 'Yesterday'),
-    ],
-  };
+  bool _isSending = false;
 
   @override
   void dispose() {
@@ -1398,9 +1372,10 @@ class _ChatTabState extends State<_ChatTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final selectedIndex = _selectedIndex;
+    final conversationsState = ref.watch(chatConversationsProvider);
+    final selectedConversationId = _selectedConversationId;
 
-    if (selectedIndex == null) {
+    if (selectedConversationId == null) {
       return CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -1420,116 +1395,202 @@ class _ChatTabState extends State<_ChatTab> {
               ),
             ),
           ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            sliver: SliverList.separated(
-              itemCount: _conversations.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                return _ConversationTile(
-                  conversation: _conversations[index],
-                  onTap: () {
-                    setState(() {
-                      _selectedIndex = index;
-                      _conversations[index] = _conversations[index].copyWith(unreadCount: 0);
-                    });
-                  },
-                );
-              },
+          conversationsState.when(
+            loading: () => const SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(child: CircularProgressIndicator()),
             ),
+            error: (error, _) => SliverFillRemaining(
+              hasScrollBody: false,
+              child: _ChatEmptyState(
+                icon: Icons.cloud_off_outlined,
+                title: 'Chat is not connected yet',
+                message: 'Run the chat Supabase migration, then reopen this page.',
+                action: OutlinedButton.icon(
+                  onPressed: () => ref.invalidate(chatConversationsProvider),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ),
+            ),
+            data: (conversations) {
+              if (conversations.isEmpty) {
+                return SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _ChatEmptyState(
+                    icon: Icons.forum_outlined,
+                    title: 'No conversations yet',
+                    message: l10n.chatNewMessage,
+                  ),
+                );
+              }
+              return SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 128),
+                sliver: SliverList.separated(
+                  itemCount: conversations.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    return _ConversationTile(
+                      conversation: conversations[index],
+                      onTap: () => setState(() => _selectedConversationId = conversations[index].id),
+                    );
+                  },
+                ),
+              );
+            },
           ),
         ],
       );
     }
 
-    final selected = _conversations[selectedIndex];
-    final messages = _messages[selectedIndex] ?? const <_ChatMessage>[];
+    return conversationsState.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => _ChatEmptyState(
+        icon: Icons.cloud_off_outlined,
+        title: 'Chat is not connected yet',
+        message: 'Run the chat Supabase migration, then reopen this page.',
+        action: OutlinedButton.icon(
+          onPressed: () => ref.invalidate(chatConversationsProvider),
+          icon: const Icon(Icons.refresh),
+          label: const Text('Retry'),
+        ),
+      ),
+      data: (conversations) {
+        ChatConversation? selected;
+        for (final conversation in conversations) {
+          if (conversation.id == selectedConversationId) {
+            selected = conversation;
+            break;
+          }
+        }
+        if (selected == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) setState(() => _selectedConversationId = null);
+          });
+          return const SizedBox.shrink();
+        }
+        final messagesState = ref.watch(chatMessagesProvider(selected.id));
 
-    return Column(
-      children: [
-        _ChatThreadHeader(
-          conversation: selected,
-          onBack: () => setState(() => _selectedIndex = null),
-        ),
-        Expanded(
-          child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
-            itemCount: messages.length,
-            itemBuilder: (context, index) {
-              return _MessageBubble(message: messages[index]);
-            },
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-          child: Wrap(
-            spacing: 8,
-            children: [
-              ActionChip(
-                avatar: const Icon(Icons.calendar_month_outlined, size: 16),
-                label: const Text('Schedule visit'),
-                onPressed: () => _quickSend('Can we schedule a visit?'),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.payments_outlined, size: 16),
-                label: const Text('Ask price'),
-                onPressed: () => _quickSend('Is the price negotiable?'),
-              ),
-            ],
-          ),
-        ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: 'Attach',
-                  onPressed: () => _showMessage(context, 'Attachment upload will be connected with backend chat.'),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-                Expanded(
-                  child: TextField(
-                    controller: _messageController,
-                    minLines: 1,
-                    maxLines: 4,
-                    decoration: InputDecoration(
-                      hintText: l10n.chatInputHint,
-                      prefixIcon: const Icon(Icons.message_outlined),
-                    ),
-                    onSubmitted: (_) => _sendMessage(),
+        return Column(
+          children: [
+            _ChatThreadHeader(
+              conversation: selected,
+              onBack: () => setState(() => _selectedConversationId = null),
+            ),
+            Expanded(
+              child: messagesState.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => _ChatEmptyState(
+                  icon: Icons.sync_problem_outlined,
+                  title: 'Could not load messages',
+                  message: 'Please check your connection and try again.',
+                  action: OutlinedButton.icon(
+                    onPressed: () => ref.invalidate(chatMessagesProvider(selected.id)),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
                   ),
                 ),
-                const SizedBox(width: 8),
-                IconButton.filled(
-                  tooltip: l10n.chatSendTooltip,
-                  onPressed: _sendMessage,
-                  icon: const Icon(Icons.send),
-                ),
-              ],
+                data: (messages) {
+                  if (messages.isEmpty) {
+                    return const _ChatEmptyState(
+                      icon: Icons.mark_unread_chat_alt_outlined,
+                      title: 'Start the conversation',
+                      message: 'Send your first message about this property.',
+                    );
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      return _MessageBubble(message: messages[index]);
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-        ),
-      ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.calendar_month_outlined, size: 16),
+                    label: const Text('Schedule visit'),
+                    onPressed: () => _quickSend('Can we schedule a visit?'),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.payments_outlined, size: 16),
+                    label: const Text('Ask price'),
+                    onPressed: () => _quickSend('Is the price negotiable?'),
+                  ),
+                ],
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Attach',
+                      onPressed: () => _showMessage(context, 'Attachment upload is coming next.'),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _messageController,
+                        minLines: 1,
+                        maxLines: 4,
+                        decoration: InputDecoration(
+                          hintText: l10n.chatInputHint,
+                          prefixIcon: const Icon(Icons.message_outlined),
+                        ),
+                        onSubmitted: (_) => _sendMessage(),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filled(
+                      tooltip: l10n.chatSendTooltip,
+                      onPressed: _isSending ? null : _sendMessage,
+                      icon: _isSending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.send),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  void _sendMessage() {
-    final selectedIndex = _selectedIndex;
-    if (selectedIndex == null) return;
+  Future<void> _sendMessage() async {
+    final selectedConversationId = _selectedConversationId;
+    if (selectedConversationId == null || _isSending) return;
     final message = _messageController.text.trim();
     if (message.isEmpty) return;
-    setState(() {
-      final current = List<_ChatMessage>.of(_messages[selectedIndex] ?? const []);
-      current.add(_ChatMessage(text: message, isMine: true, time: 'Now'));
-      _messages[selectedIndex] = current;
-      _conversations[selectedIndex] = _conversations[selectedIndex].copyWith(
-        lastMessage: message,
-        timeLabel: 'Now',
-      );
+
+    setState(() => _isSending = true);
+    try {
+      await ref.read(chatRepositoryProvider).sendMessage(
+            conversationId: selectedConversationId,
+            text: message,
+          );
       _messageController.clear();
-    });
+      ref.invalidate(chatConversationsProvider);
+      ref.invalidate(chatMessagesProvider(selectedConversationId));
+    } catch (_) {
+      if (mounted) _showMessage(context, 'Could not send the message. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isSending = false);
+    }
   }
 
   void _quickSend(String text) {
@@ -1542,8 +1603,49 @@ class _ChatTabState extends State<_ChatTab> {
   }
 }
 
+class _ChatEmptyState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget? action;
+
+  const _ChatEmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 42, color: context.colors.primary),
+            const SizedBox(height: 14),
+            Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.inkSoft),
+              textAlign: TextAlign.center,
+            ),
+            if (action != null) ...[
+              const SizedBox(height: 16),
+              action!,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ConversationTile extends StatelessWidget {
-  final _ChatConversation conversation;
+  final ChatConversation conversation;
   final VoidCallback onTap;
 
   const _ConversationTile({
@@ -1572,7 +1674,7 @@ class _ConversationTile extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(conversation.ownerName, style: Theme.of(context).textTheme.titleMedium),
+                          child: Text(conversation.participantName, style: Theme.of(context).textTheme.titleMedium),
                         ),
                         Text(conversation.timeLabel, style: Theme.of(context).textTheme.labelSmall),
                       ],
@@ -1624,7 +1726,7 @@ class _ConversationTile extends StatelessWidget {
 }
 
 class _ChatThreadHeader extends StatelessWidget {
-  final _ChatConversation conversation;
+  final ChatConversation conversation;
   final VoidCallback onBack;
 
   const _ChatThreadHeader({
@@ -1649,7 +1751,7 @@ class _ChatThreadHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(conversation.ownerName, style: Theme.of(context).textTheme.titleMedium),
+                    Text(conversation.participantName, style: Theme.of(context).textTheme.titleMedium),
                     Text(
                       conversation.isOnline ? 'Online' : conversation.propertyTitle,
                       maxLines: 1,
@@ -1672,7 +1774,7 @@ class _ChatThreadHeader extends StatelessWidget {
 }
 
 class _ChatAvatar extends StatelessWidget {
-  final _ChatConversation conversation;
+  final ChatConversation conversation;
 
   const _ChatAvatar({required this.conversation});
 
@@ -1685,7 +1787,7 @@ class _ChatAvatar extends StatelessWidget {
           backgroundColor: context.colors.primaryPale,
           foregroundColor: context.colors.primary,
           child: Text(
-            conversation.ownerName.isEmpty ? '?' : conversation.ownerName.substring(0, 1),
+            conversation.participantName.isEmpty ? '?' : conversation.participantName.substring(0, 1),
             style: const TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
@@ -1709,7 +1811,7 @@ class _ChatAvatar extends StatelessWidget {
 }
 
 class _MessageBubble extends StatelessWidget {
-  final _ChatMessage message;
+  final ChatMessage message;
 
   const _MessageBubble({required this.message});
 
@@ -1760,51 +1862,6 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
-class _ChatMessage {
-  final String text;
-  final bool isMine;
-  final String time;
-
-  const _ChatMessage({
-    required this.text,
-    required this.isMine,
-    required this.time,
-  });
-}
-
-class _ChatConversation {
-  final String ownerName;
-  final String propertyTitle;
-  final String lastMessage;
-  final String timeLabel;
-  final int unreadCount;
-  final bool isOnline;
-
-  const _ChatConversation({
-    required this.ownerName,
-    required this.propertyTitle,
-    required this.lastMessage,
-    required this.timeLabel,
-    required this.unreadCount,
-    required this.isOnline,
-  });
-
-  _ChatConversation copyWith({
-    String? lastMessage,
-    String? timeLabel,
-    int? unreadCount,
-  }) {
-    return _ChatConversation(
-      ownerName: ownerName,
-      propertyTitle: propertyTitle,
-      lastMessage: lastMessage ?? this.lastMessage,
-      timeLabel: timeLabel ?? this.timeLabel,
-      unreadCount: unreadCount ?? this.unreadCount,
-      isOnline: isOnline,
-    );
-  }
-}
-
 class _ProfileTab extends ConsumerStatefulWidget {
   final VoidCallback onSignOut;
 
@@ -1815,6 +1872,8 @@ class _ProfileTab extends ConsumerStatefulWidget {
 }
 
 class _ProfileTabState extends ConsumerState<_ProfileTab> {
+  bool _isDeletingAccount = false;
+
   @override
   void initState() {
     super.initState();
@@ -2037,10 +2096,32 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                   ],
                   Align(
                     alignment: Alignment.center,
-                    child: OutlinedButton.icon(
-                      onPressed: widget.onSignOut,
-                      icon: const Icon(Icons.logout),
-                      label: Text(l10n.profileSignOut),
+                    child: Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: widget.onSignOut,
+                          icon: const Icon(Icons.logout),
+                          label: Text(l10n.profileSignOut),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: _isDeletingAccount ? null : _confirmDeleteAccount,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: context.colors.danger,
+                            side: BorderSide(color: context.colors.danger.withValues(alpha: 0.55)),
+                          ),
+                          icon: _isDeletingAccount
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.delete_forever_outlined),
+                          label: const Text('Delete account'),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -2200,6 +2281,94 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     );
   }
 
+  Future<void> _confirmDeleteAccount() async {
+    final password = await showDialog<String>(
+      context: context,
+      builder: (context) => const _DeleteAccountDialog(),
+    );
+    if (password == null || password.isEmpty) return;
+
+    setState(() => _isDeletingAccount = true);
+    final error = await ref.read(authControllerProvider.notifier).deleteAccount(password: password);
+    if (!mounted) return;
+    setState(() => _isDeletingAccount = false);
+    if (error != null) {
+      _showSnack(context, error);
+    } else {
+      _showSnack(context, 'Your account has been deleted.');
+    }
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: Icon(Icons.warning_amber_rounded, color: context.colors.danger),
+      title: const Text('Delete account permanently?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'This will permanently delete your account and related data. Enter your password to confirm.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Password',
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              ),
+            ),
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton.icon(
+          onPressed: _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: context.colors.danger,
+            foregroundColor: Colors.white,
+          ),
+          icon: const Icon(Icons.delete_forever_outlined),
+          label: const Text('Delete permanently'),
+        ),
+      ],
+    );
+  }
+
+  void _submit() {
+    final password = _passwordController.text.trim();
+    if (password.isEmpty) return;
+    Navigator.of(context).pop(password);
+  }
 }
 
 class _OwnerRatingSummary extends StatelessWidget {

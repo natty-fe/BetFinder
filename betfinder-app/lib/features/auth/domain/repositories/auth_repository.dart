@@ -36,5 +36,7 @@ abstract interface class AuthRepository {
   /// The currently signed-in user, if any. Null if no active session.
   Future<AppUser?> currentUser();
 
+  Future<Result<void>> deleteAccount({required String password});
+
   Future<void> signOut();
 }

@@ -50,6 +50,19 @@ class AuthController extends AsyncNotifier<AppUser?> {
     state = const AsyncData(null);
   }
 
+  Future<String?> deleteAccount({required String password}) async {
+    final result = await ref.read(authRepositoryProvider).deleteAccount(password: password);
+    return result.when(
+      success: (_) {
+        state = const AsyncData(null);
+        return null;
+      },
+      failure: (failure) {
+        return failure.message.isEmpty ? 'Could not delete your account. Please try again.' : failure.message;
+      },
+    );
+  }
+
   void setSignedIn(AppUser user) {
     state = AsyncData(user);
   }
