@@ -174,10 +174,10 @@ class _FloatingBottomNav extends StatelessWidget {
     return IgnorePointer(
       ignoring: false,
       child: SizedBox(
-        height: 112,
+        height: 96,
         child: SafeArea(
           top: false,
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
           child: Align(
             alignment: Alignment.bottomCenter,
             child: ConstrainedBox(
@@ -187,7 +187,7 @@ class _FloatingBottomNav extends StatelessWidget {
                 children: [
                   for (var index = 0; index < destinations.length; index++)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
                       child: _FloatingNavItem(
                         destination: destinations[index],
                         isSelected: selectedIndex == index,
@@ -231,8 +231,8 @@ class _GlassNavButton extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              width: isSelected ? 68 : 56,
-              padding: const EdgeInsets.symmetric(vertical: 9),
+              width: isSelected ? 60 : 50,
+              padding: const EdgeInsets.symmetric(vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected
                     ? context.colors.primary
@@ -248,8 +248,8 @@ class _GlassNavButton extends StatelessWidget {
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.12),
-                    blurRadius: isSelected ? 24 : 18,
-                    offset: const Offset(0, 10),
+                    blurRadius: isSelected ? 20 : 14,
+                    offset: const Offset(0, 8),
                   ),
                 ],
               ),
@@ -287,19 +287,19 @@ class _FloatingNavItem extends StatelessWidget {
         children: [
           IconTheme(
             data: IconThemeData(
-              size: 22,
+              size: 20,
               color: isSelected ? activeForeground : context.colors.inkSoft,
             ),
             child: isSelected ? (destination.selectedIcon ?? destination.icon) : destination.icon,
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(
             destination.label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: isSelected ? activeForeground : context.colors.inkSoft,
-                  fontSize: 10,
+                  fontSize: 9.5,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -2706,23 +2706,6 @@ class _NotificationsSheet extends StatelessWidget {
       ),
     );
   }
-}
-
-Color _glassSurface(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  return isDark ? context.colors.surface.withValues(alpha: 0.78) : context.colors.surface;
-}
-
-List<BoxShadow> _glassShadow(BuildContext context) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
-  if (!isDark) return const [];
-  return [
-    BoxShadow(
-      color: Colors.black.withValues(alpha: 0.28),
-      blurRadius: 24,
-      offset: const Offset(0, 12),
-    ),
-  ];
 }
 
 extension on ListingPurpose {

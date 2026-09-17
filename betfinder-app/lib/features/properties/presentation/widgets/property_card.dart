@@ -201,7 +201,7 @@ class _PropertyImage extends StatelessWidget {
             ),
           ),
           if (listing.isVerified)
-            Positioned(
+            const Positioned(
               top: 8,
               left: 8,
               child: _VerifiedPill(label: 'Available'),

@@ -11,7 +11,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  static const _splashBackground = Color(0xFF06152F);
+  static const _splashBackground = Color(0xFF0D100B);
 
   late final AnimationController _controller;
 
@@ -43,9 +43,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               center: Alignment(0, -0.36),
               radius: 0.92,
               colors: [
-                Color(0xFF0C3472),
-                Color(0xFF06152F),
-                Color(0xFF020816),
+                Color(0xFF192415),
+                Color(0xFF0D100B),
+                Color(0xFF050704),
               ],
               stops: [0, 0.58, 1],
             ),
@@ -80,7 +80,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFF12C7F4),
+                                color: const Color(0xFF94B900),
                                 width: 2,
                               ),
                             ),
@@ -108,8 +108,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                                       decoration: const BoxDecoration(
                                         gradient: RadialGradient(
                                           colors: [
-                                            Color(0x7012C7F4),
-                                            Color(0x0012C7F4),
+                                            Color(0x7094B900),
+                                            Color(0x0094B900),
                                           ],
                                           stops: [0, 0.72],
                                         ),
