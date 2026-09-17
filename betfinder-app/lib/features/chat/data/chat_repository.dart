@@ -18,6 +18,9 @@ class ChatRepository {
 
   const ChatRepository(this._client);
 
+  static final Map<String, ChatConversation> _demoConversations = {};
+  static final Map<String, List<ChatMessage>> _demoMessages = {};
+
   Stream<List<ChatConversation>> watchConversations() async* {
     yield await fetchConversations();
     await for (final _ in Stream<void>.periodic(const Duration(seconds: 2))) {
@@ -34,10 +37,11 @@ class ChatRepository {
 
   Future<List<ChatConversation>> fetchConversations() async {
     final userId = _currentUserId();
-    final rows = await _client
-        .from('chat_conversations')
-        .select(
-          '''
+    try {
+      final rows = await _client
+          .from('chat_conversations')
+          .select(
+            '''
           id,
           property_id,
           buyer_id,
@@ -49,14 +53,23 @@ class ChatRepository {
           buyer:profiles!chat_conversations_buyer_id_fkey(full_name),
           owner:profiles!chat_conversations_owner_id_fkey(full_name)
           ''',
-        )
-        .or('buyer_id.eq.$userId,owner_id.eq.$userId')
-        .order('last_message_at', ascending: false);
+          )
+          .or('buyer_id.eq.$userId,owner_id.eq.$userId')
+          .order('last_message_at', ascending: false);
 
-    return rows.map((row) => _conversationFromRow(Map<String, dynamic>.from(row as Map), userId)).toList();
+      return [
+        ..._demoConversationsFor(userId),
+        ...rows.map((row) => _conversationFromRow(Map<String, dynamic>.from(row as Map), userId)),
+      ];
+    } on PostgrestException {
+      return _demoConversationsFor(userId, seedIfEmpty: true);
+    }
   }
 
   Future<List<ChatMessage>> fetchMessages(String conversationId) async {
+    if (_isDemoConversation(conversationId)) {
+      return List.unmodifiable(_demoMessages[conversationId] ?? const []);
+    }
     final userId = _currentUserId();
     final rows = await _client
         .from('chat_messages')
@@ -73,9 +86,17 @@ class ChatRepository {
     required String propertyTitle,
   }) async {
     final userId = _currentUserId();
-    if (propertyId == null || propertyId.isEmpty || ownerId == null || ownerId.isEmpty) {
-      throw const ChatUnavailableException(
-        'This demo listing is not connected to a real landlord account yet.',
+    if (propertyId == null ||
+        propertyId.isEmpty ||
+        ownerId == null ||
+        ownerId.isEmpty ||
+        !_looksLikeUuid(propertyId) ||
+        !_looksLikeUuid(ownerId)) {
+      return _startDemoConversation(
+        userId: userId,
+        propertyId: propertyId,
+        ownerId: ownerId,
+        propertyTitle: propertyTitle,
       );
     }
     if (ownerId == userId) {
@@ -113,6 +134,14 @@ class ChatRepository {
     final userId = _currentUserId();
     final body = text.trim();
     if (body.isEmpty) return;
+    if (_isDemoConversation(conversationId)) {
+      _sendDemoMessage(
+        userId: userId,
+        conversationId: conversationId,
+        body: body,
+      );
+      return;
+    }
 
     await _client.from('chat_messages').insert({
       'conversation_id': conversationId,
@@ -132,6 +161,107 @@ class ChatRepository {
       throw const ChatUnavailableException('Please sign in to use chat.');
     }
     return userId;
+  }
+
+  List<ChatConversation> _demoConversationsFor(String userId, {bool seedIfEmpty = false}) {
+    final conversations = _demoConversations.values
+        .where((conversation) => conversation.id.contains(userId))
+        .toList()
+      ..sort((a, b) {
+        final left = a.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final right = b.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return right.compareTo(left);
+      });
+    if (conversations.isEmpty && seedIfEmpty) {
+      final id = _startDemoConversation(
+        userId: userId,
+        propertyId: 'demo-welcome',
+        ownerId: 'demo-owner',
+        propertyTitle: 'Modern 2BR Apartment, Bole',
+      );
+      return [_demoConversations[id]!];
+    }
+    return conversations;
+  }
+
+  String _startDemoConversation({
+    required String userId,
+    required String? propertyId,
+    required String? ownerId,
+    required String propertyTitle,
+  }) {
+    final safePropertyId = propertyId == null || propertyId.isEmpty ? 'demo-property' : propertyId;
+    final id = 'demo-$userId-$safePropertyId';
+    final now = DateTime.now();
+    _demoConversations.putIfAbsent(
+      id,
+      () => ChatConversation(
+        id: id,
+        propertyId: safePropertyId,
+        propertyTitle: propertyTitle,
+        participantName: 'Demo landlord',
+        participantId: 'demo-owner:${ownerId ?? safePropertyId}',
+        lastMessage: 'Hi, I can answer questions about $propertyTitle.',
+        lastMessageAt: now,
+        isOnline: true,
+      ),
+    );
+    _demoMessages.putIfAbsent(
+      id,
+      () => [
+        ChatMessage(
+          id: 'demo-message-$now',
+          conversationId: id,
+          senderId: 'demo-owner',
+          text: 'Hi, I can answer questions about $propertyTitle.',
+          createdAt: now,
+          isMine: false,
+        ),
+      ],
+    );
+    return id;
+  }
+
+  void _sendDemoMessage({
+    required String userId,
+    required String conversationId,
+    required String body,
+  }) {
+    final now = DateTime.now();
+    final messages = _demoMessages.putIfAbsent(conversationId, () => []);
+    messages.add(
+      ChatMessage(
+        id: 'demo-message-${now.microsecondsSinceEpoch}',
+        conversationId: conversationId,
+        senderId: userId,
+        text: body,
+        createdAt: now,
+        isMine: true,
+      ),
+    );
+    final existing = _demoConversations[conversationId];
+    if (existing != null) {
+      _demoConversations[conversationId] = ChatConversation(
+        id: existing.id,
+        propertyId: existing.propertyId,
+        propertyTitle: existing.propertyTitle,
+        participantName: existing.participantName,
+        participantId: existing.participantId,
+        lastMessage: body,
+        lastMessageAt: now,
+        isOnline: existing.isOnline,
+      );
+    }
+  }
+
+  bool _isDemoConversation(String conversationId) {
+    return conversationId.startsWith('demo-');
+  }
+
+  bool _looksLikeUuid(String value) {
+    return RegExp(
+      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+    ).hasMatch(value);
   }
 
   ChatConversation _conversationFromRow(Map<String, dynamic> row, String currentUserId) {

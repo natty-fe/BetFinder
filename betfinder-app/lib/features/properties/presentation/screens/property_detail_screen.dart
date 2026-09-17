@@ -186,6 +186,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
             ownerId: widget.listing.ownerId,
             propertyTitle: widget.listing.title,
           );
+      ref.invalidate(chatConversationsProvider);
       if (!mounted) return;
       _showMessage(context, 'Chat started. Open the Chat tab to continue.');
     } on ChatUnavailableException catch (e) {
