@@ -8,12 +8,14 @@ class ManualLocationPicker extends StatelessWidget {
   final EthiopianLocation selected;
   final List<EthiopiaRegionOption> regionOptions;
   final ValueChanged<EthiopianLocation> onChanged;
+  final bool showTitle;
 
   const ManualLocationPicker({
     super.key,
     required this.selected,
     required this.regionOptions,
     required this.onChanged,
+    this.showTitle = true,
   });
 
   @override
@@ -28,11 +30,13 @@ class ManualLocationPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l10n.locationManualTitle,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        const SizedBox(height: 10),
+        if (showTitle) ...[
+          Text(
+            l10n.locationManualTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 10),
+        ],
         DropdownButtonFormField<EthiopiaRegionOption>(
           initialValue: selectedRegion,
           isExpanded: true,

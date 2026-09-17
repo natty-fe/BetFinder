@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_panel.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/location_providers.dart';
 import '../../data/ethiopia_location_options.dart';
@@ -168,13 +169,9 @@ class _DetectedLocationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.l),
-        border: Border.all(color: context.colors.line),
-      ),
+      radius: AppRadius.l,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -211,13 +208,9 @@ class _LocationPendingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.l),
-        border: Border.all(color: context.colors.line),
-      ),
+      radius: AppRadius.l,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -278,12 +271,10 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.colors.dangerPale,
-        borderRadius: BorderRadius.circular(AppRadius.s),
-      ),
+      radius: AppRadius.s,
+      color: context.colors.dangerPale.withValues(alpha: 0.78),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

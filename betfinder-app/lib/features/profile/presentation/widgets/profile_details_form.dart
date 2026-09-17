@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/profile_details_controller.dart';
 
@@ -52,6 +53,9 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
     final state = ref.watch(profileDetailsControllerProvider);
     final details = state.details;
     final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final actionBackground = isDark ? context.colors.accent : context.colors.primary;
+    final actionForeground = isDark ? const Color(0xFF1E1506) : Colors.white;
     final optionalLabel = Localizations.localeOf(context).languageCode == 'am' ? 'አማራጭ' : 'optional';
 
     if (!_didHydrate && state.hasLoaded) {
@@ -87,11 +91,18 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
               Positioned(
                 right: 0,
                 bottom: 0,
-                child: IconButton.filled(
+                child: IconButton(
                   tooltip: l10n.profileChangePhotoTooltip,
                   onPressed: state.isSaving
                       ? null
                       : ref.read(profileDetailsControllerProvider.notifier).pickAndUploadPhoto,
+                  style: IconButton.styleFrom(
+                    backgroundColor: isDark
+                        ? context.colors.surface.withValues(alpha: 0.94)
+                        : context.colors.primaryPale,
+                    foregroundColor: isDark ? context.colors.accent : context.colors.primary,
+                    side: BorderSide(color: isDark ? context.colors.line : context.colors.primaryPale),
+                  ),
                   icon: const Icon(Icons.camera_alt_outlined, size: 18),
                 ),
               ),
@@ -99,44 +110,65 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
           ),
         ),
         const SizedBox(height: 20),
-        TextField(
-          controller: _nameController,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: l10n.profileNameLabel,
-            prefixIcon: const Icon(Icons.person_outline),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _fatherNameController,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: '${l10n.profileFatherNameLabel} ($optionalLabel)',
-            prefixIcon: const Icon(Icons.family_restroom_outlined),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _phoneController,
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: l10n.profilePhoneNumberLabel,
-            hintText: l10n.profilePhoneHint,
-            prefixIcon: const Icon(Icons.phone_outlined),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _emailController,
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.done,
-          decoration: InputDecoration(
-            labelText: l10n.commonEmail,
-            prefixIcon: const Icon(Icons.email_outlined),
-          ),
-          onSubmitted: (_) => _save(),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final twoColumns = constraints.maxWidth >= 680;
+            final fieldWidth = twoColumns ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                SizedBox(
+                  width: fieldWidth,
+                  child: TextField(
+                    controller: _nameController,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.profileNameLabel,
+                      prefixIcon: const Icon(Icons.person_outline),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: fieldWidth,
+                  child: TextField(
+                    controller: _fatherNameController,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: '${l10n.profileFatherNameLabel} ($optionalLabel)',
+                      prefixIcon: const Icon(Icons.family_restroom_outlined),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: fieldWidth,
+                  child: TextField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.profilePhoneNumberLabel,
+                      hintText: l10n.profilePhoneHint,
+                      prefixIcon: const Icon(Icons.phone_outlined),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: fieldWidth,
+                  child: TextField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.done,
+                    decoration: InputDecoration(
+                      labelText: l10n.commonEmail,
+                      prefixIcon: const Icon(Icons.email_outlined),
+                    ),
+                    onSubmitted: (_) => _save(),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
         if (state.errorMessage != null) ...[
           const SizedBox(height: 12),
@@ -149,16 +181,28 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
           ),
         ],
         const SizedBox(height: 16),
-        FilledButton.icon(
-          onPressed: state.isSaving || state.isLoading ? null : _save,
-          icon: state.isSaving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.save_outlined),
-          label: Text(l10n.profileSaveButton),
+        Align(
+          alignment: Alignment.centerRight,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 180),
+            child: FilledButton.icon(
+              onPressed: state.isSaving || state.isLoading ? null : _save,
+              style: FilledButton.styleFrom(
+                backgroundColor: actionBackground,
+                foregroundColor: actionForeground,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+              ),
+              icon: state.isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: Text(l10n.profileSaveButton),
+            ),
+          ),
         ),
       ],
     );

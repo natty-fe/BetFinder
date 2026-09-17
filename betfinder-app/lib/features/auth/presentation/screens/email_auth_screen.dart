@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/settings/app_settings_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/brand_logo.dart';
+import '../../../../core/widgets/glass_panel.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../application/auth_providers.dart';
 
@@ -52,13 +53,9 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
+                  GlassPanel(
                     padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: context.colors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.l),
-                      border: Border.all(color: context.colors.line),
-                    ),
+                    radius: AppRadius.l,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

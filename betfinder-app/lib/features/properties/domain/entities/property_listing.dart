@@ -31,6 +31,7 @@ class PropertyListing {
   final int floorLevel;
   final String descriptionEn;
   final String descriptionAm;
+  final String sellerName;
   final bool isVerified;
   final int qualityScore;
 
@@ -53,6 +54,7 @@ class PropertyListing {
     this.descriptionEn =
         'This home includes location, price, room, area, furnishing, floor level, and verification details.',
     this.descriptionAm = 'ይህ ቤት አካባቢ፣ ዋጋ፣ ክፍሎች፣ ስፋት፣ የቤት ዕቃ ሁኔታ፣ የፎቅ ደረጃ እና ማረጋገጫ መረጃ ያካትታል።',
+    this.sellerName = '',
     required this.isVerified,
     required this.qualityScore,
   });

@@ -9,6 +9,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/settings/app_settings_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_panel.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../location/application/location_providers.dart';
@@ -22,6 +23,8 @@ import '../../../profile/presentation/widgets/profile_details_form.dart';
 import '../../../properties/data/mock_property_listings.dart';
 import '../../../properties/domain/entities/property_listing.dart';
 import '../../../properties/presentation/widgets/property_card.dart';
+
+const double _wideContentMaxWidth = 1040;
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -71,63 +74,98 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _lastBackPressed = now;
         _showSnack(context, 'Press back again to exit.');
       },
-      child: Scaffold(
-        body: SafeArea(
-          child: IndexedStack(
-            index: _selectedIndex,
-            children: [
-              _HomeTab(
-                favoriteIds: _favoriteIds,
-                onFavoriteToggle: _toggleFavorite,
-                onSearchTap: () => setState(() => _selectedIndex = 1),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final useRail = constraints.maxWidth >= 900;
+          final destinations = _navDestinations(l10n);
+          final pages = [
+            _HomeTab(
+              favoriteIds: _favoriteIds,
+              onFavoriteToggle: _toggleFavorite,
+              onSearchTap: () => setState(() => _selectedIndex = 1),
+            ),
+            _SearchTab(
+              favoriteIds: _favoriteIds,
+              onFavoriteToggle: _toggleFavorite,
+            ),
+            _FavoritesTab(
+              favoriteIds: _favoriteIds,
+              onFavoriteToggle: _toggleFavorite,
+              onExplore: () => setState(() => _selectedIndex = 1),
+            ),
+            const _ChatTab(),
+            _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
+          ];
+
+          return Scaffold(
+            body: SafeArea(
+              child: Row(
+                children: [
+                  if (useRail)
+                    NavigationRail(
+                      selectedIndex: _selectedIndex,
+                      onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+                      labelType: NavigationRailLabelType.all,
+                      backgroundColor: context.colors.surface,
+                      destinations: [
+                        for (final destination in destinations)
+                          NavigationRailDestination(
+                            icon: destination.icon,
+                            selectedIcon: destination.selectedIcon,
+                            label: Text(destination.label),
+                          ),
+                      ],
+                    ),
+                  Expanded(
+                    child: IndexedStack(
+                      index: _selectedIndex,
+                      children: pages,
+                    ),
+                  ),
+                ],
               ),
-              _SearchTab(
-                favoriteIds: _favoriteIds,
-                onFavoriteToggle: _toggleFavorite,
-              ),
-              _FavoritesTab(
-                favoriteIds: _favoriteIds,
-                onFavoriteToggle: _toggleFavorite,
-                onExplore: () => setState(() => _selectedIndex = 1),
-              ),
-              const _ChatTab(),
-              _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
-            ],
-          ),
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: l10n.navHome,
             ),
-            NavigationDestination(
-              icon: const Icon(Icons.search_outlined),
-              selectedIcon: const Icon(Icons.search),
-              label: l10n.navSearch,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.favorite_border),
-              selectedIcon: const Icon(Icons.favorite),
-              label: l10n.navFavorites,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.chat_bubble_outline),
-              selectedIcon: const Icon(Icons.chat_bubble),
-              label: l10n.navChat,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              selectedIcon: const Icon(Icons.person),
-              label: l10n.navProfile,
-            ),
-          ],
-        ),
+            bottomNavigationBar: useRail
+                ? null
+                : NavigationBar(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+                    destinations: destinations,
+                  ),
+          );
+        },
       ),
     );
+  }
+
+  List<NavigationDestination> _navDestinations(AppLocalizations l10n) {
+    return [
+      NavigationDestination(
+        icon: const Icon(Icons.home_outlined),
+        selectedIcon: const Icon(Icons.home),
+        label: l10n.navHome,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.search_outlined),
+        selectedIcon: const Icon(Icons.search),
+        label: l10n.navSearch,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.favorite_border),
+        selectedIcon: const Icon(Icons.favorite),
+        label: l10n.navFavorites,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.chat_bubble_outline),
+        selectedIcon: const Icon(Icons.chat_bubble),
+        label: l10n.navChat,
+      ),
+      NavigationDestination(
+        icon: const Icon(Icons.person_outline),
+        selectedIcon: const Icon(Icons.person),
+        label: l10n.navProfile,
+      ),
+    ];
   }
 }
 
@@ -163,46 +201,51 @@ class _HomeTabState extends State<_HomeTab> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const _TopBar(),
-                const SizedBox(height: 14),
-                _SearchButton(label: l10n.homeSearchHint, onTap: widget.onSearchTap),
-                const SizedBox(height: 14),
-                _CategoryRail(
-                  labels: categoryLabels,
-                  selectedIndex: _selectedCategory,
-                  onSelected: (index) {
-                    setState(() => _selectedCategory = index);
-                    if (index != 0) widget.onSearchTap();
-                  },
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _TopBar(),
+                    const SizedBox(height: 14),
+                    _SearchButton(label: l10n.homeSearchHint, onTap: widget.onSearchTap),
+                    const SizedBox(height: 14),
+                    _CategoryRail(
+                      labels: categoryLabels,
+                      selectedIndex: _selectedCategory,
+                      onSelected: (index) {
+                        setState(() => _selectedCategory = index);
+                        if (index != 0) widget.onSearchTap();
+                      },
+                    ),
+                    const SizedBox(height: 22),
+                    _HorizontalSection(
+                      title: l10n.homeSectionNearby,
+                      listings: mockPropertyListings.take(3).toList(),
+                      favoriteIds: widget.favoriteIds,
+                      onFavoriteToggle: widget.onFavoriteToggle,
+                      onSeeAll: widget.onSearchTap,
+                    ),
+                    _HorizontalSection(
+                      title: l10n.homeSectionRecent,
+                      listings: mockPropertyListings.skip(2).take(3).toList(),
+                      favoriteIds: widget.favoriteIds,
+                      onFavoriteToggle: widget.onFavoriteToggle,
+                      onSeeAll: widget.onSearchTap,
+                    ),
+                    _VerticalSection(
+                      title: l10n.homeSectionRecommended,
+                      listings: mockPropertyListings,
+                      favoriteIds: widget.favoriteIds,
+                      onFavoriteToggle: widget.onFavoriteToggle,
+                      onSeeAll: widget.onSearchTap,
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 22),
-                _HorizontalSection(
-                  title: l10n.homeSectionNearby,
-                  listings: mockPropertyListings.take(3).toList(),
-                  favoriteIds: widget.favoriteIds,
-                  onFavoriteToggle: widget.onFavoriteToggle,
-                  onSeeAll: widget.onSearchTap,
-                ),
-                _HorizontalSection(
-                  title: l10n.homeSectionRecent,
-                  listings: mockPropertyListings.skip(2).take(3).toList(),
-                  favoriteIds: widget.favoriteIds,
-                  onFavoriteToggle: widget.onFavoriteToggle,
-                  onSeeAll: widget.onSearchTap,
-                ),
-                _VerticalSection(
-                  title: l10n.homeSectionRecommended,
-                  listings: mockPropertyListings,
-                  favoriteIds: widget.favoriteIds,
-                  onFavoriteToggle: widget.onFavoriteToggle,
-                  onSeeAll: widget.onSearchTap,
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -343,6 +386,7 @@ class _SearchTabState extends State<_SearchTab> {
     final results = mockPropertyListings.where((listing) {
       final matchesQuery = query.isEmpty ||
           listing.title.toLowerCase().contains(query) ||
+          listing.sellerName.toLowerCase().contains(query) ||
           listing.locationLabel.toLowerCase().contains(query) ||
           listing.region.toLowerCase().contains(query) ||
           listing.city.toLowerCase().contains(query) ||
@@ -372,229 +416,244 @@ class _SearchTabState extends State<_SearchTab> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.navSearch, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _queryController,
-                  autofocus: true,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: l10n.homeSearchHint,
-                    suffixIcon: query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Clear',
-                            onPressed: () {
-                              _queryController.clear();
-                              setState(() {});
-                            },
-                            icon: const Icon(Icons.close),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: OutlinedButton.icon(
-                    onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
-                    icon: Icon(_filtersExpanded ? Icons.tune : Icons.tune_outlined),
-                    label: Text(_activeFilterCount == 0 ? 'Filters' : 'Filters ($_activeFilterCount)'),
-                  ),
-                ),
-                if (_filtersExpanded) ...[
-                  const SizedBox(height: 12),
-                  _GlassPanel(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _FilterSectionTitle(label: 'Location'),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<EthiopiaRegionOption>(
-                          initialValue: _region,
-                          decoration: const InputDecoration(
-                            labelText: 'Region',
-                            prefixIcon: Icon(Icons.map_outlined),
-                          ),
-                          items: [
-                            const DropdownMenuItem<EthiopiaRegionOption>(
-                              value: null,
-                              child: Text('All Ethiopia'),
-                            ),
-                            for (final region in ethiopiaRegions)
-                              DropdownMenuItem(
-                                value: region,
-                                child: Text(region.name, overflow: TextOverflow.ellipsis),
-                              ),
-                          ],
-                          onChanged: (region) => setState(() {
-                            _region = region;
-                            _city = null;
-                            _woreda = null;
-                          }),
-                        ),
-                        const SizedBox(height: 10),
-                        DropdownButtonFormField<EthiopiaCityOption>(
-                          initialValue: _city,
-                          decoration: const InputDecoration(
-                            labelText: 'City / zone',
-                            prefixIcon: Icon(Icons.location_city_outlined),
-                          ),
-                          items: [
-                            const DropdownMenuItem<EthiopiaCityOption>(
-                              value: null,
-                              child: Text('All cities'),
-                            ),
-                            for (final city in (_region?.cities ?? const <EthiopiaCityOption>[]))
-                              DropdownMenuItem(
-                                value: city,
-                                child: Text(city.name, overflow: TextOverflow.ellipsis),
-                              ),
-                          ],
-                          onChanged: _region == null
-                              ? null
-                              : (city) => setState(() {
-                                    _city = city;
-                                    _woreda = null;
-                                  }),
-                        ),
-                        const SizedBox(height: 10),
-                        DropdownButtonFormField<String>(
-                          initialValue: _woreda,
-                          decoration: const InputDecoration(
-                            labelText: 'Woreda',
-                            prefixIcon: Icon(Icons.place_outlined),
-                          ),
-                          items: [
-                            const DropdownMenuItem<String>(
-                              value: null,
-                              child: Text('All woredas'),
-                            ),
-                            for (final woreda in (_city?.woredas ?? const <String>[]))
-                              DropdownMenuItem(
-                                value: woreda,
-                                child: Text(woreda, overflow: TextOverflow.ellipsis),
-                              ),
-                          ],
-                          onChanged: _city == null ? null : (woreda) => setState(() => _woreda = woreda),
-                        ),
-                        const SizedBox(height: 14),
-                        const _FilterSectionTitle(label: 'Price'),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final preset in _PricePreset.values)
-                              _FilterChip(
-                                label: preset.label,
-                                selected: _pricePreset == preset,
-                                onSelected: () => setState(() {
-                                  if (_pricePreset == preset) {
-                                    _pricePreset = null;
-                                    _minPriceController.clear();
-                                    _maxPriceController.clear();
-                                  } else {
-                                    _pricePreset = preset;
-                                    _minPriceController.text = preset.min?.toString() ?? '';
-                                    _maxPriceController.text = preset.max?.toString() ?? '';
-                                  }
-                                }),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _minPriceController,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setState(() => _pricePreset = null),
-                        decoration: const InputDecoration(
-                          labelText: 'Min ETB',
-                          prefixIcon: Icon(Icons.attach_money),
-                        ),
+                    Text(l10n.navSearch, style: Theme.of(context).textTheme.headlineSmall),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _queryController,
+                      autofocus: true,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: l10n.homeSearchHint,
+                        suffixIcon: query.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear',
+                                onPressed: () {
+                                  _queryController.clear();
+                                  setState(() {});
+                                },
+                                icon: const Icon(Icons.close),
+                              ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _maxPriceController,
-                        keyboardType: TextInputType.number,
-                        onChanged: (_) => setState(() => _pricePreset = null),
-                        decoration: const InputDecoration(
-                          labelText: 'Max ETB',
-                          prefixIcon: Icon(Icons.money_off_csred_outlined),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
+                        icon: Icon(_filtersExpanded ? Icons.tune : Icons.tune_outlined),
+                        label: Text(_activeFilterCount == 0 ? 'Filters' : 'Filters ($_activeFilterCount)'),
+                      ),
+                    ),
+                    if (_filtersExpanded) ...[
+                      const SizedBox(height: 12),
+                      _GlassPanel(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FilterSectionTitle(label: 'Location'),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<EthiopiaRegionOption>(
+                              initialValue: _region,
+                              decoration: const InputDecoration(
+                                labelText: 'Region',
+                                prefixIcon: Icon(Icons.map_outlined),
+                              ),
+                              items: [
+                                const DropdownMenuItem<EthiopiaRegionOption>(
+                                  value: null,
+                                  child: Text('All Ethiopia'),
+                                ),
+                                for (final region in ethiopiaRegions)
+                                  DropdownMenuItem(
+                                    value: region,
+                                    child: Text(region.name, overflow: TextOverflow.ellipsis),
+                                  ),
+                              ],
+                              onChanged: (region) => setState(() {
+                                _region = region;
+                                _city = null;
+                                _woreda = null;
+                              }),
+                            ),
+                            const SizedBox(height: 10),
+                            DropdownButtonFormField<EthiopiaCityOption>(
+                              initialValue: _city,
+                              decoration: const InputDecoration(
+                                labelText: 'City / zone',
+                                prefixIcon: Icon(Icons.location_city_outlined),
+                              ),
+                              items: [
+                                const DropdownMenuItem<EthiopiaCityOption>(
+                                  value: null,
+                                  child: Text('All cities'),
+                                ),
+                                for (final city in (_region?.cities ?? const <EthiopiaCityOption>[]))
+                                  DropdownMenuItem(
+                                    value: city,
+                                    child: Text(city.name, overflow: TextOverflow.ellipsis),
+                                  ),
+                              ],
+                              onChanged: _region == null
+                                  ? null
+                                  : (city) => setState(() {
+                                        _city = city;
+                                        _woreda = null;
+                                      }),
+                            ),
+                            const SizedBox(height: 10),
+                            DropdownButtonFormField<String>(
+                              initialValue: _woreda,
+                              decoration: const InputDecoration(
+                                labelText: 'Woreda',
+                                prefixIcon: Icon(Icons.place_outlined),
+                              ),
+                              items: [
+                                const DropdownMenuItem<String>(
+                                  value: null,
+                                  child: Text('All woredas'),
+                                ),
+                                for (final woreda in (_city?.woredas ?? const <String>[]))
+                                  DropdownMenuItem(
+                                    value: woreda,
+                                    child: Text(woreda, overflow: TextOverflow.ellipsis),
+                                  ),
+                              ],
+                              onChanged: _city == null ? null : (woreda) => setState(() => _woreda = woreda),
+                            ),
+                            const SizedBox(height: 14),
+                            const _FilterSectionTitle(label: 'Price'),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final preset in _PricePreset.values)
+                                  _FilterChip(
+                                    label: preset.label,
+                                    selected: _pricePreset == preset,
+                                    onSelected: () => setState(() {
+                                      if (_pricePreset == preset) {
+                                        _pricePreset = null;
+                                        _minPriceController.clear();
+                                        _maxPriceController.clear();
+                                      } else {
+                                        _pricePreset = preset;
+                                        _minPriceController.text = preset.min?.toString() ?? '';
+                                        _maxPriceController.text = preset.max?.toString() ?? '';
+                                      }
+                                    }),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final fieldWidth = constraints.maxWidth >= 620
+                                    ? (constraints.maxWidth - 10) / 2
+                                    : constraints.maxWidth;
+                                return Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  children: [
+                                    SizedBox(
+                                      width: fieldWidth,
+                                      child: TextField(
+                                        controller: _minPriceController,
+                                        keyboardType: TextInputType.number,
+                                        onChanged: (_) => setState(() => _pricePreset = null),
+                                        decoration: const InputDecoration(
+                                          labelText: 'Min ETB',
+                                          prefixIcon: Icon(Icons.attach_money),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: fieldWidth,
+                                      child: TextField(
+                                        controller: _maxPriceController,
+                                        keyboardType: TextInputType.number,
+                                        onChanged: (_) => setState(() => _pricePreset = null),
+                                        decoration: const InputDecoration(
+                                          labelText: 'Max ETB',
+                                          prefixIcon: Icon(Icons.money_off_csred_outlined),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            const _FilterSectionTitle(label: 'Property'),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _FilterChip(
+                                  label: 'Rent',
+                                  selected: _purpose == ListingPurpose.rent,
+                                  onSelected: () => setState(() {
+                                    _purpose = _purpose == ListingPurpose.rent ? null : ListingPurpose.rent;
+                                  }),
+                                ),
+                                _FilterChip(
+                                  label: 'Sale',
+                                  selected: _purpose == ListingPurpose.sale,
+                                  onSelected: () => setState(() {
+                                    _purpose = _purpose == ListingPurpose.sale ? null : ListingPurpose.sale;
+                                  }),
+                                ),
+                                for (final type in PropertyType.values.take(4))
+                                  _FilterChip(
+                                    label: type.label,
+                                    selected: _type == type,
+                                    onSelected: () => setState(() {
+                                      _type = _type == type ? null : type;
+                                    }),
+                                  ),
+                                for (final bedrooms in [1, 2, 3, 4, 5])
+                                  _FilterChip(
+                                    label: bedrooms == 5 ? '5+ beds' : '$bedrooms+ beds',
+                                    selected: _minBedrooms == bedrooms,
+                                    onSelected: () => setState(() {
+                                      _minBedrooms = _minBedrooms == bedrooms ? null : bedrooms;
+                                    }),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _clearFilters,
+                                icon: const Icon(Icons.restart_alt),
+                                label: const Text('Clear filters'),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                    ],
+                    const SizedBox(height: 18),
+                    Text(
+                      '${results.length} result${results.length == 1 ? '' : 's'}',
+                      style: Theme.of(context).textTheme.labelLarge,
                     ),
                   ],
-                        ),
-                        const SizedBox(height: 14),
-                        const _FilterSectionTitle(label: 'Property'),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _FilterChip(
-                              label: 'Rent',
-                              selected: _purpose == ListingPurpose.rent,
-                              onSelected: () => setState(() {
-                                _purpose = _purpose == ListingPurpose.rent ? null : ListingPurpose.rent;
-                              }),
-                            ),
-                            _FilterChip(
-                              label: 'Sale',
-                              selected: _purpose == ListingPurpose.sale,
-                              onSelected: () => setState(() {
-                                _purpose = _purpose == ListingPurpose.sale ? null : ListingPurpose.sale;
-                              }),
-                            ),
-                            for (final type in PropertyType.values.take(4))
-                              _FilterChip(
-                                label: type.label,
-                                selected: _type == type,
-                                onSelected: () => setState(() {
-                                  _type = _type == type ? null : type;
-                                }),
-                              ),
-                            for (final bedrooms in [1, 2, 3, 4, 5])
-                              _FilterChip(
-                                label: bedrooms == 5 ? '5+ beds' : '$bedrooms+ beds',
-                                selected: _minBedrooms == bedrooms,
-                                onSelected: () => setState(() {
-                                  _minBedrooms = _minBedrooms == bedrooms ? null : bedrooms;
-                                }),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton.icon(
-                            onPressed: _clearFilters,
-                            icon: const Icon(Icons.restart_alt),
-                            label: const Text('Clear filters'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                Text(
-                  '${results.length} result${results.length == 1 ? '' : 's'}',
-                  style: Theme.of(context).textTheme.labelLarge,
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -612,17 +671,55 @@ class _SearchTabState extends State<_SearchTab> {
             ),
           )
         else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            sliver: SliverList.separated(
-              itemCount: results.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) => PropertyCard(
-                listing: results[index],
-                wide: true,
-                isFavorite: widget.favoriteIds.contains(results[index].id),
-                onTap: () => context.push(AppRoutePaths.propertyDetail(results[index].id)),
-                onFavoriteTap: () => widget.onFavoriteToggle(results[index]),
+          SliverToBoxAdapter(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 920
+                          ? 2
+                          : 1;
+                      if (columns == 1) {
+                        return Column(
+                          children: [
+                            for (final listing in results)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: PropertyCard(
+                                  listing: listing,
+                                  wide: true,
+                                  isFavorite: widget.favoriteIds.contains(listing.id),
+                                  onTap: () => context.push(AppRoutePaths.propertyDetail(listing.id)),
+                                  onFavoriteTap: () => widget.onFavoriteToggle(listing),
+                                ),
+                              ),
+                          ],
+                        );
+                      }
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: results.length,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 2.45,
+                        ),
+                        itemBuilder: (context, index) => PropertyCard(
+                          listing: results[index],
+                          wide: true,
+                          isFavorite: widget.favoriteIds.contains(results[index].id),
+                          onTap: () => context.push(AppRoutePaths.propertyDetail(results[index].id)),
+                          onFavoriteTap: () => widget.onFavoriteToggle(results[index]),
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),
@@ -1442,6 +1539,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final settings = ref.watch(appSettingsControllerProvider);
     final profile = ref.watch(profileDetailsControllerProvider).details;
     final usageIntent = ref.watch(usageIntentControllerProvider).selectedIntent;
@@ -1455,159 +1553,186 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.profileAccountTitle, style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 12),
-                _PreferenceMenuBar(
-                  settings: settings,
-                  l10n: l10n,
-                  onThemeChanged: (mode) {
-                    ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
-                  },
-                  onLanguageChanged: (language) {
-                    ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
-                  },
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: context.colors.primaryPale,
-                    borderRadius: BorderRadius.circular(AppRadius.l),
-                    border: Border.all(color: context.colors.line),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 31,
-                        backgroundColor: context.colors.surface,
-                        foregroundColor: context.colors.primary,
-                        foregroundImage: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
-                            ? null
-                            : NetworkImage(profile.avatarUrl!),
-                        child: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
-                            ? const Icon(Icons.person, size: 31)
-                            : null,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              profile.fullName.isEmpty ? l10n.profileDefaultName : profile.fullName,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              profile.email.isEmpty ? l10n.profileCompleteDetails : profile.email,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                _SettingsCard(
-                  title: l10n.profileDetailsTitle,
-                  icon: Icons.badge_outlined,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ProfileDetailsForm(
-                      title: l10n.profileDetailsTitle,
-                      subtitle: l10n.profileDetailsSubtitle,
-                      showHeader: false,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                _SettingsCard(
-                  title: l10n.profileLocationTitle,
-                  icon: Icons.location_on_outlined,
-                  children: [
-                    _LocationSummary(location: selectedLocation),
+                    Text(l10n.profileAccountTitle, style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
+                    _PreferenceMenuBar(
+                      settings: settings,
+                      l10n: l10n,
+                      onThemeChanged: (mode) {
+                        ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
+                      },
+                      onLanguageChanged: (language) {
+                        ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    GlassPanel(
+                      padding: const EdgeInsets.all(18),
+                      radius: AppRadius.l,
+                      color: isDark
+                          ? context.colors.surface.withValues(alpha: 0.68)
+                          : context.colors.primaryPale.withValues(alpha: 0.72),
+                      border: Border.all(
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.10)
+                            : Colors.white.withValues(alpha: 0.76),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 31,
+                            backgroundColor: context.colors.surface,
+                            foregroundColor: context.colors.primary,
+                            foregroundImage: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
+                                ? null
+                                : NetworkImage(profile.avatarUrl!),
+                            child: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
+                                ? const Icon(Icons.person, size: 31)
+                                : null,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profile.fullName.isEmpty ? l10n.profileDefaultName : profile.fullName,
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  profile.email.isEmpty ? l10n.profileCompleteDetails : profile.email,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _SettingsCard(
+                      title: l10n.profileDetailsTitle,
+                      icon: Icons.badge_outlined,
                       children: [
-                        FilledButton.icon(
-                          onPressed: locationState.isDetecting ? null : locationController.detectLocation,
-                          icon: const Icon(Icons.my_location),
-                          label: Text(locationState.isDetecting ? l10n.locationDetectingButton : l10n.locationDetectButton),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: locationController.chooseManualEntry,
-                          icon: const Icon(Icons.edit_location_alt_outlined),
-                          label: Text(l10n.locationManualButton),
+                        ProfileDetailsForm(
+                          title: l10n.profileDetailsTitle,
+                          subtitle: l10n.profileDetailsSubtitle,
+                          showHeader: false,
                         ),
                       ],
                     ),
-                    if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
-                      const SizedBox(height: 12),
-                      LinearProgressIndicator(color: context.colors.accent),
-                    ],
-                    if (locationError != null) ...[
-                      const SizedBox(height: 12),
-                      _InlineError(message: locationError),
-                    ],
-                    if (locationState.isManualEntry) ...[
+                    const SizedBox(height: 14),
+                    _SettingsCard(
+                      title: l10n.profileLocationTitle,
+                      icon: Icons.location_on_outlined,
+                      children: [
+                        _LocationSummary(location: selectedLocation),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: locationState.isDetecting ? null : locationController.detectLocation,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: isDark ? context.colors.accent : context.colors.primary,
+                                foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              ),
+                              icon: const Icon(Icons.my_location),
+                              label: Text(locationState.isDetecting ? l10n.locationDetectingButton : l10n.locationDetectButton),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: locationController.chooseManualEntry,
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              ),
+                              icon: const Icon(Icons.edit_location_alt_outlined),
+                              label: Text(l10n.locationManualButton),
+                            ),
+                          ],
+                        ),
+                        if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
+                          const SizedBox(height: 12),
+                          LinearProgressIndicator(color: context.colors.accent),
+                        ],
+                        if (locationError != null) ...[
+                          const SizedBox(height: 12),
+                          _InlineError(message: locationError),
+                        ],
+                        if (locationState.isManualEntry) ...[
+                          const SizedBox(height: 14),
+                          ManualLocationPicker(
+                            selected: editableLocation,
+                            regionOptions: regionOptions,
+                            onChanged: locationController.selectManualLocation,
+                          ),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton.icon(
+                              onPressed: locationState.isSaving ? null : locationController.confirmLocation,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: isDark ? context.colors.accent : context.colors.primary,
+                                foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              ),
+                              icon: const Icon(Icons.check_circle_outline),
+                              label: Text(locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    if (usageIntent == UsageIntent.seller) ...[
+                      _SellerToolsCard(
+                        isSeller: true,
+                        l10n: l10n,
+                        onPostProperty: () => context.push(AppRoutePaths.postProperty),
+                      ),
                       const SizedBox(height: 14),
-                      ManualLocationPicker(
-                        selected: editableLocation,
-                        regionOptions: regionOptions,
-                        onChanged: locationController.selectManualLocation,
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        onPressed: locationState.isSaving ? null : locationController.confirmLocation,
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: Text(locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation),
-                      ),
                     ],
+                    _SettingsCard(
+                      title: 'About',
+                      icon: Icons.info_outline,
+                      children: [
+                        Text(
+                          'Learn what BetFinder does and contact the developer.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: () => context.push(AppRoutePaths.about),
+                            icon: const Icon(Icons.open_in_new),
+                            label: const Text('Open About page'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: OutlinedButton.icon(
+                        onPressed: widget.onSignOut,
+                        icon: const Icon(Icons.logout),
+                        label: Text(l10n.profileSignOut),
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                if (usageIntent == UsageIntent.seller) ...[
-                  _SellerToolsCard(
-                    isSeller: true,
-                    l10n: l10n,
-                    onPostProperty: () => context.push(AppRoutePaths.postProperty),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                _SettingsCard(
-                  title: 'About',
-                  icon: Icons.info_outline,
-                  children: [
-                    Text(
-                      'Learn what BetFinder does and contact the developer.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push(AppRoutePaths.about),
-                      icon: const Icon(Icons.open_in_new),
-                      label: const Text('Open About page'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: widget.onSignOut,
-                    icon: const Icon(Icons.logout),
-                    label: Text(l10n.profileSignOut),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -1630,15 +1755,9 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassPanel(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _glassSurface(context),
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: context.colors.line),
-        boxShadow: _glassShadow(context),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1755,15 +1874,10 @@ class _PreferencePopupButton<T> extends StatelessWidget {
             ),
         ];
       },
-      child: Container(
+      child: GlassPanel(
         constraints: const BoxConstraints(minHeight: 42),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: _glassSurface(context),
-          borderRadius: BorderRadius.circular(AppRadius.s),
-          border: Border.all(color: context.colors.line),
-          boxShadow: _glassShadow(context),
-        ),
+        radius: AppRadius.s,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1822,14 +1936,16 @@ class _SellerToolsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassPanel(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isSeller ? context.colors.primaryPale : _glassSurface(context),
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: context.colors.line),
-        boxShadow: _glassShadow(context),
+      color: isSeller
+          ? context.colors.primaryPale.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.48 : 0.66)
+          : null,
+      border: Border.all(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.white.withValues(alpha: 0.78),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1884,13 +2000,16 @@ class _LocationSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final current = location;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.colors.primaryPale,
-        borderRadius: BorderRadius.circular(AppRadius.s),
-        border: Border.all(color: context.colors.line),
+      radius: AppRadius.s,
+      color: isDark
+          ? context.colors.surface.withValues(alpha: 0.62)
+          : context.colors.primaryPale.withValues(alpha: 0.72),
+      border: Border.all(
+        color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.76),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -7,9 +7,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/glass_panel.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../location/application/location_providers.dart';
 import '../../../location/data/ethiopia_location_options.dart';
+import '../../../location/domain/entities/ethiopian_location.dart';
+import '../../../location/presentation/widgets/location_picker.dart';
 import '../../data/services/property_translation_service.dart';
 import '../../domain/entities/property_listing.dart';
 
@@ -38,6 +41,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
   ListingPurpose _purpose = ListingPurpose.rent;
   PropertyType _type = PropertyType.apartment;
   FurnishingStatus _furnishingStatus = FurnishingStatus.unfurnished;
+  EthiopianLocation? _propertyLocation;
   final List<_PickedHousePhoto> _photos = [];
   bool _isSubmitting = false;
   String? _errorMessage;
@@ -70,7 +74,9 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final location = ref.watch(locationControllerProvider).selectedLocation ?? ethiopiaLocationOptions.first;
+    final savedLocation = ref.watch(locationControllerProvider).selectedLocation;
+    final regionOptions = ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
+    final location = _propertyLocation ?? savedLocation ?? ethiopiaLocationOptions.first;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Post property')),
@@ -86,6 +92,18 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
               onAddFromCamera: () => _pickPhoto(ImageSource.camera),
               onAddFromGallery: () => _pickPhoto(ImageSource.gallery),
               onRemove: (index) => setState(() => _photos.removeAt(index)),
+            ),
+            const SizedBox(height: 14),
+            _PropertyLocationSection(
+              selected: location,
+              regionOptions: regionOptions,
+              isSubmitting: _isSubmitting,
+              onChanged: (newLocation) {
+                setState(() {
+                  _propertyLocation = newLocation;
+                  _errorMessage = null;
+                });
+              },
             ),
             const SizedBox(height: 14),
             _FormCard(
@@ -326,7 +344,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     final floor = int.tryParse(_floorController.text.trim()) ?? 0;
     var descriptionEn = _descriptionController.text.trim();
     var descriptionAm = _descriptionAmController.text.trim();
-    final location = ref.read(locationControllerProvider).selectedLocation ?? ethiopiaLocationOptions.first;
+    final location = _propertyLocation ?? ref.read(locationControllerProvider).selectedLocation ?? ethiopiaLocationOptions.first;
     final client = ref.read(supabaseClientProvider);
     final userId = client.auth.currentUser?.id;
 
@@ -450,11 +468,12 @@ class _IntroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return GlassPanel(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.colors.primaryPale,
-        borderRadius: BorderRadius.circular(AppRadius.m),
+      color: context.colors.primaryPale.withValues(alpha: isDark ? 0.42 : 0.70),
+      border: Border.all(
+        color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.78),
       ),
       child: Row(
         children: [
@@ -475,6 +494,58 @@ class _IntroCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PropertyLocationSection extends StatelessWidget {
+  final EthiopianLocation selected;
+  final List<EthiopiaRegionOption> regionOptions;
+  final bool isSubmitting;
+  final ValueChanged<EthiopianLocation> onChanged;
+
+  const _PropertyLocationSection({
+    required this.selected,
+    required this.regionOptions,
+    required this.isSubmitting,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _FormCard(
+      children: [
+        Row(
+          children: [
+            Icon(Icons.location_on_outlined, color: context.colors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Property location',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Choose where this house is located. For example: Addis Ababa > Bole > Woreda, or Oromia > Adama > Woreda.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        AbsorbPointer(
+          absorbing: isSubmitting,
+          child: Opacity(
+            opacity: isSubmitting ? 0.62 : 1,
+            child: ManualLocationPicker(
+              selected: selected,
+              regionOptions: regionOptions,
+              onChanged: onChanged,
+              showTitle: false,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -581,13 +652,8 @@ class _FormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassPanel(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: context.colors.line),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: children,

@@ -11,6 +11,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  static const _splashBackground = Color(0xFFEDF7EF);
+
   late final AnimationController _controller;
 
   @override
@@ -33,7 +35,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: _splashBackground,
       body: SafeArea(
         child: Center(
           child: AnimatedBuilder(
