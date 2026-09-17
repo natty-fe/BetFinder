@@ -140,6 +140,9 @@ String? _redirect(Ref ref, GoRouterState state) {
   }
 
   if (authState.isLoading) {
+    if (currentPath == AppRoutePaths.auth) {
+      return null;
+    }
     final waitedTooLong = DateTime.now().difference(_appLaunchTime) > _maximumSplashAuthWait;
     if (currentPath == AppRoutePaths.splash && waitedTooLong) {
       return AppRoutePaths.auth;

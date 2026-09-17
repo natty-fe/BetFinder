@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -16,6 +17,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   static const _magnificationImage = 'assets/branding/magnification.png';
 
   late final AnimationController _controller;
+  bool _didFinishSplash = false;
 
   @override
   void initState() {
@@ -24,11 +26,25 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       vsync: this,
       duration: const Duration(milliseconds: 2900),
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future<void>.delayed(const Duration(milliseconds: 180), () {
-        if (mounted) _controller.repeat(reverse: true);
-      });
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _finishSplash();
+      }
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _finishSplash();
+        return;
+      }
+      _controller.forward();
+    });
+  }
+
+  void _finishSplash() {
+    if (!mounted || _didFinishSplash) return;
+    _didFinishSplash = true;
+    context.go('/auth');
   }
 
   @override
@@ -154,7 +170,7 @@ class _MagnificationStage extends StatelessWidget {
   }
 
   double _pausedScanX(double width, double progress) {
-    const stops = [-0.43, -0.255, -0.08, 0.105, 0.285, 0.45];
+    const stops = [0.45, 0.285, 0.105, -0.08, -0.255, -0.43];
     final p = progress.clamp(0.0, 1.0);
     final scaled = p * (stops.length - 1);
     final index = scaled.floor().clamp(0, stops.length - 1);
@@ -162,14 +178,7 @@ class _MagnificationStage extends StatelessWidget {
 
     final local = scaled - index;
     final nextIndex = index + 1;
-    const pause = 0.015;
-    final pauseEdge = pause / 2;
-
-    if (local < pauseEdge) return width * stops[index];
-    if (local > 1 - pauseEdge) return width * stops[nextIndex];
-
-    final moving = (local - pauseEdge) / (1 - pause);
-    return width * _lerpDouble(stops[index], stops[nextIndex], _easeInOut(moving));
+    return width * _lerpDouble(stops[index], stops[nextIndex], _easeInOut(local));
   }
 }
 
