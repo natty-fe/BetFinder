@@ -1469,7 +1469,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
           });
           return const SizedBox.shrink();
         }
-        final messagesState = ref.watch(chatMessagesProvider(selected.id));
+        final selectedId = selected.id;
+        final messagesState = ref.watch(chatMessagesProvider(selectedId));
 
         return Column(
           children: [
@@ -1485,7 +1486,7 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                   title: 'Could not load messages',
                   message: 'Please check your connection and try again.',
                   action: OutlinedButton.icon(
-                    onPressed: () => ref.invalidate(chatMessagesProvider(selected.id)),
+                    onPressed: () => ref.invalidate(chatMessagesProvider(selectedId)),
                     icon: const Icon(Icons.refresh),
                     label: const Text('Retry'),
                   ),
