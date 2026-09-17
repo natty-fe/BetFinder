@@ -166,7 +166,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                                       TextSpan(text: 'ቤት'),
                                       TextSpan(
                                         text: 'Finder',
-                                        style: TextStyle(color: Color(0xFF12C7F4)),
+                                        style: TextStyle(color: Color(0xFF94B900)),
                                       ),
                                     ],
                                   ),

@@ -57,7 +57,7 @@ class GlassPanel extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       clipBehavior: clipBehavior,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: Container(
           width: width,
           height: height,

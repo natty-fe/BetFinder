@@ -222,7 +222,7 @@ class _GlassNavButton extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(999),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
@@ -327,16 +327,16 @@ class _HomeTab extends StatefulWidget {
 class _HomeTabState extends State<_HomeTab> {
   int _selectedCategory = 0;
   final _scrollController = ScrollController();
-  double _scrollOffset = 0;
+  double _scrollFade = 1;
 
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      final nextOffset = _scrollController.offset;
-      if ((nextOffset - _scrollOffset).abs() < 1) return;
+      final nextFade = (1 - (_scrollController.offset / 72)).clamp(0.0, 1.0).toDouble();
+      if ((nextFade - _scrollFade).abs() < 0.04) return;
       if (!mounted) return;
-      setState(() => _scrollOffset = nextOffset);
+      setState(() => _scrollFade = nextFade);
     });
   }
 
@@ -349,7 +349,6 @@ class _HomeTabState extends State<_HomeTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scrollFade = (1 - (_scrollOffset / 72)).clamp(0.0, 1.0).toDouble();
     final categoryLabels = [
       l10n.homeCategoryAll,
       l10n.homeCategoryRent,
@@ -415,7 +414,7 @@ class _HomeTabState extends State<_HomeTab> {
           right: 0,
           child: _GlassHomeHeader(
             onSearchTap: widget.onSearchTap,
-            scrollFade: scrollFade,
+            scrollFade: _scrollFade,
           ),
         ),
       ],
@@ -436,7 +435,7 @@ class _GlassHomeHeader extends StatelessWidget {
 
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: context.colors.bg.withValues(alpha: isDark ? 0.34 : 0.22),

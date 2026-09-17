@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,13 +38,27 @@ class AppRoutePaths {
 }
 
 class _RouteChangeNotifier extends ChangeNotifier {
+  static const _minimumSplashDuration = Duration(milliseconds: 2300);
+
+  late final Timer _splashTimer;
+
   _RouteChangeNotifier(Ref ref) {
     ref.listen(authControllerProvider, (_, __) => notifyListeners());
     ref.listen(usageIntentControllerProvider, (_, __) => notifyListeners());
     ref.listen(profileDetailsControllerProvider, (_, __) => notifyListeners());
     ref.listen(locationControllerProvider, (_, __) => notifyListeners());
+    _splashTimer = Timer(_minimumSplashDuration, notifyListeners);
+  }
+
+  @override
+  void dispose() {
+    _splashTimer.cancel();
+    super.dispose();
   }
 }
+
+final _appLaunchTime = DateTime.now();
+const _minimumSplashDuration = Duration(milliseconds: 2300);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final routeNotifier = _RouteChangeNotifier(ref);
@@ -107,6 +123,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 String? _redirect(Ref ref, GoRouterState state) {
   final authState = ref.read(authControllerProvider);
   final currentPath = state.matchedLocation;
+
+  final shouldHoldSplash =
+      currentPath == AppRoutePaths.splash && DateTime.now().difference(_appLaunchTime) < _minimumSplashDuration;
+  if (shouldHoldSplash) {
+    return null;
+  }
 
   if (currentPath == AppRoutePaths.resetPassword) {
     return null;
