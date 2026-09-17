@@ -20,7 +20,7 @@ class BetFinderApp extends ConsumerWidget {
     final settings = ref.watch(appSettingsControllerProvider);
 
     return MaterialApp.router(
-      title: 'BetFinder',
+      title: 'ቤትFinder',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

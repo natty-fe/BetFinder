@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
   try {
     const apiKey = Deno.env.get('BREVO_API_KEY');
     const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL') ?? 'betfinderr@gmail.com';
-    const senderName = Deno.env.get('BREVO_SENDER_NAME') ?? 'BetFinder';
+    const senderName = Deno.env.get('BREVO_SENDER_NAME') ?? 'ቤትFinder';
     if (!apiKey) return json({ error: 'BREVO_API_KEY is not configured.' }, 500);
 
     const body = await req.json();
@@ -53,26 +53,26 @@ Deno.serve(async (req) => {
 function emailContent(type: string) {
   if (type === 'welcome') {
     return {
-      subject: 'Welcome to BetFinder! 🏡',
+      subject: 'Welcome to ቤትFinder! 🏡',
       html: `
         <div style="font-family:Arial,sans-serif;line-height:1.6;color:#16211f">
-          <h2>Welcome to BetFinder! 🏡</h2>
-          <p>Thank you for joining <strong>BetFinder</strong>, your trusted platform for renting, buying, and selling properties.</p>
+          <h2>Welcome to ቤትFinder! 🏡</h2>
+          <p>Thank you for joining <strong>ቤትFinder</strong>, your trusted platform for renting, buying, and selling properties.</p>
           <p>Your account is now active, and you're ready to explore a wide range of homes, apartments, and commercial properties. Save your favorite listings, chat securely with property owners or interested buyers, and stay updated with opportunities that match your needs.</p>
           <p>Looking for a new place? Browse verified listings and connect directly with property owners to find your next home with confidence.</p>
           <p>Planning to rent out or sell a property? You can create listings, manage your properties, and connect with potential renters and buyers—all in one place.</p>
           <p>We're excited to be part of your property journey and are committed to making your experience simple, secure, and reliable.</p>
           <p>If you have any questions or need assistance, feel free to contact our support team at <a href="mailto:betfinderr@gmail.com">betfinderr@gmail.com</a>.</p>
-          <p>Welcome to the BetFinder family, and thank you for choosing us.</p>
-          <p><strong>— The BetFinder Team</strong></p>
+          <p>Welcome to the ቤትFinder family, and thank you for choosing us.</p>
+          <p><strong>— The ቤትFinder Team</strong></p>
         </div>
       `,
     };
   }
 
   return {
-    subject: 'BetFinder notification',
-    html: '<p>BetFinder notification.</p>',
+    subject: 'ቤትFinder notification',
+    html: '<p>ቤትFinder notification.</p>',
   };
 }
 

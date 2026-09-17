@@ -54,7 +54,7 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
     final details = state.details;
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final actionBackground = isDark ? context.colors.accent : context.colors.primary;
+    final actionBackground = context.colors.primary;
     final actionForeground = isDark ? const Color(0xFF1E1506) : Colors.white;
     final optionalLabel = Localizations.localeOf(context).languageCode == 'am' ? 'አማራጭ' : 'optional';
 
@@ -75,41 +75,59 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
           Text(widget.subtitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 22),
         ],
-        Center(
+        Align(
+          alignment: Alignment.centerLeft,
           child: Stack(
+            clipBehavior: Clip.none,
             children: [
-              CircleAvatar(
-                radius: 45,
-                backgroundColor: context.colors.primaryPale,
-                foregroundImage: details.avatarUrl == null || details.avatarUrl!.isEmpty
-                    ? null
-                    : NetworkImage(details.avatarUrl!),
-                child: details.avatarUrl == null || details.avatarUrl!.isEmpty
-                    ? Icon(Icons.person, size: 42, color: context.colors.primary)
-                    : null,
+              Container(
+                width: 82,
+                height: 82,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: context.colors.primary.withValues(alpha: 0.28), width: 2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.12),
+                      blurRadius: 24,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: CircleAvatar(
+                  radius: 39,
+                  backgroundColor: context.colors.primaryPale,
+                  foregroundImage: details.avatarUrl == null || details.avatarUrl!.isEmpty
+                      ? null
+                      : NetworkImage(details.avatarUrl!),
+                  child: details.avatarUrl == null || details.avatarUrl!.isEmpty
+                      ? Icon(Icons.person, size: 38, color: context.colors.primary)
+                      : null,
+                ),
               ),
               Positioned(
-                right: 0,
-                bottom: 0,
+                right: -4,
+                bottom: -4,
                 child: IconButton(
                   tooltip: l10n.profileChangePhotoTooltip,
                   onPressed: state.isSaving
                       ? null
                       : ref.read(profileDetailsControllerProvider.notifier).pickAndUploadPhoto,
                   style: IconButton.styleFrom(
-                    backgroundColor: isDark
-                        ? context.colors.surface.withValues(alpha: 0.94)
-                        : context.colors.primaryPale,
-                    foregroundColor: isDark ? context.colors.accent : context.colors.primary,
-                    side: BorderSide(color: isDark ? context.colors.line : context.colors.primaryPale),
+                    backgroundColor: context.colors.primary,
+                    foregroundColor: actionForeground,
+                    side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+                    fixedSize: const Size(34, 34),
+                    minimumSize: const Size(34, 34),
+                    padding: EdgeInsets.zero,
                   ),
-                  icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                  icon: const Icon(Icons.camera_alt_outlined, size: 17),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, constraints) {
             final twoColumns = constraints.maxWidth >= 680;
@@ -124,6 +142,8 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     controller: _nameController,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
+                      filled: true,
+                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
                       labelText: l10n.profileNameLabel,
                       prefixIcon: const Icon(Icons.person_outline),
                     ),
@@ -135,6 +155,8 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     controller: _fatherNameController,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
+                      filled: true,
+                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
                       labelText: '${l10n.profileFatherNameLabel} ($optionalLabel)',
                       prefixIcon: const Icon(Icons.family_restroom_outlined),
                     ),
@@ -147,6 +169,8 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
+                      filled: true,
+                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
                       labelText: l10n.profilePhoneNumberLabel,
                       hintText: l10n.profilePhoneHint,
                       prefixIcon: const Icon(Icons.phone_outlined),
@@ -160,6 +184,8 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
+                      filled: true,
+                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
                       labelText: l10n.commonEmail,
                       prefixIcon: const Icon(Icons.email_outlined),
                     ),

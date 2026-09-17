@@ -189,7 +189,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get authWelcomeBack => 'እንኳን ተመለሱ';
 
   @override
-  String get authCreateAccountTitle => 'የBetFinder መለያዎን ይፍጠሩ';
+  String get authCreateAccountTitle => 'የቤትFinder መለያዎን ይፍጠሩ';
 
   @override
   String get authCreateAccountSubtitle =>
@@ -226,7 +226,7 @@ class AppLocalizationsAm extends AppLocalizations {
   String get profileAccountTitle => 'መለያ';
 
   @override
-  String get profileDefaultName => 'የBetFinder ተጠቃሚ';
+  String get profileDefaultName => 'የቤትFinder ተጠቃሚ';
 
   @override
   String get profileCompleteDetails => 'የመገለጫ መረጃዎን ከታች ያሟሉ።';
@@ -329,7 +329,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get locationOnboardingSubtitle =>
-      'BetFinder ተዛማጅ ንብረቶችን በኢትዮጵያ ለማሳየት ሀገር፣ ክልል፣ ከተማ፣ ክፍለ ከተማ እና ወረዳ ይጠቀማል።';
+      'ቤትFinder ተዛማጅ ንብረቶችን በኢትዮጵያ ለማሳየት ሀገር፣ ክልል፣ ከተማ፣ ክፍለ ከተማ እና ወረዳ ይጠቀማል።';
 
   @override
   String get locationDetectedLabel => 'አካባቢ';
@@ -387,7 +387,7 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get locationErrorOutsideEthiopia =>
-      'BetFinder በV1 ለኢትዮጵያ ብቻ ነው። የኢትዮጵያ አካባቢ በእጅ ይምረጡ።';
+      'ቤትFinder በV1 ለኢትዮጵያ ብቻ ነው። የኢትዮጵያ አካባቢ በእጅ ይምረጡ።';
 
   @override
   String get locationErrorSaveFailed => 'አካባቢዎን ማስቀመጥ አልቻልንም። እባክዎ እንደገና ይሞክሩ።';

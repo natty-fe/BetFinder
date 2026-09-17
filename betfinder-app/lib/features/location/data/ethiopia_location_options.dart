@@ -188,8 +188,29 @@ Future<List<EthiopiaRegionOption>> loadEthiopiaRegionsFromAsset() async {
 
 EthiopiaRegionOption _regionFromJson(Map<String, Object?> json) {
   final zones = json['zone'] as List<Object?>? ?? const [];
+  final regionName = _englishName(json);
+
+  if (regionName == 'Addis Ababa') {
+    final subcities = <EthiopiaCityOption>[];
+    for (final zone in zones.cast<Map<String, Object?>>()) {
+      final woredas = zone['woreda'] as List<Object?>? ?? const [];
+      for (final item in woredas.cast<Map<String, Object?>>()) {
+        final subcity = _addisSubcityName(_englishName(item));
+        if (subcity.isEmpty) continue;
+        subcities.add(EthiopiaCityOption(name: subcity, woredas: [subcity]));
+      }
+    }
+
+    if (subcities.isNotEmpty) {
+      return EthiopiaRegionOption(
+        name: regionName,
+        cities: subcities,
+      );
+    }
+  }
+
   return EthiopiaRegionOption(
-    name: _englishName(json),
+    name: regionName,
     cities: zones
         .map((item) => _cityFromJson(item as Map<String, Object?>))
         .where((city) => city.woredas.isNotEmpty)
@@ -211,4 +232,14 @@ EthiopiaCityOption _cityFromJson(Map<String, Object?> json) {
 String _englishName(Map<String, Object?> json) {
   final name = json['name'] as Map<String, Object?>? ?? const {};
   return (name['en'] as String? ?? name['local'] as String? ?? '').trim();
+}
+
+String _addisSubcityName(String value) {
+  return value
+      .replaceAll(RegExp(r'\s+Sub\s+City$', caseSensitive: false), '')
+      .replaceAll('Akaki Kality', 'Akaky Kaliti')
+      .replaceAll('Kolfe Keraniyo', 'Kolfe Keranio')
+      .replaceAll('Gulele', 'Gullele')
+      .replaceAll('Nifas Silk Lafto', 'Nifas Silk-Lafto')
+      .trim();
 }

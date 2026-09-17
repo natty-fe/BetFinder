@@ -47,12 +47,12 @@ class AppColors extends ThemeExtension<AppColors> {
   });
 
   static const light = AppColors(
-    bg: Color(0xFFF6F5F1),
-    primary: Color(0xFF163832),
-    primaryLight: Color(0xFF2D5F52),
-    primaryPale: Color(0xFFE7EFEC),
-    accent: Color(0xFFE8A33D),
-    accentDeep: Color(0xFFC97829),
+    bg: Color(0xFFF7F6F1),
+    primary: Color(0xFF263D12),
+    primaryLight: Color(0xFF6F9200),
+    primaryPale: Color(0xFFEAF0DA),
+    accent: Color(0xFF7FA300),
+    accentDeep: Color(0xFF5F7B00),
     surface: Color(0xFFFFFFFF),
     ink: Color(0xFF16211F),
     inkSoft: Color(0xFF5C6B66),
@@ -66,22 +66,22 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   static const dark = AppColors(
-    bg: Color(0xFF14140F),
-    primary: Color(0xFF62D36F),
-    primaryLight: Color(0xFF9BE28F),
-    primaryPale: Color(0xFF20341F),
-    accent: Color(0xFFE0A843),
-    accentDeep: Color(0xFFB87424),
-    surface: Color(0xFF1C1B16),
-    ink: Color(0xFFF5F0E6),
-    inkSoft: Color(0xFFD7D0C2),
-    inkFaint: Color(0xFFA39A8A),
-    line: Color(0xFF3A352B),
-    success: Color(0xFF69D88A),
-    successPale: Color(0xFF1D3420),
+    bg: Color(0xFF0D100B),
+    primary: Color(0xFF8DAE05),
+    primaryLight: Color(0xFFB2D725),
+    primaryPale: Color(0xFF24310A),
+    accent: Color(0xFF9BBB05),
+    accentDeep: Color(0xFF6F8D00),
+    surface: Color(0xFF171B14),
+    ink: Color(0xFFF6F3EA),
+    inkSoft: Color(0xFFD8D2C4),
+    inkFaint: Color(0xFF8E8A80),
+    line: Color(0xFF383D31),
+    success: Color(0xFF9BBB05),
+    successPale: Color(0xFF1D2608),
     danger: Color(0xFFFF9B87),
     dangerPale: Color(0xFF351B16),
-    verified: Color(0xFF4CCB78),
+    verified: Color(0xFF7FA300),
   );
 
   @override

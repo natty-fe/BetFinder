@@ -102,7 +102,7 @@
   "splashFooter": "Homes. Locations. Confidence.",
 
   "authWelcomeBack": "Welcome back",
-  "authCreateAccountTitle": "Create your BetFinder account",
+  "authCreateAccountTitle": "Create your ቤትFinder account",
   "authCreateAccountSubtitle": "Sign up with email to save homes, chat with owners, and manage your profile.",
   "authSignInSubtitle": "Sign in with your email and password.",
   "authEmailHint": "you@example.com",
@@ -115,7 +115,7 @@
   "authNewHere": "New here? Create an account",
 
   "profileAccountTitle": "Account",
-  "profileDefaultName": "BetFinder user",
+  "profileDefaultName": "ቤትFinder user",
   "profileCompleteDetails": "Complete your profile details below.",
   "profilePreferencesTitle": "Preferences",
   "profileThemeLabel": "Theme",
@@ -150,7 +150,7 @@
   "notificationsVerifiedSubtitle": "Owner alerts and saved-search notifications will appear here.",
 
   "locationOnboardingTitle": "Choose your location",
-  "locationOnboardingSubtitle": "BetFinder uses your country, region, city, subcity, and woreda to show relevant properties in Ethiopia.",
+  "locationOnboardingSubtitle": "ቤትFinder uses your country, region, city, subcity, and woreda to show relevant properties in Ethiopia.",
   "locationDetectedLabel": "Location",
   "locationCountryLabel": "Country",
   "locationRegionLabel": "Region",
@@ -168,7 +168,7 @@
   "locationErrorPermissionDenied": "Location permission was denied. Choose your location manually.",
   "locationErrorPermissionPermanentlyDenied": "Location permission is blocked in system settings. Choose manually or enable location permission in settings.",
   "locationErrorServiceDisabled": "Location services are turned off. Turn them on or choose your location manually.",
-  "locationErrorOutsideEthiopia": "BetFinder is Ethiopia-only for V1. Choose an Ethiopian location manually.",
+  "locationErrorOutsideEthiopia": "ቤትFinder is Ethiopia-only for V1. Choose an Ethiopian location manually.",
   "locationErrorSaveFailed": "We could not save your location. Please try again.",
   "locationErrorLoadFailed": "We could not load your saved location. Confirm or change it manually.",
   "locationErrorUnknown": "We could not detect your location. Choose your location manually."

@@ -75,8 +75,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _showSnack(context, 'Press back again to exit.');
       },
       child: LayoutBuilder(
-        builder: (context, constraints) {
-          final useRail = constraints.maxWidth >= 900;
+        builder: (context, _) {
           final destinations = _navDestinations(l10n);
           final pages = [
             _HomeTab(
@@ -98,40 +97,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ];
 
           return Scaffold(
+            extendBody: true,
+            backgroundColor: Colors.transparent,
             body: SafeArea(
-              child: Row(
-                children: [
-                  if (useRail)
-                    NavigationRail(
-                      selectedIndex: _selectedIndex,
-                      onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-                      labelType: NavigationRailLabelType.all,
-                      backgroundColor: context.colors.surface,
-                      destinations: [
-                        for (final destination in destinations)
-                          NavigationRailDestination(
-                            icon: destination.icon,
-                            selectedIcon: destination.selectedIcon,
-                            label: Text(destination.label),
-                          ),
-                      ],
+              bottom: false,
+              child: ColoredBox(
+                color: context.colors.bg,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    SizedBox.expand(child: pages[_selectedIndex]),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: _FloatingBottomNav(
+                        selectedIndex: _selectedIndex,
+                        onSelected: (index) => setState(() => _selectedIndex = index),
+                        destinations: destinations,
+                      ),
                     ),
-                  Expanded(
-                    child: IndexedStack(
-                      index: _selectedIndex,
-                      children: pages,
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-            bottomNavigationBar: useRail
-                ? null
-                : NavigationBar(
-                    selectedIndex: _selectedIndex,
-                    onDestinationSelected: (index) => setState(() => _selectedIndex = index),
-                    destinations: destinations,
-                  ),
           );
         },
       ),
@@ -169,6 +158,157 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
+class _FloatingBottomNav extends StatelessWidget {
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final List<NavigationDestination> destinations;
+
+  const _FloatingBottomNav({
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.destinations,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: false,
+      child: SizedBox(
+        height: 112,
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var index = 0; index < destinations.length; index++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: _FloatingNavItem(
+                        destination: destinations[index],
+                        isSelected: selectedIndex == index,
+                        onTap: () => onSelected(index),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassNavButton extends StatelessWidget {
+  final bool isSelected;
+  final Widget child;
+  final VoidCallback onTap;
+
+  const _GlassNavButton({
+    required this.isSelected,
+    required this.child,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: isSelected ? 68 : 56,
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? context.colors.primary
+                    : context.colors.surface.withValues(alpha: isDark ? 0.68 : 0.82),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: isSelected
+                      ? context.colors.primaryLight.withValues(alpha: 0.34)
+                      : isDark
+                          ? Colors.white.withValues(alpha: 0.10)
+                          : Colors.white.withValues(alpha: 0.70),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.12),
+                    blurRadius: isSelected ? 24 : 18,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingNavItem extends StatelessWidget {
+  final NavigationDestination destination;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _FloatingNavItem({
+    required this.destination,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeForeground = Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFF11120F)
+        : Colors.white;
+
+    return _GlassNavButton(
+      isSelected: isSelected,
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconTheme(
+            data: IconThemeData(
+              size: 22,
+              color: isSelected ? activeForeground : context.colors.inkSoft,
+            ),
+            child: isSelected ? (destination.selectedIcon ?? destination.icon) : destination.icon,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            destination.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: isSelected ? activeForeground : context.colors.inkSoft,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HomeTab extends StatefulWidget {
   final Set<String> favoriteIds;
   final ValueChanged<PropertyListing> onFavoriteToggle;
@@ -186,10 +326,30 @@ class _HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<_HomeTab> {
   int _selectedCategory = 0;
+  final _scrollController = ScrollController();
+  double _scrollOffset = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(() {
+      final nextOffset = _scrollController.offset;
+      if ((nextOffset - _scrollOffset).abs() < 1) return;
+      if (!mounted) return;
+      setState(() => _scrollOffset = nextOffset);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final scrollFade = (1 - (_scrollOffset / 72)).clamp(0.0, 1.0).toDouble();
     final categoryLabels = [
       l10n.homeCategoryAll,
       l10n.homeCategoryRent,
@@ -198,19 +358,19 @@ class _HomeTabState extends State<_HomeTab> {
       l10n.homeCategoryVillas,
     ];
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SingleChildScrollView(
+          controller: _scrollController,
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
+                padding: const EdgeInsets.fromLTRB(18, 136, 18, 128),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _TopBar(),
-                    const SizedBox(height: 14),
                     _SearchButton(label: l10n.homeSearchHint, onTap: widget.onSearchTap),
                     const SizedBox(height: 14),
                     _CategoryRail(
@@ -249,14 +409,61 @@ class _HomeTabState extends State<_HomeTab> {
             ),
           ),
         ),
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: _GlassHomeHeader(
+            onSearchTap: widget.onSearchTap,
+            scrollFade: scrollFade,
+          ),
+        ),
       ],
     );
   }
 
 }
 
+class _GlassHomeHeader extends StatelessWidget {
+  final VoidCallback onSearchTap;
+  final double scrollFade;
+
+  const _GlassHomeHeader({required this.onSearchTap, required this.scrollFade});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: context.colors.bg.withValues(alpha: isDark ? 0.34 : 0.22),
+            border: Border(
+              bottom: BorderSide(color: context.colors.line.withValues(alpha: 0.45)),
+            ),
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+                child: _TopBar(onSearchTap: onSearchTap, scrollFade: scrollFade),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _TopBar extends ConsumerWidget {
-  const _TopBar();
+  final VoidCallback onSearchTap;
+  final double scrollFade;
+
+  const _TopBar({required this.onSearchTap, required this.scrollFade});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -267,38 +474,112 @@ class _TopBar extends ConsumerWidget {
         ? l10n.homeLocationDetail
         : l10n.homeLocationDetailDynamic(selectedLocation.subcity);
 
-    return Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: context.colors.primaryPale,
-            shape: BoxShape.circle,
+    return GlassPanel(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      radius: AppRadius.l,
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: context.colors.primaryPale,
+              shape: BoxShape.circle,
+              border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
+            ),
+            child: Icon(Icons.location_on, color: context.colors.primary, size: 22),
           ),
-          child: Icon(Icons.location_on, color: context.colors.primary, size: 21),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(locationTitle, style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 2),
-              Text(locationDetail, style: Theme.of(context).textTheme.bodySmall),
-            ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(locationTitle, style: Theme.of(context).textTheme.titleSmall),
+                Opacity(
+                  opacity: scrollFade,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 2),
+                      Text(
+                        'Find verified homes near you',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: context.colors.primary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(locationDetail, style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-        IconButton.filledTonal(
-          tooltip: l10n.homeNotificationTooltip,
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            showDragHandle: true,
-            builder: (context) => const _NotificationsSheet(),
+          _AnimatedHeaderIconButton(
+            tooltip: l10n.navSearch,
+            onPressed: onSearchTap,
+            icon: const Icon(Icons.search),
           ),
-          icon: const Icon(Icons.notifications_outlined),
+          const SizedBox(width: 6),
+          _AnimatedHeaderIconButton(
+            tooltip: l10n.homeNotificationTooltip,
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              showDragHandle: true,
+              builder: (context) => const _NotificationsSheet(),
+            ),
+            icon: const Icon(Icons.notifications_outlined),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AnimatedHeaderIconButton extends StatefulWidget {
+  final String tooltip;
+  final Widget icon;
+  final VoidCallback onPressed;
+
+  const _AnimatedHeaderIconButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  @override
+  State<_AnimatedHeaderIconButton> createState() => _AnimatedHeaderIconButtonState();
+}
+
+class _AnimatedHeaderIconButtonState extends State<_AnimatedHeaderIconButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (!mounted) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedScale(
+      scale: _pressed ? 0.88 : 1,
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOutCubic,
+      child: GestureDetector(
+        onTapDown: (_) => _setPressed(true),
+        onTapCancel: () => _setPressed(false),
+        onTapUp: (_) => _setPressed(false),
+        child: IconButton.filledTonal(
+          tooltip: widget.tooltip,
+          onPressed: widget.onPressed,
+          icon: widget.icon,
         ),
-      ],
+      ),
     );
   }
 }
@@ -318,9 +599,16 @@ class _SearchButton extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
         decoration: BoxDecoration(
-          color: context.colors.surface,
-          border: Border.all(color: context.colors.line, width: 1.5),
+          color: context.colors.surface.withValues(alpha: 0.92),
+          border: Border.all(color: context.colors.primary.withValues(alpha: 0.26), width: 1.5),
           borderRadius: BorderRadius.circular(AppRadius.m),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.24),
+              blurRadius: 24,
+              offset: const Offset(0, 14),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -1550,196 +1838,474 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     final editableLocation = selectedLocation ?? ethiopiaLocationOptions.first;
     final locationError = locationFailureText(l10n, locationState.failureReason);
 
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l10n.profileAccountTitle, style: Theme.of(context).textTheme.headlineSmall),
-                    const SizedBox(height: 12),
-                    _PreferenceMenuBar(
-                      settings: settings,
-                      l10n: l10n,
-                      onThemeChanged: (mode) {
-                        ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
-                      },
-                      onLanguageChanged: (language) {
-                        ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    GlassPanel(
-                      padding: const EdgeInsets.all(18),
-                      radius: AppRadius.l,
-                      color: isDark
-                          ? context.colors.surface.withValues(alpha: 0.68)
-                          : context.colors.primaryPale.withValues(alpha: 0.72),
-                      border: Border.all(
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.10)
-                            : Colors.white.withValues(alpha: 0.76),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 128),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 860;
+              final profileName = profile.fullName.isEmpty ? l10n.profileDefaultName : profile.fullName;
+              final profileEmail = profile.email.isEmpty ? l10n.profileCompleteDetails : profile.email;
+              final isOwnerProfile = usageIntent == UsageIntent.seller;
+              final ownerRole = isOwnerProfile ? 'Owner / Landlord' : 'Buyer account';
+              final ownerLocation = selectedLocation == null
+                  ? l10n.locationPendingText
+                  : '${selectedLocation.city}, ${selectedLocation.region}';
+              final phoneText = profile.phoneNumber.isEmpty ? l10n.profilePhoneHint : profile.phoneNumber;
+
+              final publicProfile = GlassPanel(
+                width: double.infinity,
+                padding: const EdgeInsets.all(22),
+                radius: AppRadius.l,
+                color: isDark
+                    ? context.colors.surface.withValues(alpha: 0.58)
+                    : context.colors.surface.withValues(alpha: 0.82),
+                border: Border.all(
+                  color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.82),
+                ),
+                child: LayoutBuilder(
+                  builder: (context, cardConstraints) {
+                    final horizontal = cardConstraints.maxWidth >= 720;
+                    final photo = Container(
+                      width: horizontal ? 210 : double.infinity,
+                      height: horizontal ? 210 : 240,
+                      decoration: BoxDecoration(
+                        color: context.colors.primaryPale,
+                        borderRadius: BorderRadius.circular(AppRadius.m),
+                        border: Border.all(color: context.colors.primary.withValues(alpha: 0.16)),
+                        image: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
+                            ? null
+                            : DecorationImage(
+                                image: NetworkImage(profile.avatarUrl!),
+                                fit: BoxFit.cover,
+                              ),
                       ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 31,
-                            backgroundColor: context.colors.surface,
-                            foregroundColor: context.colors.primary,
-                            foregroundImage: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
-                                ? null
-                                : NetworkImage(profile.avatarUrl!),
-                            child: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
-                                ? const Icon(Icons.person, size: 31)
-                                : null,
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  profile.fullName.isEmpty ? l10n.profileDefaultName : profile.fullName,
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  profile.email.isEmpty ? l10n.profileCompleteDetails : profile.email,
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
+                      child: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
+                          ? Icon(Icons.person, size: 72, color: context.colors.primary)
+                          : null,
+                    );
+
+                    final details = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(profileName, style: Theme.of(context).textTheme.headlineMedium),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    ownerRole,
+                                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                          color: context.colors.primary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      Icon(Icons.location_on_outlined, size: 17, color: context.colors.inkSoft),
+                                      const SizedBox(width: 5),
+                                      Expanded(
+                                        child: Text(
+                                          ownerLocation,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context).textTheme.bodySmall,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    _SettingsCard(
-                      title: l10n.profileDetailsTitle,
-                      icon: Icons.badge_outlined,
-                      children: [
-                        ProfileDetailsForm(
-                          title: l10n.profileDetailsTitle,
-                          subtitle: l10n.profileDetailsSubtitle,
-                          showHeader: false,
+                            Icon(Icons.bookmark_border, color: context.colors.inkFaint),
+                          ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _SettingsCard(
-                      title: l10n.profileLocationTitle,
-                      icon: Icons.location_on_outlined,
-                      children: [
-                        _LocationSummary(location: selectedLocation),
-                        const SizedBox(height: 12),
+                        if (isOwnerProfile) ...[
+                          const SizedBox(height: 18),
+                          const _OwnerRatingSummary(score: '8.6', reviews: '24 landlord reviews'),
+                        ],
+                        const SizedBox(height: 18),
                         Wrap(
                           spacing: 10,
                           runSpacing: 10,
                           children: [
                             FilledButton.icon(
-                              onPressed: locationState.isDetecting ? null : locationController.detectLocation,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: isDark ? context.colors.accent : context.colors.primary,
-                                foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                              ),
-                              icon: const Icon(Icons.my_location),
-                              label: Text(locationState.isDetecting ? l10n.locationDetectingButton : l10n.locationDetectButton),
+                              onPressed: () => _showSnack(context, 'Messaging is coming in the next build.'),
+                              icon: const Icon(Icons.chat_bubble_outline),
+                              label: const Text('Message'),
                             ),
                             OutlinedButton.icon(
-                              onPressed: locationController.chooseManualEntry,
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                              ),
-                              icon: const Icon(Icons.edit_location_alt_outlined),
-                              label: Text(l10n.locationManualButton),
+                              onPressed: () => _showSnack(context, 'This profile uses verified contact details.'),
+                              icon: const Icon(Icons.verified_user_outlined),
+                              label: const Text('Verified contact'),
+                            ),
+                            TextButton.icon(
+                              onPressed: () => context.push(AppRoutePaths.about),
+                              icon: const Icon(Icons.info_outline),
+                              label: const Text('About'),
                             ),
                           ],
                         ),
-                        if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
-                          const SizedBox(height: 12),
-                          LinearProgressIndicator(color: context.colors.accent),
-                        ],
-                        if (locationError != null) ...[
-                          const SizedBox(height: 12),
-                          _InlineError(message: locationError),
-                        ],
-                        if (locationState.isManualEntry) ...[
-                          const SizedBox(height: 14),
-                          ManualLocationPicker(
-                            selected: editableLocation,
-                            regionOptions: regionOptions,
-                            onChanged: locationController.selectManualLocation,
-                          ),
-                          const SizedBox(height: 12),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: FilledButton.icon(
-                              onPressed: locationState.isSaving ? null : locationController.confirmLocation,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: isDark ? context.colors.accent : context.colors.primary,
-                                foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                              ),
-                              icon: const Icon(Icons.check_circle_outline),
-                              label: Text(locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation),
+                        const SizedBox(height: 22),
+                        _ProfileInfoGrid(
+                          items: [
+                            _ProfileInfoItem('Phone', phoneText),
+                            _ProfileInfoItem('Email', profileEmail),
+                            _ProfileInfoItem('Location', ownerLocation),
+                            _ProfileInfoItem(
+                              isOwnerProfile ? 'Active listings' : 'Saved homes',
+                              isOwnerProfile ? '4 verified homes' : 'Favorites ready',
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 14),
-                    if (usageIntent == UsageIntent.seller) ...[
-                      _SellerToolsCard(
+                    );
+
+                    if (!horizontal) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          photo,
+                          const SizedBox(height: 18),
+                          details,
+                        ],
+                      );
+                    }
+
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        photo,
+                        const SizedBox(width: 26),
+                        Expanded(child: details),
+                      ],
+                    );
+                  },
+                ),
+              );
+
+              final preferencePanel = Align(
+                alignment: Alignment.centerRight,
+                child: GlassPanel(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  radius: AppRadius.m,
+                  color: isDark
+                      ? context.colors.surface.withValues(alpha: 0.52)
+                      : context.colors.surface.withValues(alpha: 0.76),
+                  border: Border.all(
+                    color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.76),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.tune, color: context.colors.primary, size: 18),
+                      const SizedBox(width: 8),
+                      _PreferenceMenuBar(
+                        settings: settings,
+                        l10n: l10n,
+                        onThemeChanged: (mode) {
+                          ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
+                        },
+                        onLanguageChanged: (language) {
+                          ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              );
+
+              final actionPanel = Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  if (usageIntent == UsageIntent.seller) ...[
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 720),
+                      child: _SellerToolsCard(
                         isSeller: true,
                         l10n: l10n,
                         onPostProperty: () => context.push(AppRoutePaths.postProperty),
                       ),
-                      const SizedBox(height: 14),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  Align(
+                    alignment: Alignment.center,
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onSignOut,
+                      icon: const Icon(Icons.logout),
+                      label: Text(l10n.profileSignOut),
+                    ),
+                  ),
+                ],
+              );
+
+              final editPanel = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SettingsCard(
+                    title: l10n.profileDetailsTitle,
+                    icon: Icons.badge_outlined,
+                    children: [
+                      ProfileDetailsForm(
+                        title: l10n.profileDetailsTitle,
+                        subtitle: l10n.profileDetailsSubtitle,
+                        showHeader: false,
+                      ),
                     ],
-                    _SettingsCard(
-                      title: 'About',
-                      icon: Icons.info_outline,
-                      children: [
-                        Text(
-                          'Learn what BetFinder does and contact the developer.',
-                          style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 14),
+                  _SettingsCard(
+                    title: l10n.profileLocationTitle,
+                    icon: Icons.location_on_outlined,
+                    children: [
+                      _LocationSummary(location: selectedLocation),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: locationState.isDetecting ? null : locationController.detectLocation,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: isDark ? context.colors.accent : context.colors.primary,
+                              foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            ),
+                            icon: const Icon(Icons.my_location),
+                            label: Text(locationState.isDetecting ? l10n.locationDetectingButton : l10n.locationDetectButton),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: locationController.chooseManualEntry,
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            ),
+                            icon: const Icon(Icons.edit_location_alt_outlined),
+                            label: Text(l10n.locationManualButton),
+                          ),
+                        ],
+                      ),
+                      if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
+                        const SizedBox(height: 12),
+                        LinearProgressIndicator(color: context.colors.accent),
+                      ],
+                      if (locationError != null) ...[
+                        const SizedBox(height: 12),
+                        _InlineError(message: locationError),
+                      ],
+                      if (locationState.isManualEntry) ...[
+                        const SizedBox(height: 14),
+                        ManualLocationPicker(
+                          selected: editableLocation,
+                          regionOptions: regionOptions,
+                          onChanged: locationController.selectManualLocation,
                         ),
                         const SizedBox(height: 12),
                         Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
-                            onPressed: () => context.push(AppRoutePaths.about),
-                            icon: const Icon(Icons.open_in_new),
-                            label: const Text('Open About page'),
+                          alignment: Alignment.centerRight,
+                          child: FilledButton.icon(
+                            onPressed: locationState.isSaving ? null : locationController.confirmLocation,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: isDark ? context.colors.accent : context.colors.primary,
+                              foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            ),
+                            icon: const Icon(Icons.check_circle_outline),
+                            label: Text(locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation),
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 20),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: OutlinedButton.icon(
-                        onPressed: widget.onSignOut,
-                        icon: const Icon(Icons.logout),
-                        label: Text(l10n.profileSignOut),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  _SettingsCard(
+                    title: 'About',
+                    icon: Icons.info_outline,
+                    children: [
+                      Text(
+                        'Learn what ቤትFinder does and contact the developer.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push(AppRoutePaths.about),
+                          icon: const Icon(Icons.open_in_new),
+                          label: const Text('Open About page'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+
+              if (!wide) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    preferencePanel,
+                    const SizedBox(height: 14),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 920),
+                        child: publicProfile,
                       ),
                     ),
+                    const SizedBox(height: 18),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 920),
+                        child: editPanel,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    actionPanel,
                   ],
-                ),
-              ),
-            ),
+                );
+              }
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  preferencePanel,
+                  const SizedBox(height: 14),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 920),
+                      child: publicProfile,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 920),
+                      child: editPanel,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  actionPanel,
+                ],
+              );
+            },
           ),
+        ),
+      ),
+    );
+  }
+
+}
+
+class _OwnerRatingSummary extends StatelessWidget {
+  final String score;
+  final String reviews;
+
+  const _OwnerRatingSummary({required this.score, required this.reviews});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 10,
+      runSpacing: 8,
+      children: [
+        Text(
+          score,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: context.colors.primary,
+                fontWeight: FontWeight.w900,
+              ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var index = 0; index < 5; index++)
+              Icon(Icons.star, size: 20, color: context.colors.primary),
+          ],
+        ),
+        Text(
+          reviews,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );
   }
+}
 
+class _ProfileInfoItem {
+  final String label;
+  final String value;
+
+  const _ProfileInfoItem(this.label, this.value);
+}
+
+class _ProfileInfoGrid extends StatelessWidget {
+  final List<_ProfileInfoItem> items;
+
+  const _ProfileInfoGrid({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final twoColumns = constraints.maxWidth >= 520;
+        final itemWidth = twoColumns ? (constraints.maxWidth - 14) / 2 : constraints.maxWidth;
+
+        return Wrap(
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: itemWidth,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.colors.surface.withValues(
+                      alpha: Theme.of(context).brightness == Brightness.dark ? 0.42 : 0.64,
+                    ),
+                    borderRadius: BorderRadius.circular(AppRadius.s),
+                    border: Border.all(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white.withValues(alpha: 0.08)
+                          : Colors.white.withValues(alpha: 0.68),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.label.toUpperCase(),
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: context.colors.inkFaint,
+                                fontWeight: FontWeight.w900,
+                              ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          item.value,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class _SettingsCard extends StatelessWidget {
@@ -1757,18 +2323,36 @@ class _SettingsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassPanel(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
+      radius: AppRadius.l,
+      color: context.colors.surface.withValues(
+        alpha: Theme.of(context).brightness == Brightness.dark ? 0.58 : 0.76,
+      ),
+      border: Border.all(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.white.withValues(alpha: 0.76),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(icon, color: context.colors.primary, size: 20),
-              const SizedBox(width: 8),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: context.colors.primaryPale,
+                  borderRadius: BorderRadius.circular(AppRadius.s),
+                  border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
+                ),
+                child: Icon(icon, color: context.colors.primary, size: 20),
+              ),
+              const SizedBox(width: 10),
               Text(title, style: Theme.of(context).textTheme.titleMedium),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           ...children,
         ],
       ),
@@ -1878,6 +2462,14 @@ class _PreferencePopupButton<T> extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 42),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         radius: AppRadius.s,
+        color: context.colors.surface.withValues(
+          alpha: Theme.of(context).brightness == Brightness.dark ? 0.50 : 0.72,
+        ),
+        border: Border.all(
+          color: Theme.of(context).brightness == Brightness.dark
+              ? Colors.white.withValues(alpha: 0.10)
+              : Colors.white.withValues(alpha: 0.72),
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1938,9 +2530,10 @@ class _SellerToolsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassPanel(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
+      radius: AppRadius.l,
       color: isSeller
-          ? context.colors.primaryPale.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.48 : 0.66)
+          ? context.colors.primaryPale.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.42 : 0.62)
           : null,
       border: Border.all(
         color: Theme.of(context).brightness == Brightness.dark
@@ -1956,8 +2549,9 @@ class _SellerToolsCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: context.colors.surface,
+                  color: context.colors.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(AppRadius.s),
+                  border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
                 ),
                 child: Icon(Icons.add_home_work_outlined, color: context.colors.primary),
               ),
@@ -1982,6 +2576,10 @@ class _SellerToolsCard extends StatelessWidget {
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: onPostProperty,
+            style: FilledButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+            ),
             icon: const Icon(Icons.photo_camera_outlined),
             label: Text(l10n.profilePostPropertyWithPhotos),
           ),
@@ -2004,26 +2602,42 @@ class _LocationSummary extends StatelessWidget {
 
     return GlassPanel(
       padding: const EdgeInsets.all(12),
-      radius: AppRadius.s,
+      radius: AppRadius.m,
       color: isDark
-          ? context.colors.surface.withValues(alpha: 0.62)
-          : context.colors.primaryPale.withValues(alpha: 0.72),
+          ? context.colors.surface.withValues(alpha: 0.50)
+          : context.colors.primaryPale.withValues(alpha: 0.66),
       border: Border.all(
         color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.76),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Text(
-            current?.region ?? l10n.locationDetectedLabel,
-            style: Theme.of(context).textTheme.titleSmall,
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: context.colors.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadius.s),
+            ),
+            child: Icon(Icons.location_on_outlined, color: context.colors.primary, size: 20),
           ),
-          const SizedBox(height: 4),
-          Text(
-            current == null
-                ? l10n.locationPendingText
-                : '${current.city} - ${current.woreda}',
-            style: Theme.of(context).textTheme.bodySmall,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  current?.region ?? l10n.locationDetectedLabel,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  current == null
+                      ? l10n.locationPendingText
+                      : '${current.city} - ${current.woreda}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
           ),
         ],
       ),

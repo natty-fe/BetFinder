@@ -144,7 +144,7 @@ class EmailAuthController extends Notifier<EmailAuthState> {
         }
         state = state.copyWith(
           isSubmitting: false,
-          successMessage: isSignUp ? 'Welcome to BetFinder.' : null,
+          successMessage: isSignUp ? 'Welcome to ቤትFinder.' : null,
         );
       },
       failure: (failure) {

@@ -9,7 +9,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('About BetFinder')),
+      appBar: AppBar(title: const Text('About ቤትFinder')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(18),
@@ -19,10 +19,10 @@ class AboutScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('What BetFinder does', style: Theme.of(context).textTheme.titleLarge),
+                  Text('What ቤትFinder does', style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
-                    'BetFinder helps people in Ethiopia find homes, apartments, villas, land, offices, and rental properties by location, price, property type, furnishing, and key home details.',
+                    'ቤትFinder helps people in Ethiopia find homes, apartments, villas, land, offices, and rental properties by location, price, property type, furnishing, and key home details.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 18),

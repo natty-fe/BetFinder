@@ -33,13 +33,17 @@ class PropertyCard extends StatelessWidget {
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
         child: Material(
-          color: context.colors.surface.withValues(alpha: isDark ? 0.68 : 0.82),
-          elevation: isDark ? 10 : 6,
-          shadowColor: Colors.black.withValues(alpha: isDark ? 0.50 : 0.18),
+          color: context.colors.surface.withValues(alpha: isDark ? 0.58 : 0.78),
+          elevation: isDark ? 14 : 8,
+          shadowColor: Colors.black.withValues(alpha: isDark ? 0.62 : 0.20),
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.m),
-            side: BorderSide(color: context.colors.line.withValues(alpha: isDark ? 0.7 : 0.9)),
+            side: BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : Colors.white.withValues(alpha: 0.82),
+            ),
           ),
           child: InkWell(
             onTap: onTap,
@@ -105,19 +109,34 @@ class _WideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 122,
-          child: _PropertyImage(
-            listing: listing,
-            height: 132,
-            isFavorite: isFavorite,
-            onFavoriteTap: onFavoriteTap,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final imageWidth = constraints.maxWidth >= 720 ? 280.0 : 168.0;
+        final cardHeight = constraints.maxWidth >= 720 ? 176.0 : 132.0;
+
+        return SizedBox(
+          height: cardHeight,
+          child: Row(
+            children: [
+              SizedBox(
+                width: imageWidth,
+                child: _PropertyImage(
+                  listing: listing,
+                  height: cardHeight,
+                  isFavorite: isFavorite,
+                  onFavoriteTap: onFavoriteTap,
+                ),
+              ),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _PropertyBody(listing: listing),
+                ),
+              ),
+            ],
           ),
-        ),
-        Expanded(child: _PropertyBody(listing: listing)),
-      ],
+        );
+      },
     );
   }
 }
@@ -185,7 +204,7 @@ class _PropertyImage extends StatelessWidget {
             Positioned(
               top: 8,
               left: 8,
-              child: _VerifiedPill(label: l10n.homeVerified),
+              child: _VerifiedPill(label: 'Available'),
             ),
           Positioned(
             bottom: 8,
@@ -300,7 +319,9 @@ class _CircleIconButton extends StatelessWidget {
         tooltip: semanticLabel,
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white.withValues(alpha: 0.92),
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? Colors.black.withValues(alpha: 0.56)
+              : Colors.white.withValues(alpha: 0.92),
           foregroundColor: isActive ? context.colors.danger : context.colors.primary,
           fixedSize: const Size(30, 30),
           minimumSize: const Size(30, 30),
@@ -323,18 +344,34 @@ class _VerifiedPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
-        color: context.colors.verified,
+        color: context.colors.primary,
         borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        boxShadow: [
+          BoxShadow(
+            color: context.colors.primary.withValues(alpha: 0.24),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.check, size: 11, color: Colors.white),
+          Icon(
+            Icons.check,
+            size: 11,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF11120F)
+                : Colors.white,
+          ),
           const SizedBox(width: 3),
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Colors.white,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF11120F)
+                      : Colors.white,
                   fontSize: 9,
                   fontWeight: FontWeight.w800,
                 ),
@@ -355,7 +392,7 @@ class _QualityPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.48),
+        color: Colors.black.withValues(alpha: 0.58),
         borderRadius: BorderRadius.circular(99),
         border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
       ),

@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     const serviceRoleKey = requiredEnv('SUPABASE_SERVICE_ROLE_KEY');
     const redirectTo = Deno.env.get('PASSWORD_RESET_REDIRECT_TO') ?? 'betfinder:///reset-password';
     const senderEmail = Deno.env.get('BREVO_SENDER_EMAIL') ?? 'betfinderr@gmail.com';
-    const senderName = Deno.env.get('BREVO_SENDER_NAME') ?? 'BetFinder';
+    const senderName = Deno.env.get('BREVO_SENDER_NAME') ?? 'ቤትFinder';
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: {
@@ -76,7 +76,7 @@ function resetPasswordHtml(actionLink: string) {
   return `
     <div style="font-family:Arial,sans-serif;line-height:1.6;color:#16211f">
       <h2>Reset Your Password 🔒</h2>
-      <p>We received a request to reset the password for your <strong>BetFinder</strong> account.</p>
+      <p>We received a request to reset the password for your <strong>ቤትFinder</strong> account.</p>
       <p>Your password reset link is ready. Click the button below to create a new password and securely regain access to your account.</p>
       <p style="margin:24px 0;">
         <a href="${actionLink}" style="display:inline-block;background:#f59e0b;color:#111827;text-decoration:none;font-weight:700;padding:12px 24px;border-radius:10px">
@@ -86,8 +86,8 @@ function resetPasswordHtml(actionLink: string) {
       <p><strong>For your security, this link will expire in 5 minutes.</strong></p>
       <p>If you didn't request a password reset, you can safely ignore this email. Your account will remain secure, and no changes will be made.</p>
       <p>If you need assistance or have any questions, feel free to contact our support team at <a href="mailto:betfinderr@gmail.com">betfinderr@gmail.com</a>.</p>
-      <p>Thank you for choosing <strong>BetFinder</strong>.</p>
-      <p><strong>— The BetFinder Team</strong></p>
+      <p>Thank you for choosing <strong>ቤትFinder</strong>.</p>
+      <p><strong>— The ቤትFinder Team</strong></p>
     </div>
   `;
 }

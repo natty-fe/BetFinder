@@ -45,7 +45,7 @@ class _UsageIntentScreenState extends ConsumerState<UsageIntentScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'How do you want to use BetFinder?',
+              'How do you want to use ቤትFinder?',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineMedium,
             ),

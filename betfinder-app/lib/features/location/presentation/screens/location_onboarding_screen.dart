@@ -53,6 +53,15 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
     });
 
     return Scaffold(
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(22, 8, 22, 16),
+        child: _LocationFooterStatus(
+          isDetecting: state.isDetecting,
+          isLoadingSavedLocation: state.isLoadingSavedLocation,
+          hasLocation: selected != null,
+          isManualEntry: state.isManualEntry,
+        ),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(22, 32, 22, 24),
@@ -75,9 +84,7 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
               LinearProgressIndicator(color: context.colors.accent),
               const SizedBox(height: 16),
             ],
-            if (selected == null && !state.isManualEntry)
-              _LocationPendingCard(isDetecting: state.isDetecting)
-            else
+            if (selected != null || state.isManualEntry)
               _DetectedLocationCard(
                 location: manualSelected,
                 isDetecting: state.isDetecting,
@@ -121,7 +128,7 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
             ],
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: state.isSaving || state.isLoadingSavedLocation
+              onPressed: selected == null || state.isSaving || state.isLoadingSavedLocation
                   ? null
                   : controller.confirmLocation,
               child: Text(
@@ -199,37 +206,75 @@ class _DetectedLocationCard extends StatelessWidget {
   }
 }
 
-class _LocationPendingCard extends StatelessWidget {
+class _LocationFooterStatus extends StatelessWidget {
   final bool isDetecting;
+  final bool isLoadingSavedLocation;
+  final bool hasLocation;
+  final bool isManualEntry;
 
-  const _LocationPendingCard({required this.isDetecting});
+  const _LocationFooterStatus({
+    required this.isDetecting,
+    required this.isLoadingSavedLocation,
+    required this.hasLocation,
+    required this.isManualEntry,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isBusy = isDetecting || isLoadingSavedLocation;
+    final message = isBusy
+        ? l10n.locationDetectingButton
+        : hasLocation
+            ? (isManualEntry ? 'Manual location selected' : 'Location detected')
+            : l10n.locationPendingText;
 
-    return GlassPanel(
-      padding: const EdgeInsets.all(16),
-      radius: AppRadius.l,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.locationDetectedLabel,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: context.colors.inkFaint,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                ),
-          ),
-          const SizedBox(height: 12),
-          if (isDetecting) LinearProgressIndicator(color: context.colors.accent),
-          if (!isDetecting)
-            Text(
-              l10n.locationPendingText,
-              style: Theme.of(context).textTheme.bodyMedium,
+    return Center(
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: Container(
+          key: ValueKey(message),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: context.colors.surface.withValues(alpha: 0.58),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: context.colors.line.withValues(alpha: 0.45),
             ),
-        ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isBusy) ...[
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: context.colors.accent,
+                  ),
+                ),
+              ] else ...[
+                Icon(
+                  hasLocation ? Icons.check_circle_outline : Icons.info_outline,
+                  size: 15,
+                  color: hasLocation ? context.colors.accent : context.colors.inkFaint,
+                ),
+              ],
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  message,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.colors.inkSoft,
+                        fontWeight: FontWeight.w700,
+                      ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

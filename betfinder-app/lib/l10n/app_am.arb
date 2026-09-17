@@ -62,7 +62,7 @@
   "splashFooter": "ቤቶች። አካባቢዎች። እምነት።",
 
   "authWelcomeBack": "እንኳን ተመለሱ",
-  "authCreateAccountTitle": "የBetFinder መለያዎን ይፍጠሩ",
+  "authCreateAccountTitle": "የቤትFinder መለያዎን ይፍጠሩ",
   "authCreateAccountSubtitle": "ቤቶችን ለማስቀመጥ፣ ከባለቤቶች ጋር ለመወያየት እና መገለጫዎን ለማስተዳደር በኢሜይል ይመዝገቡ።",
   "authSignInSubtitle": "በኢሜይልዎ እና በይለፍ ቃልዎ ይግቡ።",
   "authEmailHint": "you@example.com",
@@ -75,7 +75,7 @@
   "authNewHere": "አዲስ ነዎት? መለያ ይፍጠሩ",
 
   "profileAccountTitle": "መለያ",
-  "profileDefaultName": "የBetFinder ተጠቃሚ",
+  "profileDefaultName": "የቤትFinder ተጠቃሚ",
   "profileCompleteDetails": "የመገለጫ መረጃዎን ከታች ያሟሉ።",
   "profilePreferencesTitle": "ምርጫዎች",
   "profileThemeLabel": "ገጽታ",
@@ -110,7 +110,7 @@
   "notificationsVerifiedSubtitle": "የባለቤት ማሳወቂያዎች እና የተቀመጡ ፍለጋ ማሳወቂያዎች እዚህ ይታያሉ።",
 
   "locationOnboardingTitle": "አካባቢዎን ይምረጡ",
-  "locationOnboardingSubtitle": "BetFinder ተዛማጅ ንብረቶችን በኢትዮጵያ ለማሳየት ሀገር፣ ክልል፣ ከተማ፣ ክፍለ ከተማ እና ወረዳ ይጠቀማል።",
+  "locationOnboardingSubtitle": "ቤትFinder ተዛማጅ ንብረቶችን በኢትዮጵያ ለማሳየት ሀገር፣ ክልል፣ ከተማ፣ ክፍለ ከተማ እና ወረዳ ይጠቀማል።",
   "locationDetectedLabel": "አካባቢ",
   "locationCountryLabel": "ሀገር",
   "locationRegionLabel": "ክልል",
@@ -128,7 +128,7 @@
   "locationErrorPermissionDenied": "የአካባቢ ፈቃድ ተከልክሏል። አካባቢዎን በእጅ ይምረጡ።",
   "locationErrorPermissionPermanentlyDenied": "የአካባቢ ፈቃድ በስርዓት ቅንብሮች ታግዷል። በእጅ ይምረጡ ወይም ፈቃዱን በቅንብሮች ያብሩ።",
   "locationErrorServiceDisabled": "የአካባቢ አገልግሎት ጠፍቷል። ያብሩት ወይም አካባቢዎን በእጅ ይምረጡ።",
-  "locationErrorOutsideEthiopia": "BetFinder በV1 ለኢትዮጵያ ብቻ ነው። የኢትዮጵያ አካባቢ በእጅ ይምረጡ።",
+  "locationErrorOutsideEthiopia": "ቤትFinder በV1 ለኢትዮጵያ ብቻ ነው። የኢትዮጵያ አካባቢ በእጅ ይምረጡ።",
   "locationErrorSaveFailed": "አካባቢዎን ማስቀመጥ አልቻልንም። እባክዎ እንደገና ይሞክሩ።",
   "locationErrorLoadFailed": "የተቀመጠውን አካባቢዎን መጫን አልቻልንም። በእጅ ያረጋግጡ ወይም ይቀይሩ።",
   "locationErrorUnknown": "አካባቢዎን ማግኘት አልቻልንም። አካባቢዎን በእጅ ይምረጡ።"

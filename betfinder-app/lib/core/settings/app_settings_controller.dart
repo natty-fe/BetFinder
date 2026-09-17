@@ -12,7 +12,7 @@ class AppSettingsState {
   final AppLanguage language;
 
   const AppSettingsState({
-    this.displayName = 'BetFinder user',
+    this.displayName = 'ቤትFinder user',
     this.themeMode = ThemeMode.system,
     this.language = AppLanguage.system,
   });

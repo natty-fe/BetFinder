@@ -1,6 +1,6 @@
-# BetFinder
+# ቤትFinder
 
-BetFinder is a Flutter mobile application for finding, listing, and managing real estate in Ethiopia. The app focuses on Ethiopian regions, cities, subcities, and woredas so buyers/renters can filter by real local areas instead of only Addis Ababa.
+ቤትFinder is a Flutter mobile application for finding, listing, and managing real estate in Ethiopia. The app focuses on Ethiopian regions, cities, subcities, and woredas so buyers/renters can filter by real local areas instead of only Addis Ababa.
 
 ## Features
 
@@ -13,7 +13,7 @@ BetFinder is a Flutter mobile application for finding, listing, and managing rea
 - Search by property title, location, price, type, purpose, and seller/owner name.
 - Seller property posting with house photos, location, price, room counts, furnishing status, floor level, translated descriptions, and contact information.
 - Amharic and English localization foundation.
-- Custom BetFinder app icon and animated splash experience.
+- Custom ቤትFinder app icon and animated splash experience.
 
 ## Tech Stack
 
@@ -38,7 +38,7 @@ BetFinder is a Flutter mobile application for finding, listing, and managing rea
 - `supabase/migrations`: database schema, RLS policies, triggers, and seed data.
 - `supabase/functions`: Edge Functions for emails and translation support.
 - `assets/data/ethiopia_admin_hierarchy.json`: Ethiopia regions, cities, subcities, and woredas.
-- `assets/branding`: BetFinder logo and splash assets.
+- `assets/branding`: ቤትFinder logo and splash assets.
 
 ## Local Setup
 
@@ -93,7 +93,7 @@ npx.cmd supabase db push
 Deploy Edge Functions after setting secrets in Supabase:
 
 ```powershell
-npx.cmd supabase secrets set BREVO_SENDER_EMAIL="your-verified-sender@example.com" BREVO_SENDER_NAME="BetFinder"
+npx.cmd supabase secrets set BREVO_SENDER_EMAIL="your-verified-sender@example.com" BREVO_SENDER_NAME="ቤትFinder"
 npx.cmd supabase functions deploy send-auth-email
 npx.cmd supabase functions deploy send-password-reset --no-verify-jwt
 npx.cmd supabase functions deploy translate-text --no-verify-jwt

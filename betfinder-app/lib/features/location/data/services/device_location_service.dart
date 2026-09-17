@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -41,11 +43,10 @@ class DeviceLocationService {
         return const DeviceLocationResult.failure(LocationFailureReason.unknown);
       }
 
-      // If accuracy is worse than 200m, it's likely using cell-tower 'guessing'
-      // instead of exact GPS pinning. We can consider this a failure for 'Exact' pinning.
-      if (position.accuracy > 200) {
-        // We still try to proceed but we should be aware it's a guess.
-        // For a high-quality production app, you might want to retry here.
+      // Very coarse browser/IP locations are guesses and often land in the
+      // wrong subcity. Do not save them as a confirmed location.
+      if (position.accuracy > 10000) {
+        return const DeviceLocationResult.failure(LocationFailureReason.unknown);
       }
 
       final placemarks = await placemarkFromCoordinates(
@@ -124,7 +125,13 @@ class DeviceLocationService {
     required Placemark? placemark,
     required List<EthiopiaRegionOption> regions,
   }) {
-    final selected = _matchPlacemark(placemark, regions);
+    final coordinateMatch = _matchCoordinates(position, regions);
+    final placemarkMatch = _matchPlacemark(placemark, regions);
+    final selected = _preferCoordinateMatch(
+      position: position,
+      coordinateMatch: coordinateMatch,
+      placemarkMatch: placemarkMatch,
+    );
     if (selected == null) {
       throw StateError('Detected coordinates did not match the Ethiopia hierarchy confidently.');
     }
@@ -134,11 +141,92 @@ class DeviceLocationService {
       country: 'Ethiopia',
       region: selected.region,
       city: selected.region == 'Addis Ababa' ? 'Addis Ababa' : selected.city,
-      subcity: selected.city,
+      subcity: selected.subcity,
       woreda: _bestWoreda(selected, geocoderWoreda, regions),
       latitude: position.latitude,
       longitude: position.longitude,
     );
+  }
+
+  EthiopianLocation? _preferCoordinateMatch({
+    required Position position,
+    required EthiopianLocation? coordinateMatch,
+    required EthiopianLocation? placemarkMatch,
+  }) {
+    if (coordinateMatch == null) return placemarkMatch;
+
+    // Addis reverse-geocoding commonly returns only "Addis Ababa", which makes
+    // text matching pick the first subcity. Coordinates are more reliable here.
+    if (_isInsideAddisAbaba(position)) return coordinateMatch;
+
+    return placemarkMatch ?? coordinateMatch;
+  }
+
+  bool _isInsideAddisAbaba(Position position) {
+    return position.latitude >= 8.80 &&
+        position.latitude <= 9.15 &&
+        position.longitude >= 38.60 &&
+        position.longitude <= 39.02;
+  }
+
+  EthiopianLocation? _matchCoordinates(
+    Position position,
+    List<EthiopiaRegionOption> regions,
+  ) {
+    _KnownLocationAnchor? nearest;
+    var nearestDistanceKm = double.infinity;
+
+    for (final anchor in _knownLocationAnchors) {
+      final distanceKm = _distanceKm(
+        position.latitude,
+        position.longitude,
+        anchor.latitude,
+        anchor.longitude,
+      );
+      if (distanceKm < nearestDistanceKm) {
+        nearestDistanceKm = distanceKm;
+        nearest = anchor;
+      }
+    }
+
+    if (nearest == null || nearestDistanceKm > nearest.maxDistanceKm) {
+      return null;
+    }
+
+    final location = _locationForAnchor(nearest, regions);
+    if (location == null) return null;
+
+    return location.copyWith(
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
+  }
+
+  EthiopianLocation? _locationForAnchor(
+    _KnownLocationAnchor anchor,
+    List<EthiopiaRegionOption> regions,
+  ) {
+    for (final region in regions) {
+      if (_normalize(region.name) != _normalize(anchor.region)) continue;
+
+      for (final city in region.cities) {
+        final cityName = _normalize(city.name);
+        final matchesCity = anchor.cityAliases.any(
+          (alias) => cityName == _normalize(alias),
+        );
+        if (!matchesCity) continue;
+
+        return EthiopianLocation(
+          country: 'Ethiopia',
+          region: region.name,
+          city: region.name == 'Addis Ababa' ? 'Addis Ababa' : city.name,
+          subcity: city.name,
+          woreda: city.woredas.first,
+        );
+      }
+    }
+
+    return null;
   }
 
   Future<List<EthiopiaRegionOption>> _loadRegions() async {
@@ -210,7 +298,7 @@ class DeviceLocationService {
       orElse: () => regions.first,
     );
     final city = region.cities.firstWhere(
-      (city) => city.name == selected.city,
+      (city) => city.name == selected.subcity,
       orElse: () => region.cities.first,
     );
     final normalizedGeocoderWoreda = _normalize(geocoderWoreda);
@@ -231,4 +319,169 @@ class DeviceLocationService {
         haystack.endsWith(' $needle') ||
         haystack.contains(' $needle ');
   }
+
+  double _distanceKm(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
+    const earthRadiusKm = 6371.0;
+    final dLat = _radians(lat2 - lat1);
+    final dLon = _radians(lon2 - lon1);
+    final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+        math.cos(_radians(lat1)) *
+            math.cos(_radians(lat2)) *
+            math.sin(dLon / 2) *
+            math.sin(dLon / 2);
+    final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+    return earthRadiusKm * c;
+  }
+
+  double _radians(double degrees) => degrees * math.pi / 180;
 }
+
+class _KnownLocationAnchor {
+  final String region;
+  final List<String> cityAliases;
+  final double latitude;
+  final double longitude;
+  final double maxDistanceKm;
+
+  const _KnownLocationAnchor({
+    required this.region,
+    required this.cityAliases,
+    required this.latitude,
+    required this.longitude,
+    required this.maxDistanceKm,
+  });
+}
+
+const _knownLocationAnchors = [
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Bole', 'Bole Sub City'],
+    latitude: 8.997,
+    longitude: 38.787,
+    maxDistanceKm: 12,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Yeka', 'Yeka Sub City'],
+    latitude: 9.035,
+    longitude: 38.820,
+    maxDistanceKm: 12,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Lemi Kura', 'Lemi Kura Sub City'],
+    latitude: 9.035,
+    longitude: 38.875,
+    maxDistanceKm: 12,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Kirkos', 'Kirkos Sub City'],
+    latitude: 9.010,
+    longitude: 38.760,
+    maxDistanceKm: 10,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Arada', 'Arada Sub City'],
+    latitude: 9.036,
+    longitude: 38.755,
+    maxDistanceKm: 10,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Lideta', 'Lideta Sub City'],
+    latitude: 9.010,
+    longitude: 38.735,
+    maxDistanceKm: 10,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Addis Ketema', 'Addis Ketema Sub City'],
+    latitude: 9.035,
+    longitude: 38.725,
+    maxDistanceKm: 10,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Gullele', 'Gulele', 'Gulele Sub City'],
+    latitude: 9.065,
+    longitude: 38.730,
+    maxDistanceKm: 12,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Kolfe Keranio', 'Kolfe Keraniyo', 'Kolfe Keraniyo Sub City'],
+    latitude: 9.030,
+    longitude: 38.680,
+    maxDistanceKm: 13,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Nifas Silk-Lafto', 'Nifas Silk Lafto', 'Nifas Silk Lafto Sub City'],
+    latitude: 8.950,
+    longitude: 38.720,
+    maxDistanceKm: 13,
+  ),
+  _KnownLocationAnchor(
+    region: 'Addis Ababa',
+    cityAliases: ['Akaky Kaliti', 'Akaki Kality', 'Akaki Kality Sub City'],
+    latitude: 8.880,
+    longitude: 38.790,
+    maxDistanceKm: 13,
+  ),
+  _KnownLocationAnchor(
+    region: 'Amhara',
+    cityAliases: ['Bahir Dar'],
+    latitude: 11.593,
+    longitude: 37.390,
+    maxDistanceKm: 35,
+  ),
+  _KnownLocationAnchor(
+    region: 'Amhara',
+    cityAliases: ['Gondar'],
+    latitude: 12.607,
+    longitude: 37.466,
+    maxDistanceKm: 35,
+  ),
+  _KnownLocationAnchor(
+    region: 'Oromia',
+    cityAliases: ['Adama'],
+    latitude: 8.541,
+    longitude: 39.269,
+    maxDistanceKm: 35,
+  ),
+  _KnownLocationAnchor(
+    region: 'Oromia',
+    cityAliases: ['Bishoftu'],
+    latitude: 8.752,
+    longitude: 38.978,
+    maxDistanceKm: 30,
+  ),
+  _KnownLocationAnchor(
+    region: 'Sidama',
+    cityAliases: ['Hawassa'],
+    latitude: 7.062,
+    longitude: 38.477,
+    maxDistanceKm: 35,
+  ),
+  _KnownLocationAnchor(
+    region: 'Dire Dawa',
+    cityAliases: ['Dire Dawa', 'Dire Dawa urban'],
+    latitude: 9.600,
+    longitude: 41.866,
+    maxDistanceKm: 35,
+  ),
+  _KnownLocationAnchor(
+    region: 'Tigray',
+    cityAliases: ['Mekelle'],
+    latitude: 13.496,
+    longitude: 39.476,
+    maxDistanceKm: 35,
+  ),
+];

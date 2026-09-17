@@ -1,6 +1,6 @@
 {
-  "name": "BetFinder",
-  "short_name": "BetFinder",
+  "name": "ቤትFinder",
+  "short_name": "ቤትFinder",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#EDF7EF",
