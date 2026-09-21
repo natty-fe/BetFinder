@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 class ChatConversation {
   final String id;
   final String? propertyId;
@@ -8,6 +10,7 @@ class ChatConversation {
   final DateTime? lastMessageAt;
   final int unreadCount;
   final bool isOnline;
+  final String? phoneNumber;
 
   const ChatConversation({
     required this.id,
@@ -19,6 +22,7 @@ class ChatConversation {
     required this.lastMessageAt,
     this.unreadCount = 0,
     this.isOnline = false,
+    this.phoneNumber,
   });
 
   String get timeLabel {
@@ -46,6 +50,8 @@ class ChatMessage {
   final String text;
   final DateTime createdAt;
   final bool isMine;
+  final String? attachmentName;
+  final Uint8List? attachmentBytes;
 
   const ChatMessage({
     required this.id,
@@ -54,6 +60,8 @@ class ChatMessage {
     required this.text,
     required this.createdAt,
     required this.isMine,
+    this.attachmentName,
+    this.attachmentBytes,
   });
 
   String get time {

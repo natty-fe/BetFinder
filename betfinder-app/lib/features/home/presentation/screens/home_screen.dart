@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/router/app_router.dart';
 import '../../../../core/settings/app_settings_controller.dart';
@@ -29,7 +31,14 @@ import '../../../properties/presentation/widgets/property_card.dart';
 const double _wideContentMaxWidth = 1040;
 
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  final int initialTabIndex;
+  final String? initialChatConversationId;
+
+  const HomeScreen({
+    super.key,
+    this.initialTabIndex = 0,
+    this.initialChatConversationId,
+  });
 
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
@@ -37,8 +46,28 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
+  bool _chatThreadOpen = false;
   final Set<String> _favoriteIds = <String>{};
   DateTime? _lastBackPressed;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedIndex = widget.initialTabIndex;
+    _chatThreadOpen = widget.initialTabIndex == 3 && widget.initialChatConversationId != null;
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialChatConversationId != widget.initialChatConversationId &&
+        widget.initialChatConversationId != null) {
+      setState(() {
+        _selectedIndex = 3;
+        _chatThreadOpen = true;
+      });
+    }
+  }
 
   void _toggleFavorite(PropertyListing listing) {
     setState(() {
@@ -94,7 +123,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onFavoriteToggle: _toggleFavorite,
               onExplore: () => setState(() => _selectedIndex = 1),
             ),
-            const _ChatTab(),
+            _ChatTab(
+              initialConversationId: widget.initialChatConversationId,
+              onThreadChanged: (isOpen) {
+                if (_chatThreadOpen != isOpen) {
+                  setState(() => _chatThreadOpen = isOpen);
+                }
+              },
+            ),
             _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
           ];
 
@@ -109,16 +145,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   fit: StackFit.expand,
                   children: [
                     SizedBox.expand(child: pages[_selectedIndex]),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      child: _FloatingBottomNav(
-                        selectedIndex: _selectedIndex,
-                        onSelected: (index) => setState(() => _selectedIndex = index),
-                        destinations: destinations,
+                    if (!_chatThreadOpen)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: _FloatingBottomNav(
+                          selectedIndex: _selectedIndex,
+                          onSelected: (index) => setState(() {
+                            _selectedIndex = index;
+                            if (index != 3) _chatThreadOpen = false;
+                          }),
+                          destinations: destinations,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -1352,7 +1392,13 @@ class _GlassPanel extends StatelessWidget {
 }
 
 class _ChatTab extends ConsumerStatefulWidget {
-  const _ChatTab();
+  final String? initialConversationId;
+  final ValueChanged<bool> onThreadChanged;
+
+  const _ChatTab({
+    required this.initialConversationId,
+    required this.onThreadChanged,
+  });
 
   @override
   ConsumerState<_ChatTab> createState() => _ChatTabState();
@@ -1361,7 +1407,29 @@ class _ChatTab extends ConsumerStatefulWidget {
 class _ChatTabState extends ConsumerState<_ChatTab> {
   String? _selectedConversationId;
   final _messageController = TextEditingController();
+  final _imagePicker = ImagePicker();
   bool _isSending = false;
+  bool _showQuickActions = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedConversationId = widget.initialConversationId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onThreadChanged(_selectedConversationId != null);
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChatTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialConversationId != widget.initialConversationId && widget.initialConversationId != null) {
+      setState(() => _selectedConversationId = widget.initialConversationId);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onThreadChanged(true);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -1432,7 +1500,10 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                   itemBuilder: (context, index) {
                     return _ConversationTile(
                       conversation: conversations[index],
-                      onTap: () => setState(() => _selectedConversationId = conversations[index].id),
+                      onTap: () {
+                        setState(() => _selectedConversationId = conversations[index].id);
+                        widget.onThreadChanged(true);
+                      },
                     );
                   },
                 ),
@@ -1465,7 +1536,10 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
         }
         if (selected == null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) setState(() => _selectedConversationId = null);
+            if (mounted) {
+              setState(() => _selectedConversationId = null);
+              widget.onThreadChanged(false);
+            }
           });
           return const SizedBox.shrink();
         }
@@ -1476,7 +1550,11 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
           children: [
             _ChatThreadHeader(
               conversation: selected,
-              onBack: () => setState(() => _selectedConversationId = null),
+              onBack: () {
+                setState(() => _selectedConversationId = null);
+                widget.onThreadChanged(false);
+              },
+              onCall: () => _callParticipant(selected),
             ),
             Expanded(
               child: messagesState.when(
@@ -1510,21 +1588,45 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  ActionChip(
-                    avatar: const Icon(Icons.calendar_month_outlined, size: 16),
-                    label: const Text('Schedule visit'),
-                    onPressed: () => _quickSend('Can we schedule a visit?'),
-                  ),
-                  ActionChip(
-                    avatar: const Icon(Icons.payments_outlined, size: 16),
-                    label: const Text('Ask price'),
-                    onPressed: () => _quickSend('Is the price negotiable?'),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  child: _showQuickActions
+                      ? Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ActionChip(
+                              avatar: const Icon(Icons.close, size: 16),
+                              label: const Text('Close'),
+                              onPressed: () => setState(() => _showQuickActions = false),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.calendar_month_outlined, size: 16),
+                              label: const Text('Schedule visit'),
+                              onPressed: () => _quickSend('Can we schedule a visit?'),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.payments_outlined, size: 16),
+                              label: const Text('Ask price'),
+                              onPressed: () => _quickSend('Is the price negotiable?'),
+                            ),
+                            ActionChip(
+                              avatar: const Icon(Icons.photo_outlined, size: 16),
+                              label: const Text('Photo'),
+                              onPressed: _pickAndSendPhoto,
+                            ),
+                          ],
+                        )
+                      : ActionChip(
+                          avatar: const Icon(Icons.add, size: 16),
+                          label: const Text('Actions'),
+                          onPressed: () => setState(() => _showQuickActions = true),
+                        ),
+                ),
               ),
             ),
             SafeArea(
@@ -1535,7 +1637,7 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                   children: [
                     IconButton(
                       tooltip: 'Attach',
-                      onPressed: () => _showMessage(context, 'Attachment upload is coming next.'),
+                      onPressed: _pickAndSendPhoto,
                       icon: const Icon(Icons.add_circle_outline),
                     ),
                     Expanded(
@@ -1551,9 +1653,15 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    IconButton.filled(
+                    IconButton(
                       tooltip: l10n.chatSendTooltip,
                       onPressed: _isSending ? null : _sendMessage,
+                      style: IconButton.styleFrom(
+                        backgroundColor: context.colors.primary,
+                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                        disabledBackgroundColor: context.colors.primary.withValues(alpha: 0.35),
+                        disabledForegroundColor: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.55),
+                      ),
                       icon: _isSending
                           ? const SizedBox(
                               width: 18,
@@ -1594,8 +1702,60 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
     }
   }
 
+  Future<void> _pickAndSendPhoto() async {
+    final selectedConversationId = _selectedConversationId;
+    if (selectedConversationId == null || _isSending) return;
+
+    final image = await _imagePicker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 82,
+      maxWidth: 1800,
+    );
+    if (image == null) return;
+
+    final size = await image.length();
+    const maxBytes = 15 * 1024 * 1024;
+    if (size > maxBytes) {
+      if (mounted) _showMessage(context, 'Choose a photo smaller than 15 MB.');
+      return;
+    }
+
+    setState(() => _isSending = true);
+    try {
+      final bytes = await image.readAsBytes();
+      await ref.read(chatRepositoryProvider).sendAttachment(
+            conversationId: selectedConversationId,
+            fileName: image.name,
+            fileSize: size,
+            bytes: bytes,
+          );
+      ref.invalidate(chatConversationsProvider);
+      ref.invalidate(chatMessagesProvider(selectedConversationId));
+    } catch (_) {
+      if (mounted) _showMessage(context, 'Could not attach the photo. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isSending = false);
+    }
+  }
+
+  Future<void> _callParticipant(ChatConversation conversation) async {
+    final phone = conversation.phoneNumber;
+    if (phone == null || phone.trim().isEmpty) {
+      _showMessage(context, 'No phone number is available for this contact.');
+      return;
+    }
+
+    _showMessage(context, phone);
+    final uri = Uri(scheme: 'tel', path: phone);
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      _showMessage(context, 'Could not open the phone dialer.');
+    }
+  }
+
   void _quickSend(String text) {
     _messageController.text = text;
+    setState(() => _showQuickActions = false);
     _sendMessage();
   }
 
@@ -1729,10 +1889,12 @@ class _ConversationTile extends StatelessWidget {
 class _ChatThreadHeader extends StatelessWidget {
   final ChatConversation conversation;
   final VoidCallback onBack;
+  final VoidCallback onCall;
 
   const _ChatThreadHeader({
     required this.conversation,
     required this.onBack,
+    required this.onCall,
   });
 
   @override
@@ -1764,7 +1926,7 @@ class _ChatThreadHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(onPressed: () {}, icon: const Icon(Icons.call_outlined)),
+              IconButton(onPressed: onCall, icon: const Icon(Icons.call_outlined)),
               IconButton(onPressed: () {}, icon: const Icon(Icons.more_vert)),
             ],
           ),
@@ -1840,6 +2002,43 @@ class _MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (message.attachmentBytes != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.s),
+                child: Image.memory(
+                  message.attachmentBytes!,
+                  width: 220,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (message.attachmentName != null) ...[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.image_outlined,
+                    size: 16,
+                    color: isMine ? Theme.of(context).colorScheme.onPrimary : context.colors.primary,
+                  ),
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      message.attachmentName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: isMine ? Theme.of(context).colorScheme.onPrimary : context.colors.ink,
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
             Text(
               message.text,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(

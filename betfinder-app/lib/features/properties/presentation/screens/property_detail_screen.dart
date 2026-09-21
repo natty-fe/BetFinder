@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -181,14 +183,14 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
 
   Future<void> _startChat() async {
     try {
-      await ref.read(chatRepositoryProvider).startConversation(
+      final conversationId = await ref.read(chatRepositoryProvider).startConversation(
             propertyId: widget.listing.id,
             ownerId: widget.listing.ownerId,
             propertyTitle: widget.listing.title,
           );
       ref.invalidate(chatConversationsProvider);
       if (!mounted) return;
-      _showMessage(context, 'Chat started. Open the Chat tab to continue.');
+      context.go('${AppRoutePaths.home}?chat=$conversationId');
     } on ChatUnavailableException catch (e) {
       if (!mounted) return;
       _showMessage(context, e.message);

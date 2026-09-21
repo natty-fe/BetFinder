@@ -76,14 +76,14 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
               builder: (context, constraints) {
                 final width = constraints.maxWidth;
                 final height = constraints.maxHeight;
-                final logoWidth = math.min(width * 0.46, 390.0);
-                final figuresWidth = math.min(width * 0.42, 360.0);
+                final logoWidth = math.min(width * (width < 600 ? 0.68 : 0.46), 390.0);
+                final figuresWidth = math.min(width * (width < 600 ? 0.70 : 0.42), 360.0);
                 final compact = height < 620;
-                final rowLift = compact ? -26.0 : -38.0;
+                final rowLift = width < 600 ? 8.0 : (compact ? -14.0 : -24.0);
 
                 return Center(
                   child: Transform.translate(
-                    offset: Offset(0, compact ? 10 : 20),
+                    offset: Offset(0, compact ? 6 : 18),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [

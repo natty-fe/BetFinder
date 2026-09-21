@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/chat_models.dart';
@@ -155,6 +157,37 @@ class ChatRepository {
     }).eq('id', conversationId);
   }
 
+  Future<void> sendAttachment({
+    required String conversationId,
+    required String fileName,
+    required int fileSize,
+    Uint8List? bytes,
+  }) async {
+    final userId = _currentUserId();
+    if (_isDemoConversation(conversationId)) {
+      _sendDemoMessage(
+        userId: userId,
+        conversationId: conversationId,
+        body: 'Photo',
+        attachmentName: fileName,
+        attachmentBytes: bytes,
+      );
+      return;
+    }
+
+    final body = 'Photo attached: $fileName';
+    await _client.from('chat_messages').insert({
+      'conversation_id': conversationId,
+      'sender_id': userId,
+      'body': body,
+    });
+
+    await _client.from('chat_conversations').update({
+      'last_message': body,
+      'last_message_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', conversationId);
+  }
+
   String _currentUserId() {
     final userId = _client.auth.currentUser?.id;
     if (userId == null) {
@@ -204,6 +237,7 @@ class ChatRepository {
         lastMessage: 'Hi, I can answer questions about $propertyTitle.',
         lastMessageAt: now,
         isOnline: true,
+        phoneNumber: '+251911234567',
       ),
     );
     _demoMessages.putIfAbsent(
@@ -226,6 +260,8 @@ class ChatRepository {
     required String userId,
     required String conversationId,
     required String body,
+    String? attachmentName,
+    Uint8List? attachmentBytes,
   }) {
     final now = DateTime.now();
     final messages = _demoMessages.putIfAbsent(conversationId, () => []);
@@ -237,6 +273,8 @@ class ChatRepository {
         text: body,
         createdAt: now,
         isMine: true,
+        attachmentName: attachmentName,
+        attachmentBytes: attachmentBytes,
       ),
     );
     final existing = _demoConversations[conversationId];
@@ -250,6 +288,7 @@ class ChatRepository {
         lastMessage: body,
         lastMessageAt: now,
         isOnline: existing.isOnline,
+        phoneNumber: existing.phoneNumber,
       );
     }
   }

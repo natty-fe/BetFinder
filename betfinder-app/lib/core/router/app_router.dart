@@ -100,7 +100,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutePaths.home,
-        builder: (context, state) => const HomeScreen(),
+        builder: (context, state) {
+          final chatId = state.uri.queryParameters['chat'];
+          return HomeScreen(
+            initialTabIndex: chatId == null ? 0 : 3,
+            initialChatConversationId: chatId,
+          );
+        },
       ),
       GoRoute(
         path: AppRoutePaths.postProperty,
