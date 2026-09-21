@@ -1543,18 +1543,19 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
           });
           return const SizedBox.shrink();
         }
-        final selectedId = selected.id;
+        final selectedConversation = selected;
+        final selectedId = selectedConversation.id;
         final messagesState = ref.watch(chatMessagesProvider(selectedId));
 
         return Column(
           children: [
             _ChatThreadHeader(
-              conversation: selected,
+              conversation: selectedConversation,
               onBack: () {
                 setState(() => _selectedConversationId = null);
                 widget.onThreadChanged(false);
               },
-              onCall: () => _callParticipant(selected),
+              onCall: () => _callParticipant(selectedConversation),
             ),
             Expanded(
               child: messagesState.when(
