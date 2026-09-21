@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -120,16 +121,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '${AppRoutePaths.property}/:id',
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
-          final listing = mockPropertyListings.firstWhere(
-            (listing) => listing.id == id,
-            orElse: () => mockPropertyListings.first,
-          );
-          return PropertyDetailScreen(listing: listing);
+          for (final listing in mockPropertyListings) {
+            if (listing.id == id) {
+              return PropertyDetailScreen(listing: listing);
+            }
+          }
+          return const _PropertyUnavailableScreen();
         },
       ),
     ],
   );
 });
+
+class _PropertyUnavailableScreen extends StatelessWidget {
+  const _PropertyUnavailableScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Property unavailable')),
+      body: const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('This property is no longer available.'),
+        ),
+      ),
+    );
+  }
+}
 
 String? _redirect(Ref ref, GoRouterState state) {
   final authState = ref.read(authControllerProvider);
