@@ -60,14 +60,19 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
               const SizedBox(width: 8),
             ],
             flexibleSpace: FlexibleSpaceBar(
-              background: Image.network(
-                listing.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => ColoredBox(
-                  color: context.colors.primaryPale,
-                  child: Icon(Icons.apartment, color: context.colors.primary, size: 56),
-                ),
-              ),
+              background: listing.imageUrl.isEmpty
+                  ? ColoredBox(
+                      color: context.colors.primaryPale,
+                      child: Icon(Icons.apartment, color: context.colors.primary, size: 56),
+                    )
+                  : Image.network(
+                      listing.imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => ColoredBox(
+                        color: context.colors.primaryPale,
+                        child: Icon(Icons.apartment, color: context.colors.primary, size: 56),
+                      ),
+                    ),
             ),
           ),
           SliverToBoxAdapter(

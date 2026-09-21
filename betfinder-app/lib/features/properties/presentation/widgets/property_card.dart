@@ -164,14 +164,20 @@ class _PropertyImage extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(
-            listing.imageUrl,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => ColoredBox(
+          if (listing.imageUrl.isEmpty)
+            ColoredBox(
               color: context.colors.primaryPale,
               child: Icon(Icons.apartment, color: context.colors.primary),
+            )
+          else
+            Image.network(
+              listing.imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => ColoredBox(
+                color: context.colors.primaryPale,
+                child: Icon(Icons.apartment, color: context.colors.primary),
+              ),
             ),
-          ),
           Positioned(
             left: 0,
             right: 0,
