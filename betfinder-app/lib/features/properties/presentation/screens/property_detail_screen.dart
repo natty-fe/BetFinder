@@ -161,7 +161,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => _showMessage(context, 'Appointment booking will be connected next.'),
+                          onPressed: _bookVisit,
                           icon: const Icon(Icons.event_available_outlined),
                           label: const Text('Book visit'),
                         ),
@@ -197,6 +197,31 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       _showMessage(context, 'Could not start the chat. Please try again.');
+    }
+  }
+
+  Future<void> _bookVisit() async {
+    try {
+      final repository = ref.read(chatRepositoryProvider);
+      final conversationId = await repository.startConversation(
+        propertyId: widget.listing.id,
+        ownerId: widget.listing.ownerId,
+        propertyTitle: widget.listing.title,
+      );
+      await repository.sendMessage(
+        conversationId: conversationId,
+        text: 'I would like to book a visit for ${widget.listing.title}.',
+      );
+      ref.invalidate(chatConversationsProvider);
+      ref.invalidate(chatMessagesProvider(conversationId));
+      if (!mounted) return;
+      context.go('${AppRoutePaths.home}?chat=$conversationId');
+    } on ChatUnavailableException catch (e) {
+      if (!mounted) return;
+      _showMessage(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage(context, 'Could not book the visit. Please try again.');
     }
   }
 

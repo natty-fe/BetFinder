@@ -1556,6 +1556,9 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                 widget.onThreadChanged(false);
               },
               onCall: () => _callParticipant(selectedConversation),
+              onViewProperty: () => _viewConversationProperty(selectedConversation),
+              onCopyPhone: () => _copyParticipantPhone(selectedConversation),
+              onReport: () => _showMessage(context, 'Report received. We will review this conversation.'),
             ),
             Expanded(
               child: messagesState.when(
@@ -1754,6 +1757,25 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
     }
   }
 
+  void _copyParticipantPhone(ChatConversation conversation) {
+    final phone = conversation.phoneNumber;
+    if (phone == null || phone.trim().isEmpty) {
+      _showMessage(context, 'No phone number is available for this contact.');
+      return;
+    }
+    Clipboard.setData(ClipboardData(text: phone));
+    _showMessage(context, 'Phone number copied: $phone');
+  }
+
+  void _viewConversationProperty(ChatConversation conversation) {
+    final propertyId = conversation.propertyId;
+    if (propertyId == null || propertyId.isEmpty || !propertyId.startsWith('prop-')) {
+      _showMessage(context, 'This conversation is not linked to a property page.');
+      return;
+    }
+    context.push(AppRoutePaths.propertyDetail(propertyId));
+  }
+
   void _quickSend(String text) {
     _messageController.text = text;
     setState(() => _showQuickActions = false);
@@ -1891,11 +1913,17 @@ class _ChatThreadHeader extends StatelessWidget {
   final ChatConversation conversation;
   final VoidCallback onBack;
   final VoidCallback onCall;
+  final VoidCallback onViewProperty;
+  final VoidCallback onCopyPhone;
+  final VoidCallback onReport;
 
   const _ChatThreadHeader({
     required this.conversation,
     required this.onBack,
     required this.onCall,
+    required this.onViewProperty,
+    required this.onCopyPhone,
+    required this.onReport,
   });
 
   @override
@@ -1928,7 +1956,50 @@ class _ChatThreadHeader extends StatelessWidget {
                 ),
               ),
               IconButton(onPressed: onCall, icon: const Icon(Icons.call_outlined)),
-              IconButton(onPressed: () {}, icon: const Icon(Icons.more_vert)),
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert),
+                onSelected: (value) {
+                  if (value == 'property') {
+                    onViewProperty();
+                  } else if (value == 'copy_phone') {
+                    onCopyPhone();
+                  } else if (value == 'report') {
+                    onReport();
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'property',
+                    child: Row(
+                      children: [
+                        Icon(Icons.home_work_outlined, size: 18),
+                        SizedBox(width: 10),
+                        Text('View property'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'copy_phone',
+                    child: Row(
+                      children: [
+                        Icon(Icons.copy, size: 18),
+                        SizedBox(width: 10),
+                        Text('Copy phone'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'report',
+                    child: Row(
+                      children: [
+                        Icon(Icons.flag_outlined, size: 18),
+                        SizedBox(width: 10),
+                        Text('Report chat'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
