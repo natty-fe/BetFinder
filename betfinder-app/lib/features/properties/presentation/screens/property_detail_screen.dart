@@ -68,6 +68,13 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                   : Image.network(
                       listing.imageUrl,
                       fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return ColoredBox(
+                          color: context.colors.primaryPale,
+                          child: Icon(Icons.apartment, color: context.colors.primary, size: 56),
+                        );
+                      },
                       errorBuilder: (context, error, stackTrace) => ColoredBox(
                         color: context.colors.primaryPale,
                         child: Icon(Icons.apartment, color: context.colors.primary, size: 56),

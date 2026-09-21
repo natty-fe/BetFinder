@@ -55,11 +55,14 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
     return Scaffold(
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(22, 8, 22, 16),
-        child: _LocationFooterStatus(
-          isDetecting: state.isDetecting,
-          isLoadingSavedLocation: state.isLoadingSavedLocation,
-          hasLocation: selected != null,
-          isManualEntry: state.isManualEntry,
+        child: Align(
+          heightFactor: 1,
+          child: _LocationFooterStatus(
+            isDetecting: state.isDetecting,
+            isLoadingSavedLocation: state.isLoadingSavedLocation,
+            hasLocation: selected != null,
+            isManualEntry: state.isManualEntry,
+          ),
         ),
       ),
       body: SafeArea(
@@ -117,6 +120,17 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
                   : controller.chooseManualEntry,
               icon: const Icon(Icons.edit_location_alt_outlined),
               label: Text(l10n.locationManualButton),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: state.isSaving || state.isLoadingSavedLocation
+                  ? null
+                  : () {
+                      controller.chooseManualEntry();
+                      context.push(AppRoutePaths.locationMap);
+                    },
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('Pick on map'),
             ),
             if (state.isManualEntry) ...[
               const SizedBox(height: 22),
@@ -229,51 +243,50 @@ class _LocationFooterStatus extends StatelessWidget {
             ? (isManualEntry ? 'Manual location selected' : 'Location detected')
             : l10n.locationPendingText;
 
-    return Center(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        child: Container(
-          key: ValueKey(message),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: context.colors.surface.withValues(alpha: 0.58),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: context.colors.line.withValues(alpha: 0.45),
-            ),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 220),
+      child: Container(
+        key: ValueKey(message),
+        constraints: const BoxConstraints(maxWidth: 520),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: context.colors.surface.withValues(alpha: 0.58),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: context.colors.line.withValues(alpha: 0.45),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (isBusy) ...[
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: context.colors.accent,
-                  ),
-                ),
-              ] else ...[
-                Icon(
-                  hasLocation ? Icons.check_circle_outline : Icons.info_outline,
-                  size: 15,
-                  color: hasLocation ? context.colors.accent : context.colors.inkFaint,
-                ),
-              ],
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  message,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: context.colors.inkSoft,
-                        fontWeight: FontWeight.w700,
-                      ),
-                  overflow: TextOverflow.ellipsis,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isBusy) ...[
+              SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: context.colors.accent,
                 ),
               ),
+            ] else ...[
+              Icon(
+                hasLocation ? Icons.check_circle_outline : Icons.info_outline,
+                size: 15,
+                color: hasLocation ? context.colors.accent : context.colors.inkFaint,
+              ),
             ],
-          ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: context.colors.inkSoft,
+                      fontWeight: FontWeight.w700,
+                    ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
       ),
     );

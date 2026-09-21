@@ -709,20 +709,12 @@ class _SearchTabState extends State<_SearchTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final query = _queryController.text.trim().toLowerCase();
+    final query = _queryController.text.trim();
+    final parsedQuery = _ParsedSearchQuery.from(query);
     final minPrice = int.tryParse(_minPriceController.text.replaceAll(',', '').trim());
     final maxPrice = int.tryParse(_maxPriceController.text.replaceAll(',', '').trim());
     final results = mockPropertyListings.where((listing) {
-      final matchesQuery = query.isEmpty ||
-          listing.title.toLowerCase().contains(query) ||
-          listing.sellerName.toLowerCase().contains(query) ||
-          listing.locationLabel.toLowerCase().contains(query) ||
-          listing.region.toLowerCase().contains(query) ||
-          listing.city.toLowerCase().contains(query) ||
-          listing.woreda.toLowerCase().contains(query) ||
-          listing.type.label.toLowerCase().contains(query) ||
-          listing.purpose.label.toLowerCase().contains(query) ||
-          listing.priceEtb.toString().contains(query);
+      final matchesQuery = parsedQuery.matches(listing);
       final matchesPurpose = _purpose == null || listing.purpose == _purpose;
       final matchesType = _type == null || listing.type == _type;
       final matchesRegion = _region == null || listing.region == _region!.name;
@@ -758,10 +750,12 @@ class _SearchTabState extends State<_SearchTab> {
                     TextField(
                       controller: _queryController,
                       autofocus: true,
+                      maxLength: 120,
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
+                        counterText: '',
                         prefixIcon: const Icon(Icons.search),
-                        hintText: l10n.homeSearchHint,
+                        hintText: '${l10n.homeSearchHint} or #bole #rent #villa',
                         suffixIcon: query.isEmpty
                             ? null
                             : IconButton(
@@ -1085,6 +1079,92 @@ class _SearchTabState extends State<_SearchTab> {
       count++;
     }
     return count;
+  }
+}
+
+class _ParsedSearchQuery {
+  final List<String> textTerms;
+  final List<String> hashtags;
+
+  const _ParsedSearchQuery({
+    required this.textTerms,
+    required this.hashtags,
+  });
+
+  factory _ParsedSearchQuery.from(String rawQuery) {
+    final normalized = _normalize(rawQuery);
+    if (normalized.isEmpty) {
+      return const _ParsedSearchQuery(textTerms: [], hashtags: []);
+    }
+
+    final textTerms = <String>[];
+    final hashtags = <String>[];
+    for (final token in normalized.split(RegExp(r'\s+'))) {
+      if (token.isEmpty) continue;
+      if (token.startsWith('#') && token.length > 1) {
+        hashtags.add(token.substring(1));
+      } else {
+        textTerms.add(token);
+      }
+    }
+
+    return _ParsedSearchQuery(textTerms: textTerms, hashtags: hashtags);
+  }
+
+  bool matches(PropertyListing listing) {
+    if (textTerms.isEmpty && hashtags.isEmpty) return true;
+
+    final searchable = _listingSearchText(listing);
+    final tags = _listingTags(listing);
+
+    final textMatches = textTerms.every(searchable.contains);
+    final hashtagMatches = hashtags.every((hashtag) {
+      final clean = hashtag.replaceAll(RegExp(r'[^a-z0-9]+'), '');
+      return tags.any((tag) => tag == clean || tag.contains(clean));
+    });
+
+    return textMatches && hashtagMatches;
+  }
+
+  static String _listingSearchText(PropertyListing listing) {
+    return _normalize([
+      listing.title,
+      listing.descriptionEn,
+      listing.descriptionAm,
+      listing.sellerName,
+      listing.locationLabel,
+      listing.region,
+      listing.city,
+      listing.woreda,
+      listing.type.label,
+      listing.purpose.label,
+      listing.priceEtb.toString(),
+    ].join(' '));
+  }
+
+  static Set<String> _listingTags(PropertyListing listing) {
+    return {
+      _tag(listing.purpose.label),
+      _tag(listing.type.label),
+      _tag(listing.region),
+      _tag(listing.city),
+      _tag(listing.woreda),
+      _tag(listing.sellerName),
+      if (listing.bedrooms > 0) '${listing.bedrooms}bed',
+      if (listing.bathrooms > 0) '${listing.bathrooms}bath',
+      if (listing.isVerified) 'verified',
+      if (listing.purpose == ListingPurpose.rent) 'rental',
+      if (listing.type == PropertyType.apartment) 'apartment',
+      if (listing.type == PropertyType.villa) 'villa',
+      if (listing.type == PropertyType.office) 'office',
+      if (listing.type == PropertyType.land) 'land',
+    }.where((tag) => tag.isNotEmpty).toSet();
+  }
+
+  static String _tag(String value) => _normalize(value).replaceAll(' ', '');
+
+  static String _normalize(String value) {
+    return value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9#]+'), ' ').trim();
   }
 }
 

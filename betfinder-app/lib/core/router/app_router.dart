@@ -11,6 +11,7 @@ import '../../features/auth/presentation/auth_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/location/application/location_providers.dart';
+import '../../features/location/presentation/screens/location_map_picker_screen.dart';
 import '../../features/location/presentation/screens/location_onboarding_screen.dart';
 import '../../features/onboarding/application/usage_intent_providers.dart';
 import '../../features/onboarding/presentation/screens/usage_intent_screen.dart';
@@ -30,6 +31,7 @@ class AppRoutePaths {
   static const usageIntent = '/usage-intent';
   static const profileDetails = '/profile-details';
   static const location = '/location';
+  static const locationMap = '/location/map';
   static const home = '/home';
   static const property = '/property';
   static const postProperty = '/post-property';
@@ -98,6 +100,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.location,
         builder: (context, state) => const LocationOnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.locationMap,
+        builder: (context, state) => const LocationMapPickerScreen(),
       ),
       GoRoute(
         path: AppRoutePaths.home,
@@ -203,12 +209,14 @@ String? _redirect(Ref ref, GoRouterState state) {
   }
 
   if (!locationState.isConfirmed) {
-    return currentPath == AppRoutePaths.location ? null : AppRoutePaths.location;
+    final onLocationFlow = currentPath == AppRoutePaths.location || currentPath == AppRoutePaths.locationMap;
+    return onLocationFlow ? null : AppRoutePaths.location;
   }
 
   final onEntryScreen = currentPath == AppRoutePaths.splash ||
       currentPath == AppRoutePaths.auth ||
       currentPath == AppRoutePaths.usageIntent ||
-      currentPath == AppRoutePaths.profileDetails;
+      currentPath == AppRoutePaths.profileDetails ||
+      currentPath == AppRoutePaths.locationMap;
   return onEntryScreen ? AppRoutePaths.home : null;
 }

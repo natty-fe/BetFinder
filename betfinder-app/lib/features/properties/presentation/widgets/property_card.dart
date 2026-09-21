@@ -173,6 +173,13 @@ class _PropertyImage extends StatelessWidget {
             Image.network(
               listing.imageUrl,
               fit: BoxFit.cover,
+              loadingBuilder: (context, child, loadingProgress) {
+                if (loadingProgress == null) return child;
+                return ColoredBox(
+                  color: context.colors.primaryPale,
+                  child: Icon(Icons.apartment, color: context.colors.primary),
+                );
+              },
               errorBuilder: (context, error, stackTrace) => ColoredBox(
                 color: context.colors.primaryPale,
                 child: Icon(Icons.apartment, color: context.colors.primary),

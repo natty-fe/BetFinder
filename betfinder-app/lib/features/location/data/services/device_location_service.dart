@@ -43,9 +43,10 @@ class DeviceLocationService {
         return const DeviceLocationResult.failure(LocationFailureReason.unknown);
       }
 
-      // Very coarse browser/IP locations are guesses and often land in the
-      // wrong subcity. Do not save them as a confirmed location.
-      if (position.accuracy > 10000) {
+      // Extremely coarse browser/IP locations are guesses and often land in
+      // the wrong country. Moderate coarse readings inside Ethiopia can still
+      // be useful as a starting point, then the user can refine manually/map.
+      if (position.accuracy > 50000) {
         return const DeviceLocationResult.failure(LocationFailureReason.unknown);
       }
 
@@ -131,7 +132,7 @@ class DeviceLocationService {
       position: position,
       coordinateMatch: coordinateMatch,
       placemarkMatch: placemarkMatch,
-    );
+    ) ?? _nearestKnownLocation(position, regions);
     if (selected == null) {
       throw StateError('Detected coordinates did not match the Ethiopia hierarchy confidently.');
     }
@@ -160,6 +161,34 @@ class DeviceLocationService {
     if (_isInsideAddisAbaba(position)) return coordinateMatch;
 
     return placemarkMatch ?? coordinateMatch;
+  }
+
+  EthiopianLocation? _nearestKnownLocation(
+    Position position,
+    List<EthiopiaRegionOption> regions,
+  ) {
+    _KnownLocationAnchor? nearest;
+    var nearestDistanceKm = double.infinity;
+
+    for (final anchor in _knownLocationAnchors) {
+      final distanceKm = _distanceKm(
+        position.latitude,
+        position.longitude,
+        anchor.latitude,
+        anchor.longitude,
+      );
+      if (distanceKm < nearestDistanceKm) {
+        nearestDistanceKm = distanceKm;
+        nearest = anchor;
+      }
+    }
+
+    if (nearest == null || nearestDistanceKm > 120) return null;
+    final location = _locationForAnchor(nearest, regions);
+    return location?.copyWith(
+      latitude: position.latitude,
+      longitude: position.longitude,
+    );
   }
 
   bool _isInsideAddisAbaba(Position position) {

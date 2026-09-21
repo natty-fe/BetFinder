@@ -105,6 +105,22 @@ class LocationController extends Notifier<LocationState> {
     );
   }
 
+  void selectMapCoordinates({
+    required double latitude,
+    required double longitude,
+  }) {
+    final baseLocation = state.selectedLocation ?? ethiopiaLocationOptions.first;
+    state = state.copyWith(
+      selectedLocation: baseLocation.copyWith(
+        latitude: latitude,
+        longitude: longitude,
+      ),
+      isConfirmed: false,
+      isManualEntry: true,
+      clearFailure: true,
+    );
+  }
+
   Future<void> confirmLocation() async {
     final selected = state.selectedLocation;
     if (selected == null) return;
