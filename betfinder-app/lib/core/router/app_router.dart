@@ -21,6 +21,7 @@ import '../../features/properties/data/mock_property_listings.dart';
 import '../../features/properties/presentation/screens/post_property_screen.dart';
 import '../../features/properties/presentation/screens/property_detail_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
+import '../../l10n/hardcoded_localizations.dart';
 
 class AppRoutePaths {
   const AppRoutePaths._();
@@ -145,11 +146,11 @@ class _PropertyUnavailableScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Property unavailable')),
-      body: const Center(
+      appBar: AppBar(title: Text(context.tx('Property unavailable'))),
+      body: Center(
         child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text('This property is no longer available.'),
+          padding: const EdgeInsets.all(24),
+          child: Text(context.tx('This property is no longer available.')),
         ),
       ),
     );

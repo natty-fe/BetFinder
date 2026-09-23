@@ -80,13 +80,22 @@ class ChatRepository {
     final userId = _currentUserId();
     if (propertyId == null ||
         propertyId.isEmpty ||
-        ownerId == null ||
-        ownerId.isEmpty ||
-        !_looksLikeUuid(propertyId) ||
-        !_looksLikeUuid(ownerId)) {
+        !_looksLikeUuid(propertyId)) {
       throw const ChatUnavailableException('This listing is not connected to a real landlord account yet.');
     }
-    if (ownerId == userId) {
+
+    final property = await _client
+        .from('properties')
+        .select('owner_id, title')
+        .eq('id', propertyId)
+        .maybeSingle();
+    final resolvedOwnerId = (property?['owner_id'] as String?) ?? ownerId;
+    final resolvedTitle = (property?['title'] as String?) ?? propertyTitle;
+
+    if (resolvedOwnerId == null || resolvedOwnerId.isEmpty || !_looksLikeUuid(resolvedOwnerId)) {
+      throw const ChatUnavailableException('This listing is not connected to a real landlord account yet.');
+    }
+    if (resolvedOwnerId == userId) {
       throw const ChatUnavailableException('This is your listing, so there is no owner chat to start.');
     }
 
@@ -95,7 +104,7 @@ class ChatRepository {
         .select('id')
         .eq('property_id', propertyId)
         .eq('buyer_id', userId)
-        .eq('owner_id', ownerId)
+        .eq('owner_id', resolvedOwnerId)
         .maybeSingle();
 
     if (existing != null) return existing['id'] as String;
@@ -105,8 +114,8 @@ class ChatRepository {
         .insert({
           'property_id': propertyId,
           'buyer_id': userId,
-          'owner_id': ownerId,
-          'last_message': 'Started a chat about $propertyTitle',
+          'owner_id': resolvedOwnerId,
+          'last_message': 'Started a chat about $resolvedTitle',
         })
         .select('id')
         .single();

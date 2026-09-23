@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glass_panel.dart';
+import '../../../../l10n/hardcoded_localizations.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -30,7 +31,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Reset password')),
+      appBar: AppBar(title: Text(context.tx('Reset password'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(22),
@@ -42,19 +43,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 children: [
                   Icon(Icons.lock_reset, color: context.colors.primary, size: 40),
                   const SizedBox(height: 14),
-                  Text('Choose a new password', style: Theme.of(context).textTheme.headlineSmall),
+                  Text(context.tx('Choose a new password'), style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Text(
-                    'Enter a new password with at least 6 characters.',
+                    context.tx('Enter a new password with at least 6 characters.'),
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 18),
                   TextField(
                     controller: _passwordController,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'New password',
-                      prefixIcon: Icon(Icons.lock_outline),
+                    decoration: InputDecoration(
+                      labelText: context.tx('New password'),
+                      prefixIcon: const Icon(Icons.lock_outline),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -62,9 +63,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     controller: _confirmController,
                     obscureText: true,
                     onSubmitted: (_) => _submit(),
-                    decoration: const InputDecoration(
-                      labelText: 'Confirm password',
-                      prefixIcon: Icon(Icons.lock_person_outlined),
+                    decoration: InputDecoration(
+                      labelText: context.tx('Confirm password'),
+                      prefixIcon: const Icon(Icons.lock_person_outlined),
                     ),
                   ),
                   if (_errorMessage != null) ...[
@@ -97,7 +98,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.check_circle_outline),
-                    label: Text(_isSubmitting ? 'Saving...' : 'Update password'),
+                    label: Text(context.tx(_isSubmitting ? 'Saving...' : 'Update password')),
                   ),
                 ],
               ),
@@ -112,11 +113,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final password = _passwordController.text;
     final confirm = _confirmController.text;
     if (password.length < 6) {
-      setState(() => _errorMessage = 'Password must be at least 6 characters.');
+      setState(() => _errorMessage = context.tx('Password must be at least 6 characters.'));
       return;
     }
     if (password != confirm) {
-      setState(() => _errorMessage = 'Passwords do not match.');
+      setState(() => _errorMessage = context.tx('Passwords do not match.'));
       return;
     }
 
@@ -128,12 +129,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
     try {
       await Supabase.instance.client.auth.updateUser(UserAttributes(password: password));
-      setState(() => _successMessage = 'Password updated. You can sign in now.');
+      setState(() => _successMessage = context.tx('Password updated. You can sign in now.'));
       if (mounted) context.go(AppRoutePaths.auth);
     } on AuthException catch (e) {
       setState(() => _errorMessage = e.message);
     } catch (_) {
-      setState(() => _errorMessage = 'Could not update password. Please request a new reset email.');
+      setState(() => _errorMessage = context.tx('Could not update password. Please request a new reset email.'));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

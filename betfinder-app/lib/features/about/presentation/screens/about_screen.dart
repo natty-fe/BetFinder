@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/glass_panel.dart';
+import '../../../../l10n/hardcoded_localizations.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -9,7 +10,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('About ቤትFinder')),
+      appBar: AppBar(title: Text(context.tx('About ቤትFinder'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(18),
@@ -19,14 +20,14 @@ class AboutScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('What ቤትFinder does', style: Theme.of(context).textTheme.titleLarge),
+                  Text(context.tx('What ቤትFinder does'), style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
                     'ቤትFinder helps people in Ethiopia find homes, apartments, villas, land, offices, and rental properties by location, price, property type, furnishing, and key home details.',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 18),
-                  Text('Developer', style: Theme.of(context).textTheme.titleLarge),
+                  Text(context.tx('Developer'), style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 8),
                   const _ContactRow(icon: Icons.person_outline, label: 'Nathan Feyisa'),
                   const _ContactRow(icon: Icons.email_outlined, label: 'nathanfeyisa6@gmail.com'),

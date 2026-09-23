@@ -13,6 +13,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/glass_panel.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/hardcoded_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../chat/application/chat_providers.dart';
 import '../../../chat/domain/chat_models.dart';
@@ -759,7 +760,7 @@ class _SearchTabState extends State<_SearchTab> {
                         suffixIcon: query.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Clear',
+                                tooltip: context.tx('Clear'),
                                 onPressed: () {
                                   _queryController.clear();
                                   setState(() {});
@@ -774,7 +775,11 @@ class _SearchTabState extends State<_SearchTab> {
                       child: OutlinedButton.icon(
                         onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
                         icon: Icon(_filtersExpanded ? Icons.tune : Icons.tune_outlined),
-                        label: Text(_activeFilterCount == 0 ? 'Filters' : 'Filters ($_activeFilterCount)'),
+                        label: Text(
+                          _activeFilterCount == 0
+                              ? context.tx('Filters')
+                              : '${context.tx('Filters')} ($_activeFilterCount)',
+                        ),
                       ),
                     ),
                     if (_filtersExpanded) ...[
@@ -784,18 +789,18 @@ class _SearchTabState extends State<_SearchTab> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const _FilterSectionTitle(label: 'Location'),
+                            _FilterSectionTitle(label: context.tx('Location')),
                             const SizedBox(height: 8),
                             DropdownButtonFormField<EthiopiaRegionOption>(
                               initialValue: _region,
-                              decoration: const InputDecoration(
-                                labelText: 'Region',
-                                prefixIcon: Icon(Icons.map_outlined),
+                              decoration: InputDecoration(
+                                labelText: context.tx('Region'),
+                                prefixIcon: const Icon(Icons.map_outlined),
                               ),
                               items: [
-                                const DropdownMenuItem<EthiopiaRegionOption>(
+                                DropdownMenuItem<EthiopiaRegionOption>(
                                   value: null,
-                                  child: Text('All Ethiopia'),
+                                  child: Text(context.tx('All Ethiopia')),
                                 ),
                                 for (final region in ethiopiaRegions)
                                   DropdownMenuItem(
@@ -812,14 +817,14 @@ class _SearchTabState extends State<_SearchTab> {
                             const SizedBox(height: 10),
                             DropdownButtonFormField<EthiopiaCityOption>(
                               initialValue: _city,
-                              decoration: const InputDecoration(
-                                labelText: 'City / zone',
-                                prefixIcon: Icon(Icons.location_city_outlined),
+                              decoration: InputDecoration(
+                                labelText: context.tx('City / zone'),
+                                prefixIcon: const Icon(Icons.location_city_outlined),
                               ),
                               items: [
-                                const DropdownMenuItem<EthiopiaCityOption>(
+                                DropdownMenuItem<EthiopiaCityOption>(
                                   value: null,
-                                  child: Text('All cities'),
+                                  child: Text(context.tx('All cities')),
                                 ),
                                 for (final city in (_region?.cities ?? const <EthiopiaCityOption>[]))
                                   DropdownMenuItem(
@@ -837,14 +842,14 @@ class _SearchTabState extends State<_SearchTab> {
                             const SizedBox(height: 10),
                             DropdownButtonFormField<String>(
                               initialValue: _woreda,
-                              decoration: const InputDecoration(
-                                labelText: 'Woreda',
-                                prefixIcon: Icon(Icons.place_outlined),
+                              decoration: InputDecoration(
+                                labelText: context.tx('Woreda'),
+                                prefixIcon: const Icon(Icons.place_outlined),
                               ),
                               items: [
-                                const DropdownMenuItem<String>(
+                                DropdownMenuItem<String>(
                                   value: null,
-                                  child: Text('All woredas'),
+                                  child: Text(context.tx('All woredas')),
                                 ),
                                 for (final woreda in (_city?.woredas ?? const <String>[]))
                                   DropdownMenuItem(
@@ -855,7 +860,7 @@ class _SearchTabState extends State<_SearchTab> {
                               onChanged: _city == null ? null : (woreda) => setState(() => _woreda = woreda),
                             ),
                             const SizedBox(height: 14),
-                            const _FilterSectionTitle(label: 'Price'),
+                            _FilterSectionTitle(label: context.tx('Price')),
                             const SizedBox(height: 8),
                             Wrap(
                               spacing: 8,
@@ -895,9 +900,9 @@ class _SearchTabState extends State<_SearchTab> {
                                         controller: _minPriceController,
                                         keyboardType: TextInputType.number,
                                         onChanged: (_) => setState(() => _pricePreset = null),
-                                        decoration: const InputDecoration(
-                                          labelText: 'Min ETB',
-                                          prefixIcon: Icon(Icons.attach_money),
+                                        decoration: InputDecoration(
+                                          labelText: context.tx('Min ETB'),
+                                          prefixIcon: const Icon(Icons.attach_money),
                                         ),
                                       ),
                                     ),
@@ -907,9 +912,9 @@ class _SearchTabState extends State<_SearchTab> {
                                         controller: _maxPriceController,
                                         keyboardType: TextInputType.number,
                                         onChanged: (_) => setState(() => _pricePreset = null),
-                                        decoration: const InputDecoration(
-                                          labelText: 'Max ETB',
-                                          prefixIcon: Icon(Icons.money_off_csred_outlined),
+                                        decoration: InputDecoration(
+                                          labelText: context.tx('Max ETB'),
+                                          prefixIcon: const Icon(Icons.money_off_csred_outlined),
                                         ),
                                       ),
                                     ),
@@ -918,21 +923,21 @@ class _SearchTabState extends State<_SearchTab> {
                               },
                             ),
                             const SizedBox(height: 14),
-                            const _FilterSectionTitle(label: 'Property'),
+                            _FilterSectionTitle(label: context.tx('Property')),
                             const SizedBox(height: 8),
                             Wrap(
                               spacing: 8,
                               runSpacing: 8,
                               children: [
                                 _FilterChip(
-                                  label: 'Rent',
+                                  label: context.tx('Rent'),
                                   selected: _purpose == ListingPurpose.rent,
                                   onSelected: () => setState(() {
                                     _purpose = _purpose == ListingPurpose.rent ? null : ListingPurpose.rent;
                                   }),
                                 ),
                                 _FilterChip(
-                                  label: 'Sale',
+                                  label: context.tx('Sale'),
                                   selected: _purpose == ListingPurpose.sale,
                                   onSelected: () => setState(() {
                                     _purpose = _purpose == ListingPurpose.sale ? null : ListingPurpose.sale;
@@ -962,7 +967,7 @@ class _SearchTabState extends State<_SearchTab> {
                               child: TextButton.icon(
                                 onPressed: _clearFilters,
                                 icon: const Icon(Icons.restart_alt),
-                                label: const Text('Clear filters'),
+                                label: Text(context.tx('Clear filters')),
                               ),
                             ),
                           ],
@@ -987,7 +992,7 @@ class _SearchTabState extends State<_SearchTab> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'No properties match your search.',
+                  context.tx('No properties match your search.'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
@@ -1557,7 +1562,7 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                 action: OutlinedButton.icon(
                   onPressed: () => ref.invalidate(chatConversationsProvider),
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Retry'),
+                  label: Text(context.tx('Retry')),
                 ),
               ),
             ),
@@ -1603,7 +1608,7 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
         action: OutlinedButton.icon(
           onPressed: () => ref.invalidate(chatConversationsProvider),
           icon: const Icon(Icons.refresh),
-          label: const Text('Retry'),
+          label: Text(context.tx('Retry')),
         ),
       ),
       data: (conversations) {
@@ -1650,7 +1655,7 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                   action: OutlinedButton.icon(
                     onPressed: () => ref.invalidate(chatMessagesProvider(selectedId)),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Retry'),
+                    label: Text(context.tx('Retry')),
                   ),
                 ),
                 data: (messages) {
@@ -1685,29 +1690,29 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                           children: [
                             ActionChip(
                               avatar: const Icon(Icons.close, size: 16),
-                              label: const Text('Close'),
+                              label: Text(context.tx('Close')),
                               onPressed: () => setState(() => _showQuickActions = false),
                             ),
                             ActionChip(
                               avatar: const Icon(Icons.calendar_month_outlined, size: 16),
-                              label: const Text('Schedule visit'),
+                              label: Text(context.tx('Schedule visit')),
                               onPressed: () => _quickSend('Can we schedule a visit?'),
                             ),
                             ActionChip(
                               avatar: const Icon(Icons.payments_outlined, size: 16),
-                              label: const Text('Ask price'),
+                              label: Text(context.tx('Ask price')),
                               onPressed: () => _quickSend('Is the price negotiable?'),
                             ),
                             ActionChip(
                               avatar: const Icon(Icons.photo_outlined, size: 16),
-                              label: const Text('Photo'),
+                              label: Text(context.tx('Photo')),
                               onPressed: _pickAndSendPhoto,
                             ),
                           ],
                         )
                       : ActionChip(
                           avatar: const Icon(Icons.add, size: 16),
-                          label: const Text('Actions'),
+                          label: Text(context.tx('Actions')),
                           onPressed: () => setState(() => _showQuickActions = true),
                         ),
                 ),
@@ -1720,7 +1725,7 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                 child: Row(
                   children: [
                     IconButton(
-                      tooltip: 'Attach',
+                      tooltip: context.tx('Attach'),
                       onPressed: _pickAndSendPhoto,
                       icon: const Icon(Icons.add_circle_outline),
                     ),
@@ -2047,14 +2052,14 @@ class _ChatThreadHeader extends StatelessWidget {
                     onReport();
                   }
                 },
-                itemBuilder: (context) => const [
+                itemBuilder: (context) => [
                   PopupMenuItem(
                     value: 'property',
                     child: Row(
                       children: [
-                        Icon(Icons.home_work_outlined, size: 18),
-                        SizedBox(width: 10),
-                        Text('View property'),
+                        const Icon(Icons.home_work_outlined, size: 18),
+                        const SizedBox(width: 10),
+                        Text(context.tx('View property')),
                       ],
                     ),
                   ),
@@ -2062,9 +2067,9 @@ class _ChatThreadHeader extends StatelessWidget {
                     value: 'copy_phone',
                     child: Row(
                       children: [
-                        Icon(Icons.copy, size: 18),
-                        SizedBox(width: 10),
-                        Text('Copy phone'),
+                        const Icon(Icons.copy, size: 18),
+                        const SizedBox(width: 10),
+                        Text(context.tx('Copy phone')),
                       ],
                     ),
                   ),
@@ -2072,9 +2077,9 @@ class _ChatThreadHeader extends StatelessWidget {
                     value: 'report',
                     child: Row(
                       children: [
-                        Icon(Icons.flag_outlined, size: 18),
-                        SizedBox(width: 10),
-                        Text('Report chat'),
+                        const Icon(Icons.flag_outlined, size: 18),
+                        const SizedBox(width: 10),
+                        Text(context.tx('Report chat')),
                       ],
                     ),
                   ),
@@ -2349,17 +2354,17 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                             FilledButton.icon(
                               onPressed: () => _showSnack(context, 'Messaging is coming in the next build.'),
                               icon: const Icon(Icons.chat_bubble_outline),
-                              label: const Text('Message'),
+                              label: Text(context.tx('Message')),
                             ),
                             OutlinedButton.icon(
                               onPressed: () => _showSnack(context, 'This profile uses verified contact details.'),
                               icon: const Icon(Icons.verified_user_outlined),
-                              label: const Text('Verified contact'),
+                              label: Text(context.tx('Verified contact')),
                             ),
                             TextButton.icon(
                               onPressed: () => context.push(AppRoutePaths.about),
                               icon: const Icon(Icons.info_outline),
-                              label: const Text('About'),
+                              label: Text(context.tx('About')),
                             ),
                           ],
                         ),
@@ -2471,7 +2476,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                                   child: CircularProgressIndicator(strokeWidth: 2),
                                 )
                               : const Icon(Icons.delete_forever_outlined),
-                          label: const Text('Delete account'),
+                          label: Text(context.tx('Delete account')),
                         ),
                       ],
                     ),
@@ -2653,12 +2658,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       icon: Icon(Icons.warning_amber_rounded, color: context.colors.danger),
-      title: const Text('Delete account permanently?'),
+      title: Text(context.tx('Delete account permanently?')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'This will permanently delete your account and related data. Enter your password to confirm.',
+            context.tx('This will permanently delete your account and related data. Enter your password to confirm.'),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
@@ -2667,7 +2672,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             obscureText: _obscurePassword,
             autofocus: true,
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: context.tx('Password'),
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -2681,7 +2686,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(context.tx('Cancel')),
         ),
         FilledButton.icon(
           onPressed: _submit,
@@ -2690,7 +2695,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
             foregroundColor: Colors.white,
           ),
           icon: const Icon(Icons.delete_forever_outlined),
-          label: const Text('Delete permanently'),
+          label: Text(context.tx('Delete permanently')),
         ),
       ],
     );
