@@ -1854,7 +1854,7 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
 
   void _viewConversationProperty(ChatConversation conversation) {
     final propertyId = conversation.propertyId;
-    if (propertyId == null || propertyId.isEmpty || !propertyId.startsWith('prop-')) {
+    if (propertyId == null || propertyId.isEmpty) {
       _showMessage(context, 'This conversation is not linked to a property page.');
       return;
     }
@@ -2040,7 +2040,12 @@ class _ChatThreadHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(onPressed: onCall, icon: const Icon(Icons.call_outlined)),
+              IconButton.filledTonal(
+                tooltip: context.tx('Call'),
+                onPressed: onCall,
+                icon: const Icon(Icons.call_outlined),
+              ),
+              const SizedBox(width: 4),
               PopupMenuButton<String>(
                 icon: const Icon(Icons.more_vert),
                 onSelected: (value) {
@@ -2526,6 +2531,14 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                             ),
                             icon: const Icon(Icons.edit_location_alt_outlined),
                             label: Text(l10n.locationManualButton),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => context.push(AppRoutePaths.locationMap),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            ),
+                            icon: const Icon(Icons.map_outlined),
+                            label: Text(context.tx('Pick on map')),
                           ),
                         ],
                       ),

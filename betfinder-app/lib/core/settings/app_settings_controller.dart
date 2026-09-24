@@ -13,7 +13,7 @@ class AppSettingsState {
 
   const AppSettingsState({
     this.displayName = 'ቤትFinder user',
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.light,
     this.language = AppLanguage.system,
   });
 

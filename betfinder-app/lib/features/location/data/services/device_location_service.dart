@@ -85,19 +85,19 @@ class DeviceLocationService {
       return await Geolocator.getCurrentPosition(
         locationSettings: AndroidSettings(
           accuracy: LocationAccuracy.best,
-          timeLimit: const Duration(seconds: 25),
+          timeLimit: const Duration(seconds: 8),
           forceLocationManager: true, // Force direct GPS if Fused is fuzzy
         ),
-      );
+      ).timeout(const Duration(seconds: 10));
     } catch (_) {
       try {
         // Fallback to standard settings if Android-specific fails
         return await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.best,
-            timeLimit: Duration(seconds: 15),
+            timeLimit: Duration(seconds: 6),
           ),
-        );
+        ).timeout(const Duration(seconds: 8));
       } catch (_) {
         return await Geolocator.getLastKnownPosition();
       }

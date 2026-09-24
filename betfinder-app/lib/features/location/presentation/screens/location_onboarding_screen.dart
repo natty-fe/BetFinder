@@ -62,6 +62,15 @@ class _LocationOnboardingScreenState extends ConsumerState<LocationOnboardingScr
           hasLocation: selected != null,
           isManualEntry: state.isManualEntry,
           isSaving: state.isSaving,
+          onDetect: state.isDetecting || state.isSaving || state.isLoadingSavedLocation
+              ? null
+              : controller.detectLocation,
+          onManual: state.isSaving || state.isLoadingSavedLocation
+              ? null
+              : controller.chooseManualEntry,
+          onMap: state.isSaving || state.isLoadingSavedLocation
+              ? null
+              : () => context.push(AppRoutePaths.locationMap),
           onConfirm: selected == null || state.isSaving || state.isLoadingSavedLocation
               ? null
               : controller.confirmLocation,
@@ -290,6 +299,9 @@ class _LocationBottomBar extends StatelessWidget {
   final bool hasLocation;
   final bool isManualEntry;
   final bool isSaving;
+  final VoidCallback? onDetect;
+  final VoidCallback? onManual;
+  final VoidCallback? onMap;
   final VoidCallback? onConfirm;
 
   const _LocationBottomBar({
@@ -298,6 +310,9 @@ class _LocationBottomBar extends StatelessWidget {
     required this.hasLocation,
     required this.isManualEntry,
     required this.isSaving,
+    required this.onDetect,
+    required this.onManual,
+    required this.onMap,
     required this.onConfirm,
   });
 
@@ -321,6 +336,31 @@ class _LocationBottomBar extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
+            if (!hasLocation) ...[
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onDetect,
+                    icon: const Icon(Icons.my_location, size: 18),
+                    label: Text(l10n.locationDetectButton),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onManual,
+                    icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                    label: Text(l10n.locationManualButton),
+                  ),
+                  IconButton.filledTonal(
+                    tooltip: context.tx('Pick on map'),
+                    onPressed: onMap,
+                    icon: const Icon(Icons.map_outlined),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
             SizedBox(
               width: double.infinity,
               child: FilledButton(

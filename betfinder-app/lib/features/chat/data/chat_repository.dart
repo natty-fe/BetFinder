@@ -47,9 +47,9 @@ class ChatRepository {
           last_message,
           last_message_at,
           created_at,
-          properties(title, contact_name),
-          buyer:profiles!chat_conversations_buyer_id_fkey(full_name),
-          owner:profiles!chat_conversations_owner_id_fkey(full_name)
+          properties(title, contact_name, contact_phone),
+          buyer:profiles!chat_conversations_buyer_id_fkey(full_name, phone_number),
+          owner:profiles!chat_conversations_owner_id_fkey(full_name, phone_number)
           ''',
           )
           .or('buyer_id.eq.$userId,owner_id.eq.$userId')
@@ -187,6 +187,7 @@ class ChatRepository {
     final participantName = _field(participantProfile, 'full_name') ??
         _field(property, 'contact_name') ??
         (currentUserId == buyerId ? 'Property owner' : 'Home seeker');
+    final phoneNumber = _field(property, 'contact_phone') ?? _field(participantProfile, 'phone_number');
     final propertyTitle = _field(property, 'title') ?? 'Property conversation';
     final createdAt = _date(row['last_message_at']) ?? _date(row['created_at']);
 
@@ -198,6 +199,7 @@ class ChatRepository {
       participantId: participantId,
       lastMessage: (row['last_message'] as String?) ?? 'No messages yet.',
       lastMessageAt: createdAt,
+      phoneNumber: phoneNumber,
     );
   }
 
