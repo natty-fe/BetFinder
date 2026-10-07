@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/settings/app_settings_controller.dart';
@@ -40,7 +40,9 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
     final settings = ref.watch(appSettingsControllerProvider);
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final optionalLabel = Localizations.localeOf(context).languageCode == 'am' ? 'አማራጭ' : 'optional';
+    final optionalLabel = Localizations.localeOf(context).languageCode == 'am'
+        ? 'አማራጭ'
+        : 'optional';
 
     return Scaffold(
       body: SafeArea(
@@ -66,21 +68,31 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                             underline: const SizedBox.shrink(),
                             icon: const Icon(Icons.language),
                             items: [
-                              DropdownMenuItem(value: AppLanguage.system, child: Text(l10n.commonSystem)),
-                              DropdownMenuItem(value: AppLanguage.english, child: Text(l10n.commonEnglish)),
-                              DropdownMenuItem(value: AppLanguage.amharic, child: Text(l10n.commonAmharic)),
+                              DropdownMenuItem(
+                                  value: AppLanguage.system,
+                                  child: Text(l10n.commonSystem)),
+                              DropdownMenuItem(
+                                  value: AppLanguage.english,
+                                  child: Text(l10n.commonEnglish)),
+                              DropdownMenuItem(
+                                  value: AppLanguage.amharic,
+                                  child: Text(l10n.commonAmharic)),
                             ],
                             onChanged: (language) {
                               if (language == null) return;
-                              ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                              ref
+                                  .read(appSettingsControllerProvider.notifier)
+                                  .setLanguage(language);
                             },
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const BetFinderWordmark(markSize: 48),
+                        const BetFinderWordmark(markSize: 118),
                         const SizedBox(height: 12),
                         Text(
-                          state.isSignUp ? l10n.authCreateAccountTitle : l10n.authWelcomeBack,
+                          state.isSignUp
+                              ? l10n.authCreateAccountTitle
+                              : l10n.authWelcomeBack,
                           style: theme.textTheme.headlineSmall,
                         ),
                         const SizedBox(height: 8),
@@ -106,8 +118,10 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                             controller: _fatherNameController,
                             textInputAction: TextInputAction.next,
                             decoration: InputDecoration(
-                              labelText: '${l10n.profileFatherNameLabel} ($optionalLabel)',
-                              prefixIcon: const Icon(Icons.family_restroom_outlined),
+                              labelText:
+                                  '${l10n.profileFatherNameLabel} ($optionalLabel)',
+                              prefixIcon:
+                                  const Icon(Icons.family_restroom_outlined),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -115,7 +129,9 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
                             textInputAction: TextInputAction.next,
-                            autofillHints: const [AutofillHints.telephoneNumber],
+                            autofillHints: const [
+                              AutofillHints.telephoneNumber
+                            ],
                             decoration: InputDecoration(
                               labelText: l10n.profilePhoneNumberLabel,
                               hintText: l10n.profilePhoneHint,
@@ -147,8 +163,12 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                             hintText: l10n.authPasswordHint,
                             prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
-                              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
-                              icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
+                              icon: Icon(_obscurePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined),
                               onPressed: () {
                                 setState(() {
                                   _obscurePassword = !_obscurePassword;
@@ -182,9 +202,12 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
                                 )
-                              : Text(state.isSignUp ? l10n.authCreateAccountButton : l10n.authSignInButton),
+                              : Text(state.isSignUp
+                                  ? l10n.authCreateAccountButton
+                                  : l10n.authSignInButton),
                         ),
                         if (!state.isSignUp) ...[
                           const SizedBox(height: 8),
@@ -193,16 +216,20 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                                 ? null
                                 : () => ref
                                     .read(emailAuthControllerProvider.notifier)
-                                    .sendPasswordResetEmail(_emailController.text),
+                                    .sendPasswordResetEmail(
+                                        _emailController.text),
                             icon: state.isSendingReset
                                 ? const SizedBox(
                                     width: 16,
                                     height: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
                                   )
                                 : const Icon(Icons.mark_email_read_outlined),
                             label: Text(
-                              state.isSendingReset ? l10n.authSendingResetEmail : l10n.authForgotPassword,
+                              state.isSendingReset
+                                  ? l10n.authSendingResetEmail
+                                  : l10n.authForgotPassword,
                             ),
                           ),
                         ],
@@ -210,7 +237,9 @@ class _EmailAuthScreenState extends ConsumerState<EmailAuthScreen> {
                         TextButton(
                           onPressed: state.isSubmitting
                               ? null
-                              : () => ref.read(emailAuthControllerProvider.notifier).toggleMode(),
+                              : () => ref
+                                  .read(emailAuthControllerProvider.notifier)
+                                  .toggleMode(),
                           child: Text(
                             state.isSignUp
                                 ? l10n.authAlreadyHaveAccount

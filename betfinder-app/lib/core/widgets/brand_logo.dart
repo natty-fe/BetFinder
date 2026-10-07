@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
+const _brandLogoAsset = 'assets/branding/yene-bet-transparent-logo.png';
+
 class BrandLogoMark extends StatelessWidget {
   final double size;
   final double lift;
@@ -43,7 +45,7 @@ class BrandLogoMark extends StatelessWidget {
           Transform.translate(
             offset: Offset(0, -lift * size * 0.18),
             child: Image.asset(
-              'assets/branding/logo.webp',
+              _brandLogoAsset,
               width: size,
               height: size,
               fit: BoxFit.contain,
@@ -72,7 +74,7 @@ class BetFinderWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BrandLogoMark(
-      size: markSize * 2.5, // Increased size because it contains the text now
+      size: markSize,
       showShadow: false,
     );
   }
