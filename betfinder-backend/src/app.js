@@ -5,6 +5,7 @@ import helmet from 'helmet';
 
 import { authenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { contractsRouter } from './routes/contracts.js';
 import { propertiesRouter } from './routes/properties.js';
 import { NotFoundError } from './utils/AppError.js';
 
@@ -41,6 +42,7 @@ export function createApp() {
   });
 
   app.use('/api/properties', propertiesRouter);
+  app.use('/api/contracts', contractsRouter);
 
   app.use((req, res, next) => {
     next(new NotFoundError(`No route for ${req.method} ${req.originalUrl}`));
