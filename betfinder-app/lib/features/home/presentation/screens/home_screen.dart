@@ -25,6 +25,7 @@ import '../../../location/presentation/widgets/location_picker.dart';
 import '../../../onboarding/application/usage_intent_providers.dart';
 import '../../../profile/application/profile_details_controller.dart';
 import '../../../profile/presentation/widgets/profile_details_form.dart';
+import '../../../properties/application/property_listings_provider.dart';
 import '../../../properties/data/mock_property_listings.dart';
 import '../../../properties/domain/entities/property_listing.dart';
 import '../../../properties/presentation/widgets/property_card.dart';
@@ -55,13 +56,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   void initState() {
     super.initState();
     _selectedIndex = widget.initialTabIndex;
-    _chatThreadOpen = widget.initialTabIndex == 3 && widget.initialChatConversationId != null;
+    _chatThreadOpen =
+        widget.initialTabIndex == 3 && widget.initialChatConversationId != null;
   }
 
   @override
   void didUpdateWidget(covariant HomeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialChatConversationId != widget.initialChatConversationId &&
+    if (oldWidget.initialChatConversationId !=
+            widget.initialChatConversationId &&
         widget.initialChatConversationId != null) {
       setState(() {
         _selectedIndex = 3;
@@ -71,6 +74,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _toggleFavorite(PropertyListing listing) {
+    if (!_requireAuthForAction('Sign in to save favorite properties.')) return;
+
     setState(() {
       if (_favoriteIds.contains(listing.id)) {
         _favoriteIds.remove(listing.id);
@@ -80,13 +85,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
     _showSnack(
       context,
-      _favoriteIds.contains(listing.id) ? 'Saved to favorites' : 'Removed from favorites',
+      _favoriteIds.contains(listing.id)
+          ? 'Saved to favorites'
+          : 'Removed from favorites',
     );
+  }
+
+  bool get _isSignedIn {
+    final authState = ref.read(authControllerProvider);
+    return !authState.hasError && authState.valueOrNull != null;
+  }
+
+  bool _requireAuthForAction(String message) {
+    if (_isSignedIn) return true;
+    _showSnack(context, message);
+    context.go(AppRoutePaths.auth);
+    return false;
+  }
+
+  void _selectTab(int index) {
+    if ((index == 2 || index == 3 || index == 4) &&
+        !_requireAuthForAction('Sign in to use this feature.')) {
+      return;
+    }
+    setState(() {
+      _selectedIndex = index;
+      if (index != 3) _chatThreadOpen = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final listingsState = ref.watch(propertyListingsProvider);
+    final listings = listingsState.valueOrNull ?? mockPropertyListings;
 
     return PopScope(
       canPop: false,
@@ -111,18 +143,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           final destinations = _navDestinations(l10n);
           final pages = [
             _HomeTab(
+              listings: listings,
               favoriteIds: _favoriteIds,
               onFavoriteToggle: _toggleFavorite,
-              onSearchTap: () => setState(() => _selectedIndex = 1),
+              onSearchTap: () => _selectTab(1),
             ),
             _SearchTab(
+              listings: listings,
               favoriteIds: _favoriteIds,
               onFavoriteToggle: _toggleFavorite,
             ),
             _FavoritesTab(
+              listings: listings,
               favoriteIds: _favoriteIds,
               onFavoriteToggle: _toggleFavorite,
-              onExplore: () => setState(() => _selectedIndex = 1),
+              onExplore: () => _selectTab(1),
             ),
             _ChatTab(
               initialConversationId: widget.initialChatConversationId,
@@ -132,7 +167,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 }
               },
             ),
-            _ProfileTab(onSignOut: () => ref.read(authControllerProvider.notifier).signOut()),
+            _ProfileTab(
+              listings: listings,
+              onSignOut: () =>
+                  ref.read(authControllerProvider.notifier).signOut(),
+            ),
           ];
 
           return Scaffold(
@@ -153,10 +192,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         bottom: 0,
                         child: _FloatingBottomNav(
                           selectedIndex: _selectedIndex,
-                          onSelected: (index) => setState(() {
-                            _selectedIndex = index;
-                            if (index != 3) _chatThreadOpen = false;
-                          }),
+                          onSelected: _selectTab,
                           destinations: destinations,
                         ),
                       ),
@@ -279,7 +315,8 @@ class _GlassNavButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? context.colors.primary
-                    : context.colors.surface.withValues(alpha: isDark ? 0.68 : 0.82),
+                    : context.colors.surface
+                        .withValues(alpha: isDark ? 0.68 : 0.82),
                 borderRadius: BorderRadius.circular(999),
                 border: Border.all(
                   color: isSelected
@@ -333,7 +370,9 @@ class _FloatingNavItem extends StatelessWidget {
               size: 20,
               color: isSelected ? activeForeground : context.colors.inkSoft,
             ),
-            child: isSelected ? (destination.selectedIcon ?? destination.icon) : destination.icon,
+            child: isSelected
+                ? (destination.selectedIcon ?? destination.icon)
+                : destination.icon,
           ),
           const SizedBox(height: 2),
           Text(
@@ -345,7 +384,7 @@ class _FloatingNavItem extends StatelessWidget {
                   fontSize: 9.5,
                   fontWeight: FontWeight.w800,
                 ),
-              ),
+          ),
         ],
       ),
     );
@@ -353,11 +392,13 @@ class _FloatingNavItem extends StatelessWidget {
 }
 
 class _HomeTab extends StatefulWidget {
+  final List<PropertyListing> listings;
   final Set<String> favoriteIds;
   final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onSearchTap;
 
   const _HomeTab({
+    required this.listings,
     required this.favoriteIds,
     required this.onFavoriteToggle,
     required this.onSearchTap,
@@ -376,7 +417,8 @@ class _HomeTabState extends State<_HomeTab> {
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      final nextFade = (1 - (_scrollController.offset / 72)).clamp(0.0, 1.0).toDouble();
+      final nextFade =
+          (1 - (_scrollController.offset / 72)).clamp(0.0, 1.0).toDouble();
       if ((nextFade - _scrollFade).abs() < 0.04) return;
       if (!mounted) return;
       setState(() => _scrollFade = nextFade);
@@ -413,7 +455,8 @@ class _HomeTabState extends State<_HomeTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _SearchButton(label: l10n.homeSearchHint, onTap: widget.onSearchTap),
+                    _SearchButton(
+                        label: l10n.homeSearchHint, onTap: widget.onSearchTap),
                     const SizedBox(height: 14),
                     _CategoryRail(
                       labels: categoryLabels,
@@ -426,21 +469,21 @@ class _HomeTabState extends State<_HomeTab> {
                     const SizedBox(height: 22),
                     _HorizontalSection(
                       title: l10n.homeSectionNearby,
-                      listings: mockPropertyListings.take(3).toList(),
+                      listings: widget.listings.take(3).toList(),
                       favoriteIds: widget.favoriteIds,
                       onFavoriteToggle: widget.onFavoriteToggle,
                       onSeeAll: widget.onSearchTap,
                     ),
                     _HorizontalSection(
                       title: l10n.homeSectionRecent,
-                      listings: mockPropertyListings.skip(2).take(3).toList(),
+                      listings: widget.listings.skip(2).take(3).toList(),
                       favoriteIds: widget.favoriteIds,
                       onFavoriteToggle: widget.onFavoriteToggle,
                       onSeeAll: widget.onSearchTap,
                     ),
                     _VerticalSection(
                       title: l10n.homeSectionRecommended,
-                      listings: mockPropertyListings,
+                      listings: widget.listings,
                       favoriteIds: widget.favoriteIds,
                       onFavoriteToggle: widget.onFavoriteToggle,
                       onSeeAll: widget.onSearchTap,
@@ -463,7 +506,6 @@ class _HomeTabState extends State<_HomeTab> {
       ],
     );
   }
-
 }
 
 class _GlassHomeHeader extends StatelessWidget {
@@ -483,7 +525,8 @@ class _GlassHomeHeader extends StatelessWidget {
           decoration: BoxDecoration(
             color: context.colors.bg.withValues(alpha: isDark ? 0.34 : 0.22),
             border: Border(
-              bottom: BorderSide(color: context.colors.line.withValues(alpha: 0.45)),
+              bottom: BorderSide(
+                  color: context.colors.line.withValues(alpha: 0.45)),
             ),
           ),
           child: Center(
@@ -491,7 +534,8 @@ class _GlassHomeHeader extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
-                child: _TopBar(onSearchTap: onSearchTap, scrollFade: scrollFade),
+                child:
+                    _TopBar(onSearchTap: onSearchTap, scrollFade: scrollFade),
               ),
             ),
           ),
@@ -510,7 +554,8 @@ class _TopBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final selectedLocation = ref.watch(locationControllerProvider).selectedLocation;
+    final selectedLocation =
+        ref.watch(locationControllerProvider).selectedLocation;
     final locationTitle = selectedLocation?.city ?? l10n.homeLocationLabel;
     final locationDetail = selectedLocation == null
         ? l10n.homeLocationDetail
@@ -527,9 +572,11 @@ class _TopBar extends ConsumerWidget {
             decoration: BoxDecoration(
               color: context.colors.primaryPale,
               shape: BoxShape.circle,
-              border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
+              border: Border.all(
+                  color: context.colors.primary.withValues(alpha: 0.18)),
             ),
-            child: Icon(Icons.location_on, color: context.colors.primary, size: 22),
+            child: Icon(Icons.location_on,
+                color: context.colors.primary, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -537,7 +584,8 @@ class _TopBar extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(locationTitle, style: Theme.of(context).textTheme.titleSmall),
+                Text(locationTitle,
+                    style: Theme.of(context).textTheme.titleSmall),
                 Opacity(
                   opacity: scrollFade,
                   child: Column(
@@ -549,13 +597,15 @@ class _TopBar extends ConsumerWidget {
                         'Find verified homes near you',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              color: context.colors.primary,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        style:
+                            Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: context.colors.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
                       ),
                       const SizedBox(height: 2),
-                      Text(locationDetail, style: Theme.of(context).textTheme.bodySmall),
+                      Text(locationDetail,
+                          style: Theme.of(context).textTheme.bodySmall),
                     ],
                   ),
                 ),
@@ -595,7 +645,8 @@ class _AnimatedHeaderIconButton extends StatefulWidget {
   });
 
   @override
-  State<_AnimatedHeaderIconButton> createState() => _AnimatedHeaderIconButtonState();
+  State<_AnimatedHeaderIconButton> createState() =>
+      _AnimatedHeaderIconButtonState();
 }
 
 class _AnimatedHeaderIconButtonState extends State<_AnimatedHeaderIconButton> {
@@ -642,7 +693,9 @@ class _SearchButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
         decoration: BoxDecoration(
           color: context.colors.surface.withValues(alpha: 0.92),
-          border: Border.all(color: context.colors.primary.withValues(alpha: 0.26), width: 1.5),
+          border: Border.all(
+              color: context.colors.primary.withValues(alpha: 0.26),
+              width: 1.5),
           borderRadius: BorderRadius.circular(AppRadius.m),
           boxShadow: [
             BoxShadow(
@@ -674,10 +727,12 @@ class _SearchButton extends StatelessWidget {
 }
 
 class _SearchTab extends StatefulWidget {
+  final List<PropertyListing> listings;
   final Set<String> favoriteIds;
   final ValueChanged<PropertyListing> onFavoriteToggle;
 
   const _SearchTab({
+    required this.listings,
     required this.favoriteIds,
     required this.onFavoriteToggle,
   });
@@ -712,16 +767,19 @@ class _SearchTabState extends State<_SearchTab> {
     final l10n = AppLocalizations.of(context);
     final query = _queryController.text.trim();
     final parsedQuery = _ParsedSearchQuery.from(query);
-    final minPrice = int.tryParse(_minPriceController.text.replaceAll(',', '').trim());
-    final maxPrice = int.tryParse(_maxPriceController.text.replaceAll(',', '').trim());
-    final results = mockPropertyListings.where((listing) {
+    final minPrice =
+        int.tryParse(_minPriceController.text.replaceAll(',', '').trim());
+    final maxPrice =
+        int.tryParse(_maxPriceController.text.replaceAll(',', '').trim());
+    final results = widget.listings.where((listing) {
       final matchesQuery = parsedQuery.matches(listing);
       final matchesPurpose = _purpose == null || listing.purpose == _purpose;
       final matchesType = _type == null || listing.type == _type;
       final matchesRegion = _region == null || listing.region == _region!.name;
       final matchesCity = _city == null || listing.city == _city!.name;
       final matchesWoreda = _woreda == null || listing.woreda == _woreda;
-      final matchesBedrooms = _minBedrooms == null || listing.bedrooms >= _minBedrooms!;
+      final matchesBedrooms =
+          _minBedrooms == null || listing.bedrooms >= _minBedrooms!;
       final matchesMinPrice = minPrice == null || listing.priceEtb >= minPrice;
       final matchesMaxPrice = maxPrice == null || listing.priceEtb <= maxPrice;
       return matchesQuery &&
@@ -746,7 +804,8 @@ class _SearchTabState extends State<_SearchTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.navSearch, style: Theme.of(context).textTheme.headlineSmall),
+                    Text(l10n.navSearch,
+                        style: Theme.of(context).textTheme.headlineSmall),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _queryController,
@@ -756,7 +815,8 @@ class _SearchTabState extends State<_SearchTab> {
                       decoration: InputDecoration(
                         counterText: '',
                         prefixIcon: const Icon(Icons.search),
-                        hintText: '${l10n.homeSearchHint} or #bole #rent #villa',
+                        hintText:
+                            '${l10n.homeSearchHint} or #bole #rent #villa',
                         suffixIcon: query.isEmpty
                             ? null
                             : IconButton(
@@ -773,8 +833,11 @@ class _SearchTabState extends State<_SearchTab> {
                     Align(
                       alignment: Alignment.centerRight,
                       child: OutlinedButton.icon(
-                        onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
-                        icon: Icon(_filtersExpanded ? Icons.tune : Icons.tune_outlined),
+                        onPressed: () => setState(
+                            () => _filtersExpanded = !_filtersExpanded),
+                        icon: Icon(_filtersExpanded
+                            ? Icons.tune
+                            : Icons.tune_outlined),
                         label: Text(
                           _activeFilterCount == 0
                               ? context.tx('Filters')
@@ -805,7 +868,8 @@ class _SearchTabState extends State<_SearchTab> {
                                 for (final region in ethiopiaRegions)
                                   DropdownMenuItem(
                                     value: region,
-                                    child: Text(region.name, overflow: TextOverflow.ellipsis),
+                                    child: Text(region.name,
+                                        overflow: TextOverflow.ellipsis),
                                   ),
                               ],
                               onChanged: (region) => setState(() {
@@ -819,17 +883,20 @@ class _SearchTabState extends State<_SearchTab> {
                               initialValue: _city,
                               decoration: InputDecoration(
                                 labelText: context.tx('City / zone'),
-                                prefixIcon: const Icon(Icons.location_city_outlined),
+                                prefixIcon:
+                                    const Icon(Icons.location_city_outlined),
                               ),
                               items: [
                                 DropdownMenuItem<EthiopiaCityOption>(
                                   value: null,
                                   child: Text(context.tx('All cities')),
                                 ),
-                                for (final city in (_region?.cities ?? const <EthiopiaCityOption>[]))
+                                for (final city in (_region?.cities ??
+                                    const <EthiopiaCityOption>[]))
                                   DropdownMenuItem(
                                     value: city,
-                                    child: Text(city.name, overflow: TextOverflow.ellipsis),
+                                    child: Text(city.name,
+                                        overflow: TextOverflow.ellipsis),
                                   ),
                               ],
                               onChanged: _region == null
@@ -851,13 +918,18 @@ class _SearchTabState extends State<_SearchTab> {
                                   value: null,
                                   child: Text(context.tx('All woredas')),
                                 ),
-                                for (final woreda in (_city?.woredas ?? const <String>[]))
+                                for (final woreda
+                                    in (_city?.woredas ?? const <String>[]))
                                   DropdownMenuItem(
                                     value: woreda,
-                                    child: Text(woreda, overflow: TextOverflow.ellipsis),
+                                    child: Text(woreda,
+                                        overflow: TextOverflow.ellipsis),
                                   ),
                               ],
-                              onChanged: _city == null ? null : (woreda) => setState(() => _woreda = woreda),
+                              onChanged: _city == null
+                                  ? null
+                                  : (woreda) =>
+                                      setState(() => _woreda = woreda),
                             ),
                             const SizedBox(height: 14),
                             _FilterSectionTitle(label: context.tx('Price')),
@@ -877,8 +949,10 @@ class _SearchTabState extends State<_SearchTab> {
                                         _maxPriceController.clear();
                                       } else {
                                         _pricePreset = preset;
-                                        _minPriceController.text = preset.min?.toString() ?? '';
-                                        _maxPriceController.text = preset.max?.toString() ?? '';
+                                        _minPriceController.text =
+                                            preset.min?.toString() ?? '';
+                                        _maxPriceController.text =
+                                            preset.max?.toString() ?? '';
                                       }
                                     }),
                                   ),
@@ -899,10 +973,12 @@ class _SearchTabState extends State<_SearchTab> {
                                       child: TextField(
                                         controller: _minPriceController,
                                         keyboardType: TextInputType.number,
-                                        onChanged: (_) => setState(() => _pricePreset = null),
+                                        onChanged: (_) =>
+                                            setState(() => _pricePreset = null),
                                         decoration: InputDecoration(
                                           labelText: context.tx('Min ETB'),
-                                          prefixIcon: const Icon(Icons.attach_money),
+                                          prefixIcon:
+                                              const Icon(Icons.attach_money),
                                         ),
                                       ),
                                     ),
@@ -911,10 +987,12 @@ class _SearchTabState extends State<_SearchTab> {
                                       child: TextField(
                                         controller: _maxPriceController,
                                         keyboardType: TextInputType.number,
-                                        onChanged: (_) => setState(() => _pricePreset = null),
+                                        onChanged: (_) =>
+                                            setState(() => _pricePreset = null),
                                         decoration: InputDecoration(
                                           labelText: context.tx('Max ETB'),
-                                          prefixIcon: const Icon(Icons.money_off_csred_outlined),
+                                          prefixIcon: const Icon(
+                                              Icons.money_off_csred_outlined),
                                         ),
                                       ),
                                     ),
@@ -933,14 +1011,18 @@ class _SearchTabState extends State<_SearchTab> {
                                   label: context.tx('Rent'),
                                   selected: _purpose == ListingPurpose.rent,
                                   onSelected: () => setState(() {
-                                    _purpose = _purpose == ListingPurpose.rent ? null : ListingPurpose.rent;
+                                    _purpose = _purpose == ListingPurpose.rent
+                                        ? null
+                                        : ListingPurpose.rent;
                                   }),
                                 ),
                                 _FilterChip(
                                   label: context.tx('Sale'),
                                   selected: _purpose == ListingPurpose.sale,
                                   onSelected: () => setState(() {
-                                    _purpose = _purpose == ListingPurpose.sale ? null : ListingPurpose.sale;
+                                    _purpose = _purpose == ListingPurpose.sale
+                                        ? null
+                                        : ListingPurpose.sale;
                                   }),
                                 ),
                                 for (final type in PropertyType.values.take(4))
@@ -953,10 +1035,14 @@ class _SearchTabState extends State<_SearchTab> {
                                   ),
                                 for (final bedrooms in [1, 2, 3, 4, 5])
                                   _FilterChip(
-                                    label: bedrooms == 5 ? '5+ beds' : '$bedrooms+ beds',
+                                    label: bedrooms == 5
+                                        ? '5+ beds'
+                                        : '$bedrooms+ beds',
                                     selected: _minBedrooms == bedrooms,
                                     onSelected: () => setState(() {
-                                      _minBedrooms = _minBedrooms == bedrooms ? null : bedrooms;
+                                      _minBedrooms = _minBedrooms == bedrooms
+                                          ? null
+                                          : bedrooms;
                                     }),
                                   ),
                               ],
@@ -1002,14 +1088,13 @@ class _SearchTabState extends State<_SearchTab> {
           SliverToBoxAdapter(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+                constraints:
+                    const BoxConstraints(maxWidth: _wideContentMaxWidth),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 920
-                          ? 2
-                          : 1;
+                      final columns = constraints.maxWidth >= 920 ? 2 : 1;
                       if (columns == 1) {
                         return Column(
                           children: [
@@ -1019,9 +1104,12 @@ class _SearchTabState extends State<_SearchTab> {
                                 child: PropertyCard(
                                   listing: listing,
                                   wide: true,
-                                  isFavorite: widget.favoriteIds.contains(listing.id),
-                                  onTap: () => context.push(AppRoutePaths.propertyDetail(listing.id)),
-                                  onFavoriteTap: () => widget.onFavoriteToggle(listing),
+                                  isFavorite:
+                                      widget.favoriteIds.contains(listing.id),
+                                  onTap: () => context.push(
+                                      AppRoutePaths.propertyDetail(listing.id)),
+                                  onFavoriteTap: () =>
+                                      widget.onFavoriteToggle(listing),
                                 ),
                               ),
                           ],
@@ -1031,7 +1119,8 @@ class _SearchTabState extends State<_SearchTab> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: results.length,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
@@ -1040,9 +1129,12 @@ class _SearchTabState extends State<_SearchTab> {
                         itemBuilder: (context, index) => PropertyCard(
                           listing: results[index],
                           wide: true,
-                          isFavorite: widget.favoriteIds.contains(results[index].id),
-                          onTap: () => context.push(AppRoutePaths.propertyDetail(results[index].id)),
-                          onFavoriteTap: () => widget.onFavoriteToggle(results[index]),
+                          isFavorite:
+                              widget.favoriteIds.contains(results[index].id),
+                          onTap: () => context.push(
+                              AppRoutePaths.propertyDetail(results[index].id)),
+                          onFavoriteTap: () =>
+                              widget.onFavoriteToggle(results[index]),
                         ),
                       );
                     },
@@ -1222,10 +1314,13 @@ class _CategoryRail extends StatelessWidget {
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 15),
               decoration: BoxDecoration(
-                color: isSelected ? context.colors.primary : context.colors.surface,
+                color: isSelected
+                    ? context.colors.primary
+                    : context.colors.surface,
                 borderRadius: BorderRadius.circular(99),
                 border: Border.all(
-                  color: isSelected ? context.colors.primary : context.colors.line,
+                  color:
+                      isSelected ? context.colors.primary : context.colors.line,
                   width: 1.5,
                 ),
               ),
@@ -1267,7 +1362,8 @@ class _HorizontalSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 22),
       child: Column(
         children: [
-          _SectionHeader(title: title, actionLabel: l10n.homeSeeAll, onAction: onSeeAll),
+          _SectionHeader(
+              title: title, actionLabel: l10n.homeSeeAll, onAction: onSeeAll),
           const SizedBox(height: 12),
           SizedBox(
             height: 258,
@@ -1278,7 +1374,8 @@ class _HorizontalSection extends StatelessWidget {
               itemBuilder: (context, index) => PropertyCard(
                 listing: listings[index],
                 isFavorite: favoriteIds.contains(listings[index].id),
-                onTap: () => context.push(AppRoutePaths.propertyDetail(listings[index].id)),
+                onTap: () => context
+                    .push(AppRoutePaths.propertyDetail(listings[index].id)),
                 onFavoriteTap: () => onFavoriteToggle(listings[index]),
               ),
             ),
@@ -1312,7 +1409,8 @@ class _VerticalSection extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         children: [
-          _SectionHeader(title: title, actionLabel: l10n.homeSeeAll, onAction: onSeeAll),
+          _SectionHeader(
+              title: title, actionLabel: l10n.homeSeeAll, onAction: onSeeAll),
           const SizedBox(height: 12),
           ...listings.map(
             (listing) => Padding(
@@ -1321,7 +1419,8 @@ class _VerticalSection extends StatelessWidget {
                 listing: listing,
                 wide: true,
                 isFavorite: favoriteIds.contains(listing.id),
-                onTap: () => context.push(AppRoutePaths.propertyDetail(listing.id)),
+                onTap: () =>
+                    context.push(AppRoutePaths.propertyDetail(listing.id)),
                 onFavoriteTap: () => onFavoriteToggle(listing),
               ),
             ),
@@ -1348,12 +1447,17 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontSize: 18)),
+        Text(title,
+            style: Theme.of(context)
+                .textTheme
+                .headlineSmall
+                ?.copyWith(fontSize: 18)),
         TextButton(
           onPressed: onAction,
           child: Text(
             actionLabel,
-            style: TextStyle(color: context.colors.accentDeep, fontWeight: FontWeight.w800),
+            style: TextStyle(
+                color: context.colors.accentDeep, fontWeight: FontWeight.w800),
           ),
         ),
       ],
@@ -1362,11 +1466,13 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _FavoritesTab extends StatelessWidget {
+  final List<PropertyListing> listings;
   final Set<String> favoriteIds;
   final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onExplore;
 
   const _FavoritesTab({
+    required this.listings,
     required this.favoriteIds,
     required this.onFavoriteToggle,
     required this.onExplore,
@@ -1375,7 +1481,8 @@ class _FavoritesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final favorites = mockPropertyListings.where((listing) => favoriteIds.contains(listing.id)).toList();
+    final favorites =
+        listings.where((listing) => favoriteIds.contains(listing.id)).toList();
 
     return CustomScrollView(
       slivers: [
@@ -1385,7 +1492,8 @@ class _FavoritesTab extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(l10n.navFavorites, style: Theme.of(context).textTheme.headlineSmall),
+                Text(l10n.navFavorites,
+                    style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 6),
                 Text(
                   l10n.favoritesSavedSession,
@@ -1403,9 +1511,11 @@ class _FavoritesTab extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.favorite_border, size: 42, color: context.colors.inkFaint),
+                  Icon(Icons.favorite_border,
+                      size: 42, color: context.colors.inkFaint),
                   const SizedBox(height: 12),
-                  Text(l10n.favoritesEmptyTitle, style: Theme.of(context).textTheme.titleLarge),
+                  Text(l10n.favoritesEmptyTitle,
+                      style: Theme.of(context).textTheme.titleLarge),
                   const SizedBox(height: 6),
                   Text(
                     l10n.favoritesEmptySubtitle,
@@ -1434,12 +1544,104 @@ class _FavoritesTab extends StatelessWidget {
                   listing: listing,
                   wide: true,
                   isFavorite: true,
-                  onTap: () => context.push(AppRoutePaths.propertyDetail(listing.id)),
+                  onTap: () =>
+                      context.push(AppRoutePaths.propertyDetail(listing.id)),
                   onFavoriteTap: () => onFavoriteToggle(listing),
                 );
               },
             ),
           ),
+      ],
+    );
+  }
+}
+
+class _OwnerPostsCard extends StatelessWidget {
+  final List<PropertyListing> listings;
+  final VoidCallback onPostProperty;
+
+  const _OwnerPostsCard({
+    required this.listings,
+    required this.onPostProperty,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _SettingsCard(
+      title: context.tx('My posts'),
+      icon: Icons.home_work_outlined,
+      children: [
+        if (listings.isEmpty) ...[
+          Text(
+            context.tx('You have not posted any properties yet.'),
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: context.colors.inkSoft),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: onPostProperty,
+              icon: const Icon(Icons.add_home_work_outlined),
+              label: Text(context.tx('Post property')),
+            ),
+          ),
+        ] else ...[
+          Text(
+            '${listings.length} ${context.tx('post(s) under your account')}',
+            style: Theme.of(context)
+                .textTheme
+                .bodyMedium
+                ?.copyWith(color: context.colors.inkSoft),
+          ),
+          const SizedBox(height: 12),
+          ...listings.take(6).map(
+                (listing) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: context.colors.bg,
+                    borderRadius: BorderRadius.circular(AppRadius.s),
+                    child: ListTile(
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppRadius.s)),
+                      leading: ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          listing.imageUrl,
+                          width: 54,
+                          height: 54,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(
+                            width: 54,
+                            height: 54,
+                            color: context.colors.primaryPale,
+                            child: Icon(Icons.home_outlined,
+                                color: context.colors.primary),
+                          ),
+                        ),
+                      ),
+                      title: Text(listing.title,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text(listing.locationLabel,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context
+                          .push(AppRoutePaths.propertyDetail(listing.id)),
+                    ),
+                  ),
+                ),
+              ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: onPostProperty,
+              icon: const Icon(Icons.add_home_work_outlined),
+              label: Text(context.tx('Post another')),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1465,8 +1667,10 @@ class _GlassPanel extends StatelessWidget {
           width: double.infinity,
           padding: padding,
           decoration: BoxDecoration(
-            color: context.colors.surface.withValues(alpha: isDark ? 0.62 : 0.78),
-            border: Border.all(color: context.colors.line.withValues(alpha: 0.8)),
+            color:
+                context.colors.surface.withValues(alpha: isDark ? 0.62 : 0.78),
+            border:
+                Border.all(color: context.colors.line.withValues(alpha: 0.8)),
             borderRadius: BorderRadius.circular(AppRadius.m),
           ),
           child: child,
@@ -1508,7 +1712,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
   @override
   void didUpdateWidget(covariant _ChatTab oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.initialConversationId != widget.initialConversationId && widget.initialConversationId != null) {
+    if (oldWidget.initialConversationId != widget.initialConversationId &&
+        widget.initialConversationId != null) {
       setState(() => _selectedConversationId = widget.initialConversationId);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) widget.onThreadChanged(true);
@@ -1537,7 +1742,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(l10n.chatTitle, style: Theme.of(context).textTheme.headlineSmall),
+                    child: Text(l10n.chatTitle,
+                        style: Theme.of(context).textTheme.headlineSmall),
                   ),
                   IconButton.filledTonal(
                     tooltip: l10n.chatNewTooltip,
@@ -1558,7 +1764,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
               child: _ChatEmptyState(
                 icon: Icons.cloud_off_outlined,
                 title: 'Chat is not connected yet',
-                message: 'Run the chat Supabase migration, then reopen this page.',
+                message:
+                    'Run the chat Supabase migration, then reopen this page.',
                 action: OutlinedButton.icon(
                   onPressed: () => ref.invalidate(chatConversationsProvider),
                   icon: const Icon(Icons.refresh),
@@ -1586,7 +1793,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                     return _ConversationTile(
                       conversation: conversations[index],
                       onTap: () {
-                        setState(() => _selectedConversationId = conversations[index].id);
+                        setState(() =>
+                            _selectedConversationId = conversations[index].id);
                         widget.onThreadChanged(true);
                       },
                     );
@@ -1641,9 +1849,11 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                 widget.onThreadChanged(false);
               },
               onCall: () => _callParticipant(selectedConversation),
-              onViewProperty: () => _viewConversationProperty(selectedConversation),
+              onViewProperty: () =>
+                  _viewConversationProperty(selectedConversation),
               onCopyPhone: () => _copyParticipantPhone(selectedConversation),
-              onReport: () => _showMessage(context, 'Report received. We will review this conversation.'),
+              onReport: () => _showMessage(context,
+                  'Report received. We will review this conversation.'),
             ),
             Expanded(
               child: messagesState.when(
@@ -1653,7 +1863,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                   title: 'Could not load messages',
                   message: 'Please check your connection and try again.',
                   action: OutlinedButton.icon(
-                    onPressed: () => ref.invalidate(chatMessagesProvider(selectedId)),
+                    onPressed: () =>
+                        ref.invalidate(chatMessagesProvider(selectedId)),
                     icon: const Icon(Icons.refresh),
                     label: Text(context.tx('Retry')),
                   ),
@@ -1691,20 +1902,26 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                             ActionChip(
                               avatar: const Icon(Icons.close, size: 16),
                               label: Text(context.tx('Close')),
-                              onPressed: () => setState(() => _showQuickActions = false),
+                              onPressed: () =>
+                                  setState(() => _showQuickActions = false),
                             ),
                             ActionChip(
-                              avatar: const Icon(Icons.calendar_month_outlined, size: 16),
+                              avatar: const Icon(Icons.calendar_month_outlined,
+                                  size: 16),
                               label: Text(context.tx('Schedule visit')),
-                              onPressed: () => _quickSend('Can we schedule a visit?'),
+                              onPressed: () =>
+                                  _quickSend('Can we schedule a visit?'),
                             ),
                             ActionChip(
-                              avatar: const Icon(Icons.payments_outlined, size: 16),
+                              avatar:
+                                  const Icon(Icons.payments_outlined, size: 16),
                               label: Text(context.tx('Ask price')),
-                              onPressed: () => _quickSend('Is the price negotiable?'),
+                              onPressed: () =>
+                                  _quickSend('Is the price negotiable?'),
                             ),
                             ActionChip(
-                              avatar: const Icon(Icons.photo_outlined, size: 16),
+                              avatar:
+                                  const Icon(Icons.photo_outlined, size: 16),
                               label: Text(context.tx('Photo')),
                               onPressed: _pickAndSendPhoto,
                             ),
@@ -1713,7 +1930,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                       : ActionChip(
                           avatar: const Icon(Icons.add, size: 16),
                           label: Text(context.tx('Actions')),
-                          onPressed: () => setState(() => _showQuickActions = true),
+                          onPressed: () =>
+                              setState(() => _showQuickActions = true),
                         ),
                 ),
               ),
@@ -1747,9 +1965,14 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
                       onPressed: _isSending ? null : _sendMessage,
                       style: IconButton.styleFrom(
                         backgroundColor: context.colors.primary,
-                        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                        disabledBackgroundColor: context.colors.primary.withValues(alpha: 0.35),
-                        disabledForegroundColor: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.55),
+                        foregroundColor:
+                            Theme.of(context).colorScheme.onPrimary,
+                        disabledBackgroundColor:
+                            context.colors.primary.withValues(alpha: 0.35),
+                        disabledForegroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary
+                            .withValues(alpha: 0.55),
                       ),
                       icon: _isSending
                           ? const SizedBox(
@@ -1785,7 +2008,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
       ref.invalidate(chatConversationsProvider);
       ref.invalidate(chatMessagesProvider(selectedConversationId));
     } catch (_) {
-      if (mounted) _showMessage(context, 'Could not send the message. Please try again.');
+      if (mounted)
+        _showMessage(context, 'Could not send the message. Please try again.');
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
@@ -1821,7 +2045,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
       ref.invalidate(chatConversationsProvider);
       ref.invalidate(chatMessagesProvider(selectedConversationId));
     } catch (_) {
-      if (mounted) _showMessage(context, 'Could not attach the photo. Please try again.');
+      if (mounted)
+        _showMessage(context, 'Could not attach the photo. Please try again.');
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
@@ -1855,7 +2080,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
   void _viewConversationProperty(ChatConversation conversation) {
     final propertyId = conversation.propertyId;
     if (propertyId == null || propertyId.isEmpty) {
-      _showMessage(context, 'This conversation is not linked to a property page.');
+      _showMessage(
+          context, 'This conversation is not linked to a property page.');
       return;
     }
     context.push(AppRoutePaths.propertyDetail(propertyId));
@@ -1868,7 +2094,8 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
   }
 
   void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 }
 
@@ -1895,11 +2122,16 @@ class _ChatEmptyState extends StatelessWidget {
           children: [
             Icon(icon, size: 42, color: context.colors.primary),
             const SizedBox(height: 14),
-            Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+            Text(title,
+                style: Theme.of(context).textTheme.titleLarge,
+                textAlign: TextAlign.center),
             const SizedBox(height: 8),
             Text(
               message,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.inkSoft),
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: context.colors.inkSoft),
               textAlign: TextAlign.center,
             ),
             if (action != null) ...[
@@ -1943,9 +2175,11 @@ class _ConversationTile extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(conversation.participantName, style: Theme.of(context).textTheme.titleMedium),
+                          child: Text(conversation.participantName,
+                              style: Theme.of(context).textTheme.titleMedium),
                         ),
-                        Text(conversation.timeLabel, style: Theme.of(context).textTheme.labelSmall),
+                        Text(conversation.timeLabel,
+                            style: Theme.of(context).textTheme.labelSmall),
                       ],
                     ),
                     const SizedBox(height: 4),
@@ -1968,14 +2202,18 @@ class _ConversationTile extends StatelessWidget {
                         ),
                         if (conversation.unreadCount > 0)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
                             decoration: BoxDecoration(
                               color: context.colors.accent,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
                               '${conversation.unreadCount}',
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
                                     color: Colors.black,
                                     fontWeight: FontWeight.w900,
                                   ),
@@ -2028,13 +2266,18 @@ class _ChatThreadHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(conversation.participantName, style: Theme.of(context).textTheme.titleMedium),
+                    Text(conversation.participantName,
+                        style: Theme.of(context).textTheme.titleMedium),
                     Text(
-                      conversation.isOnline ? 'Online' : conversation.propertyTitle,
+                      conversation.isOnline
+                          ? 'Online'
+                          : conversation.propertyTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: conversation.isOnline ? context.colors.success : context.colors.inkSoft,
+                            color: conversation.isOnline
+                                ? context.colors.success
+                                : context.colors.inkSoft,
                           ),
                     ),
                   ],
@@ -2112,7 +2355,9 @@ class _ChatAvatar extends StatelessWidget {
           backgroundColor: context.colors.primaryPale,
           foregroundColor: context.colors.primary,
           child: Text(
-            conversation.participantName.isEmpty ? '?' : conversation.participantName.substring(0, 1),
+            conversation.participantName.isEmpty
+                ? '?'
+                : conversation.participantName.substring(0, 1),
             style: const TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
@@ -2183,7 +2428,9 @@ class _MessageBubble extends StatelessWidget {
                   Icon(
                     Icons.image_outlined,
                     size: 16,
-                    color: isMine ? Theme.of(context).colorScheme.onPrimary : context.colors.primary,
+                    color: isMine
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : context.colors.primary,
                   ),
                   const SizedBox(width: 5),
                   Flexible(
@@ -2192,7 +2439,9 @@ class _MessageBubble extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: isMine ? Theme.of(context).colorScheme.onPrimary : context.colors.ink,
+                            color: isMine
+                                ? Theme.of(context).colorScheme.onPrimary
+                                : context.colors.ink,
                             fontWeight: FontWeight.w800,
                           ),
                     ),
@@ -2204,7 +2453,9 @@ class _MessageBubble extends StatelessWidget {
             Text(
               message.text,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: isMine ? Theme.of(context).colorScheme.onPrimary : context.colors.ink,
+                    color: isMine
+                        ? Theme.of(context).colorScheme.onPrimary
+                        : context.colors.ink,
                     fontWeight: isMine ? FontWeight.w600 : null,
                   ),
             ),
@@ -2213,7 +2464,10 @@ class _MessageBubble extends StatelessWidget {
               message.time,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: isMine
-                        ? Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.68)
+                        ? Theme.of(context)
+                            .colorScheme
+                            .onPrimary
+                            .withValues(alpha: 0.68)
                         : context.colors.inkFaint,
                   ),
             ),
@@ -2225,9 +2479,13 @@ class _MessageBubble extends StatelessWidget {
 }
 
 class _ProfileTab extends ConsumerStatefulWidget {
+  final List<PropertyListing> listings;
   final VoidCallback onSignOut;
 
-  const _ProfileTab({required this.onSignOut});
+  const _ProfileTab({
+    required this.listings,
+    required this.onSignOut,
+  });
 
   @override
   ConsumerState<_ProfileTab> createState() => _ProfileTabState();
@@ -2251,12 +2509,15 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     final settings = ref.watch(appSettingsControllerProvider);
     final profile = ref.watch(profileDetailsControllerProvider).details;
     final usageIntent = ref.watch(usageIntentControllerProvider).selectedIntent;
+    final currentUserId = ref.watch(authControllerProvider).valueOrNull?.id;
     final locationState = ref.watch(locationControllerProvider);
     final locationController = ref.read(locationControllerProvider.notifier);
-    final regionOptions = ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
+    final regionOptions =
+        ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
     final selectedLocation = locationState.selectedLocation;
     final editableLocation = selectedLocation ?? ethiopiaLocationOptions.first;
-    final locationError = locationFailureText(l10n, locationState.failureReason);
+    final locationError =
+        locationFailureText(l10n, locationState.failureReason);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
@@ -2266,14 +2527,26 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 860;
-              final profileName = profile.fullName.isEmpty ? l10n.profileDefaultName : profile.fullName;
-              final profileEmail = profile.email.isEmpty ? l10n.profileCompleteDetails : profile.email;
+              final profileName = profile.fullName.isEmpty
+                  ? l10n.profileDefaultName
+                  : profile.fullName;
+              final profileEmail = profile.email.isEmpty
+                  ? l10n.profileCompleteDetails
+                  : profile.email;
               final isOwnerProfile = usageIntent == UsageIntent.seller;
-              final ownerRole = isOwnerProfile ? 'Owner / Landlord' : 'Buyer account';
+              final ownerPosts = currentUserId == null
+                  ? <PropertyListing>[]
+                  : widget.listings
+                      .where((listing) => listing.ownerId == currentUserId)
+                      .toList();
+              final ownerRole =
+                  isOwnerProfile ? 'Owner / Landlord' : 'Buyer account';
               final ownerLocation = selectedLocation == null
                   ? l10n.locationPendingText
                   : '${selectedLocation.city}, ${selectedLocation.region}';
-              final phoneText = profile.phoneNumber.isEmpty ? l10n.profilePhoneHint : profile.phoneNumber;
+              final phoneText = profile.phoneNumber.isEmpty
+                  ? l10n.profilePhoneHint
+                  : profile.phoneNumber;
 
               final publicProfile = GlassPanel(
                 width: double.infinity,
@@ -2283,7 +2556,9 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                     ? context.colors.surface.withValues(alpha: 0.58)
                     : context.colors.surface.withValues(alpha: 0.82),
                 border: Border.all(
-                  color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.82),
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.10)
+                      : Colors.white.withValues(alpha: 0.82),
                 ),
                 child: LayoutBuilder(
                   builder: (context, cardConstraints) {
@@ -2294,16 +2569,21 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       decoration: BoxDecoration(
                         color: context.colors.primaryPale,
                         borderRadius: BorderRadius.circular(AppRadius.m),
-                        border: Border.all(color: context.colors.primary.withValues(alpha: 0.16)),
-                        image: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
+                        border: Border.all(
+                            color:
+                                context.colors.primary.withValues(alpha: 0.16)),
+                        image: profile.avatarUrl == null ||
+                                profile.avatarUrl!.isEmpty
                             ? null
                             : DecorationImage(
                                 image: NetworkImage(profile.avatarUrl!),
                                 fit: BoxFit.cover,
                               ),
                       ),
-                      child: profile.avatarUrl == null || profile.avatarUrl!.isEmpty
-                          ? Icon(Icons.person, size: 46, color: context.colors.primary)
+                      child: profile.avatarUrl == null ||
+                              profile.avatarUrl!.isEmpty
+                          ? Icon(Icons.person,
+                              size: 46, color: context.colors.primary)
                           : null,
                     );
 
@@ -2317,11 +2597,17 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(profileName, style: Theme.of(context).textTheme.titleLarge),
+                                  Text(profileName,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge),
                                   const SizedBox(height: 2),
                                   Text(
                                     ownerRole,
-                                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
                                           color: context.colors.primary,
                                           fontWeight: FontWeight.w800,
                                         ),
@@ -2329,14 +2615,18 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                                   const SizedBox(height: 6),
                                   Row(
                                     children: [
-                                      Icon(Icons.location_on_outlined, size: 17, color: context.colors.inkSoft),
+                                      Icon(Icons.location_on_outlined,
+                                          size: 17,
+                                          color: context.colors.inkSoft),
                                       const SizedBox(width: 5),
                                       Expanded(
                                         child: Text(
                                           ownerLocation,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context).textTheme.bodySmall,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
                                         ),
                                       ),
                                     ],
@@ -2344,12 +2634,14 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                                 ],
                               ),
                             ),
-                            Icon(Icons.bookmark_border, color: context.colors.inkFaint),
+                            Icon(Icons.bookmark_border,
+                                color: context.colors.inkFaint),
                           ],
                         ),
                         if (isOwnerProfile) ...[
                           const SizedBox(height: 10),
-                          const _OwnerRatingSummary(score: '8.6', reviews: '24 landlord reviews'),
+                          const _OwnerRatingSummary(
+                              score: '8.6', reviews: '24 landlord reviews'),
                         ],
                         const SizedBox(height: 12),
                         Wrap(
@@ -2357,17 +2649,20 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                           runSpacing: 10,
                           children: [
                             FilledButton.icon(
-                              onPressed: () => _showSnack(context, 'Messaging is coming in the next build.'),
+                              onPressed: () => _showSnack(context,
+                                  'Messaging is coming in the next build.'),
                               icon: const Icon(Icons.chat_bubble_outline),
                               label: Text(context.tx('Message')),
                             ),
                             OutlinedButton.icon(
-                              onPressed: () => _showSnack(context, 'This profile uses verified contact details.'),
+                              onPressed: () => _showSnack(context,
+                                  'This profile uses verified contact details.'),
                               icon: const Icon(Icons.verified_user_outlined),
                               label: Text(context.tx('Verified contact')),
                             ),
                             TextButton.icon(
-                              onPressed: () => context.push(AppRoutePaths.about),
+                              onPressed: () =>
+                                  context.push(AppRoutePaths.about),
                               icon: const Icon(Icons.info_outline),
                               label: Text(context.tx('About')),
                             ),
@@ -2380,8 +2675,12 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                             _ProfileInfoItem('Email', profileEmail),
                             _ProfileInfoItem('Location', ownerLocation),
                             _ProfileInfoItem(
-                              isOwnerProfile ? 'Active listings' : 'Saved homes',
-                              isOwnerProfile ? '4 verified homes' : 'Favorites ready',
+                              isOwnerProfile
+                                  ? 'Active listings'
+                                  : 'Saved homes',
+                              isOwnerProfile
+                                  ? '4 verified homes'
+                                  : 'Favorites ready',
                             ),
                           ],
                         ),
@@ -2414,13 +2713,16 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
               final preferencePanel = Align(
                 alignment: Alignment.centerRight,
                 child: GlassPanel(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   radius: AppRadius.m,
                   color: isDark
                       ? context.colors.surface.withValues(alpha: 0.52)
                       : context.colors.surface.withValues(alpha: 0.76),
                   border: Border.all(
-                    color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.76),
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.10)
+                        : Colors.white.withValues(alpha: 0.76),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -2431,10 +2733,14 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                         settings: settings,
                         l10n: l10n,
                         onThemeChanged: (mode) {
-                          ref.read(appSettingsControllerProvider.notifier).setThemeMode(mode);
+                          ref
+                              .read(appSettingsControllerProvider.notifier)
+                              .setThemeMode(mode);
                         },
                         onLanguageChanged: (language) {
-                          ref.read(appSettingsControllerProvider.notifier).setLanguage(language);
+                          ref
+                              .read(appSettingsControllerProvider.notifier)
+                              .setLanguage(language);
                         },
                       ),
                     ],
@@ -2451,7 +2757,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       child: _SellerToolsCard(
                         isSeller: true,
                         l10n: l10n,
-                        onPostProperty: () => context.push(AppRoutePaths.postProperty),
+                        onPostProperty: () =>
+                            context.push(AppRoutePaths.postProperty),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -2469,16 +2776,20 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                           label: Text(l10n.profileSignOut),
                         ),
                         OutlinedButton.icon(
-                          onPressed: _isDeletingAccount ? null : _confirmDeleteAccount,
+                          onPressed:
+                              _isDeletingAccount ? null : _confirmDeleteAccount,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: context.colors.danger,
-                            side: BorderSide(color: context.colors.danger.withValues(alpha: 0.55)),
+                            side: BorderSide(
+                                color: context.colors.danger
+                                    .withValues(alpha: 0.55)),
                           ),
                           icon: _isDeletingAccount
                               ? const SizedBox(
                                   width: 18,
                                   height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
                                 )
                               : const Icon(Icons.delete_forever_outlined),
                           label: Text(context.tx('Delete account')),
@@ -2515,34 +2826,48 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                         runSpacing: 10,
                         children: [
                           FilledButton.icon(
-                            onPressed: locationState.isDetecting ? null : locationController.detectLocation,
+                            onPressed: locationState.isDetecting
+                                ? null
+                                : locationController.detectLocation,
                             style: FilledButton.styleFrom(
-                              backgroundColor: isDark ? context.colors.accent : context.colors.primary,
-                              foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              backgroundColor: isDark
+                                  ? context.colors.accent
+                                  : context.colors.primary,
+                              foregroundColor: isDark
+                                  ? const Color(0xFF1E1506)
+                                  : Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 13),
                             ),
                             icon: const Icon(Icons.my_location),
-                            label: Text(locationState.isDetecting ? l10n.locationDetectingButton : l10n.locationDetectButton),
+                            label: Text(locationState.isDetecting
+                                ? l10n.locationDetectingButton
+                                : l10n.locationDetectButton),
                           ),
                           OutlinedButton.icon(
                             onPressed: locationController.chooseManualEntry,
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 13),
                             ),
                             icon: const Icon(Icons.edit_location_alt_outlined),
                             label: Text(l10n.locationManualButton),
                           ),
                           OutlinedButton.icon(
-                            onPressed: () => context.push(AppRoutePaths.locationMap),
+                            onPressed: () =>
+                                context.push(AppRoutePaths.locationMap),
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 13),
                             ),
                             icon: const Icon(Icons.map_outlined),
                             label: Text(context.tx('Pick on map')),
                           ),
                         ],
                       ),
-                      if (locationState.isDetecting || locationState.isSaving || locationState.isLoadingSavedLocation) ...[
+                      if (locationState.isDetecting ||
+                          locationState.isSaving ||
+                          locationState.isLoadingSavedLocation) ...[
                         const SizedBox(height: 12),
                         LinearProgressIndicator(color: context.colors.accent),
                       ],
@@ -2561,19 +2886,36 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                         Align(
                           alignment: Alignment.centerRight,
                           child: FilledButton.icon(
-                            onPressed: locationState.isSaving ? null : locationController.confirmLocation,
+                            onPressed: locationState.isSaving
+                                ? null
+                                : locationController.confirmLocation,
                             style: FilledButton.styleFrom(
-                              backgroundColor: isDark ? context.colors.accent : context.colors.primary,
-                              foregroundColor: isDark ? const Color(0xFF1E1506) : Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                              backgroundColor: isDark
+                                  ? context.colors.accent
+                                  : context.colors.primary,
+                              foregroundColor: isDark
+                                  ? const Color(0xFF1E1506)
+                                  : Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 13),
                             ),
                             icon: const Icon(Icons.check_circle_outline),
-                            label: Text(locationState.isSaving ? l10n.profileSavingLocation : l10n.profileSaveLocation),
+                            label: Text(locationState.isSaving
+                                ? l10n.profileSavingLocation
+                                : l10n.profileSaveLocation),
                           ),
                         ),
                       ],
                     ],
                   ),
+                  if (isOwnerProfile) ...[
+                    const SizedBox(height: 10),
+                    _OwnerPostsCard(
+                      listings: ownerPosts,
+                      onPostProperty: () =>
+                          context.push(AppRoutePaths.postProperty),
+                    ),
+                  ],
                 ],
               );
 
@@ -2639,7 +2981,9 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     if (password == null || password.isEmpty) return;
 
     setState(() => _isDeletingAccount = true);
-    final error = await ref.read(authControllerProvider.notifier).deleteAccount(password: password);
+    final error = await ref
+        .read(authControllerProvider.notifier)
+        .deleteAccount(password: password);
     if (!mounted) return;
     setState(() => _isDeletingAccount = false);
     if (error != null) {
@@ -2676,7 +3020,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            context.tx('This will permanently delete your account and related data. Enter your password to confirm.'),
+            context.tx(
+                'This will permanently delete your account and related data. Enter your password to confirm.'),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
@@ -2688,8 +3033,11 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               labelText: context.tx('Password'),
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
-                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+                icon: Icon(_obscurePassword
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined),
               ),
             ),
             onSubmitted: (_) => _submit(),
@@ -2750,7 +3098,10 @@ class _OwnerRatingSummary extends StatelessWidget {
         ),
         Text(
           reviews,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context)
+              .textTheme
+              .bodySmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );
@@ -2774,7 +3125,8 @@ class _ProfileInfoGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoColumns = constraints.maxWidth >= 520;
-        final itemWidth = twoColumns ? (constraints.maxWidth - 10) / 2 : constraints.maxWidth;
+        final itemWidth =
+            twoColumns ? (constraints.maxWidth - 10) / 2 : constraints.maxWidth;
 
         return Wrap(
           spacing: 10,
@@ -2786,7 +3138,9 @@ class _ProfileInfoGrid extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: context.colors.surface.withValues(
-                      alpha: Theme.of(context).brightness == Brightness.dark ? 0.42 : 0.64,
+                      alpha: Theme.of(context).brightness == Brightness.dark
+                          ? 0.42
+                          : 0.64,
                     ),
                     borderRadius: BorderRadius.circular(AppRadius.s),
                     border: Border.all(
@@ -2796,23 +3150,28 @@ class _ProfileInfoGrid extends StatelessWidget {
                     ),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           item.label.toUpperCase(),
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: context.colors.inkFaint,
-                                fontWeight: FontWeight.w900,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: context.colors.inkFaint,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                         ),
                         const SizedBox(height: 3),
                         Text(
                           item.value,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodyMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
@@ -2862,7 +3221,8 @@ class _SettingsCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: context.colors.primaryPale,
                   borderRadius: BorderRadius.circular(AppRadius.s),
-                  border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
+                  border: Border.all(
+                      color: context.colors.primary.withValues(alpha: 0.18)),
                 ),
                 child: Icon(icon, color: context.colors.primary, size: 18),
               ),
@@ -2902,9 +3262,18 @@ class _PreferenceMenuBar extends StatelessWidget {
             label: l10n.profileThemeLabel,
             valueLabel: _themeLabel(settings.themeMode),
             items: [
-              _PreferenceMenuOption(value: ThemeMode.system, label: l10n.commonSystem, icon: Icons.brightness_auto),
-              _PreferenceMenuOption(value: ThemeMode.light, label: l10n.commonLight, icon: Icons.light_mode_outlined),
-              _PreferenceMenuOption(value: ThemeMode.dark, label: l10n.commonDark, icon: Icons.dark_mode_outlined),
+              _PreferenceMenuOption(
+                  value: ThemeMode.system,
+                  label: l10n.commonSystem,
+                  icon: Icons.brightness_auto),
+              _PreferenceMenuOption(
+                  value: ThemeMode.light,
+                  label: l10n.commonLight,
+                  icon: Icons.light_mode_outlined),
+              _PreferenceMenuOption(
+                  value: ThemeMode.dark,
+                  label: l10n.commonDark,
+                  icon: Icons.dark_mode_outlined),
             ],
             onSelected: onThemeChanged,
           ),
@@ -2914,9 +3283,18 @@ class _PreferenceMenuBar extends StatelessWidget {
             label: l10n.profileLanguageLabel,
             valueLabel: _languageLabel(settings.language),
             items: [
-              _PreferenceMenuOption(value: AppLanguage.system, label: l10n.commonSystem, icon: Icons.language),
-              _PreferenceMenuOption(value: AppLanguage.english, label: l10n.commonEnglish, icon: Icons.translate),
-              _PreferenceMenuOption(value: AppLanguage.amharic, label: l10n.commonAmharic, icon: Icons.translate),
+              _PreferenceMenuOption(
+                  value: AppLanguage.system,
+                  label: l10n.commonSystem,
+                  icon: Icons.language),
+              _PreferenceMenuOption(
+                  value: AppLanguage.english,
+                  label: l10n.commonEnglish,
+                  icon: Icons.translate),
+              _PreferenceMenuOption(
+                  value: AppLanguage.amharic,
+                  label: l10n.commonAmharic,
+                  icon: Icons.translate),
             ],
             onSelected: onLanguageChanged,
           ),
@@ -3008,12 +3386,16 @@ class _PreferencePopupButton<T> extends StatelessWidget {
                   valueLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
               ],
             ),
             const SizedBox(width: 6),
-            Icon(Icons.keyboard_arrow_down, size: 18, color: context.colors.inkSoft),
+            Icon(Icons.keyboard_arrow_down,
+                size: 18, color: context.colors.inkSoft),
           ],
         ),
       ),
@@ -3051,7 +3433,9 @@ class _SellerToolsCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       radius: AppRadius.m,
       color: isSeller
-          ? context.colors.primaryPale.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.42 : 0.62)
+          ? context.colors.primaryPale.withValues(
+              alpha:
+                  Theme.of(context).brightness == Brightness.dark ? 0.42 : 0.62)
           : null,
       border: Border.all(
         color: Theme.of(context).brightness == Brightness.dark
@@ -3069,16 +3453,19 @@ class _SellerToolsCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: context.colors.primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(AppRadius.s),
-                  border: Border.all(color: context.colors.primary.withValues(alpha: 0.18)),
+                  border: Border.all(
+                      color: context.colors.primary.withValues(alpha: 0.18)),
                 ),
-                child: Icon(Icons.add_home_work_outlined, color: context.colors.primary, size: 18),
+                child: Icon(Icons.add_home_work_outlined,
+                    color: context.colors.primary, size: 18),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.profileSellerToolsTitle, style: Theme.of(context).textTheme.titleSmall),
+                    Text(l10n.profileSellerToolsTitle,
+                        style: Theme.of(context).textTheme.titleSmall),
                     const SizedBox(height: 2),
                     Text(
                       isSeller
@@ -3096,7 +3483,8 @@ class _SellerToolsCard extends StatelessWidget {
             onPressed: onPostProperty,
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.s)),
             ),
             icon: const Icon(Icons.photo_camera_outlined),
             label: Text(l10n.profilePostPropertyWithPhotos),
@@ -3125,7 +3513,9 @@ class _LocationSummary extends StatelessWidget {
           ? context.colors.surface.withValues(alpha: 0.50)
           : context.colors.primaryPale.withValues(alpha: 0.66),
       border: Border.all(
-        color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.76),
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.white.withValues(alpha: 0.76),
       ),
       child: Row(
         children: [
@@ -3136,7 +3526,8 @@ class _LocationSummary extends StatelessWidget {
               color: context.colors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(AppRadius.s),
             ),
-            child: Icon(Icons.location_on_outlined, color: context.colors.primary, size: 20),
+            child: Icon(Icons.location_on_outlined,
+                color: context.colors.primary, size: 20),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -3204,13 +3595,15 @@ class _NotificationsSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.notificationsTitle, style: Theme.of(context).textTheme.titleLarge),
+          Text(l10n.notificationsTitle,
+              style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
           ListTile(
             leading: const Icon(Icons.verified_outlined),
             title: Text(l10n.notificationsVerifiedTitle),
             subtitle: Text(l10n.notificationsVerifiedSubtitle),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.s)),
           ),
           const SizedBox(height: 8),
           SizedBox(

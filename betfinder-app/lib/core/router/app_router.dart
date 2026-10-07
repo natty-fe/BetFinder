@@ -17,7 +17,9 @@ import '../../features/onboarding/application/usage_intent_providers.dart';
 import '../../features/onboarding/presentation/screens/usage_intent_screen.dart';
 import '../../features/profile/application/profile_details_controller.dart';
 import '../../features/profile/presentation/screens/profile_details_onboarding_screen.dart';
+import '../../features/properties/application/property_listings_provider.dart';
 import '../../features/properties/data/mock_property_listings.dart';
+import '../../features/properties/domain/entities/property_listing.dart';
 import '../../features/properties/presentation/screens/post_property_screen.dart';
 import '../../features/properties/presentation/screens/property_detail_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
@@ -126,19 +128,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '${AppRoutePaths.property}/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id'] ?? '';
-          for (final listing in mockPropertyListings) {
-            if (listing.id == id) {
-              return PropertyDetailScreen(listing: listing);
-            }
-          }
-          return const _PropertyUnavailableScreen();
-        },
+        builder: (context, state) =>
+            _PropertyDetailRoute(id: state.pathParameters['id'] ?? ''),
       ),
     ],
   );
 });
+
+class _PropertyDetailRoute extends ConsumerWidget {
+  final String id;
+
+  const _PropertyDetailRoute({required this.id});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final listing =
+        _findListing(id, ref.watch(propertyListingsProvider).valueOrNull) ??
+            _findListing(id, mockPropertyListings);
+    if (listing != null) return PropertyDetailScreen(listing: listing);
+
+    return const _PropertyUnavailableScreen();
+  }
+
+  PropertyListing? _findListing(String id, List<PropertyListing>? listings) {
+    if (listings == null) return null;
+    for (final listing in listings) {
+      if (listing.id == id) return listing;
+    }
+    return null;
+  }
+}
 
 class _PropertyUnavailableScreen extends StatelessWidget {
   const _PropertyUnavailableScreen();
@@ -160,9 +179,10 @@ class _PropertyUnavailableScreen extends StatelessWidget {
 String? _redirect(Ref ref, GoRouterState state) {
   final authState = ref.read(authControllerProvider);
   final currentPath = state.matchedLocation;
+  final isPublicPath = _isPublicPath(currentPath);
 
-  final shouldHoldSplash =
-      currentPath == AppRoutePaths.splash && DateTime.now().difference(_appLaunchTime) < _minimumSplashDuration;
+  final shouldHoldSplash = currentPath == AppRoutePaths.splash &&
+      DateTime.now().difference(_appLaunchTime) < _minimumSplashDuration;
   if (shouldHoldSplash) {
     return null;
   }
@@ -172,12 +192,13 @@ String? _redirect(Ref ref, GoRouterState state) {
   }
 
   if (authState.isLoading) {
-    if (currentPath == AppRoutePaths.auth) {
+    if (isPublicPath) {
       return null;
     }
-    final waitedTooLong = DateTime.now().difference(_appLaunchTime) > _maximumSplashAuthWait;
+    final waitedTooLong =
+        DateTime.now().difference(_appLaunchTime) > _maximumSplashAuthWait;
     if (currentPath == AppRoutePaths.splash && waitedTooLong) {
-      return AppRoutePaths.auth;
+      return AppRoutePaths.home;
     }
     return currentPath == AppRoutePaths.splash ? null : AppRoutePaths.splash;
   }
@@ -188,7 +209,11 @@ String? _redirect(Ref ref, GoRouterState state) {
   final locationState = ref.read(locationControllerProvider);
 
   if (!isSignedIn) {
-    return currentPath == AppRoutePaths.auth ? null : AppRoutePaths.auth;
+    return isPublicPath ? null : AppRoutePaths.auth;
+  }
+
+  if (_isPublicBrowsePath(currentPath)) {
+    return null;
   }
 
   if (!usageIntentState.hasLoaded) {
@@ -197,7 +222,9 @@ String? _redirect(Ref ref, GoRouterState state) {
   }
 
   if (!usageIntentState.isConfirmed) {
-    return currentPath == AppRoutePaths.usageIntent ? null : AppRoutePaths.usageIntent;
+    return currentPath == AppRoutePaths.usageIntent
+        ? null
+        : AppRoutePaths.usageIntent;
   }
 
   if (!profileDetailsState.hasLoaded) {
@@ -206,11 +233,14 @@ String? _redirect(Ref ref, GoRouterState state) {
   }
 
   if (!profileDetailsState.isComplete) {
-    return currentPath == AppRoutePaths.profileDetails ? null : AppRoutePaths.profileDetails;
+    return currentPath == AppRoutePaths.profileDetails
+        ? null
+        : AppRoutePaths.profileDetails;
   }
 
   if (!locationState.isConfirmed) {
-    final onLocationFlow = currentPath == AppRoutePaths.location || currentPath == AppRoutePaths.locationMap;
+    final onLocationFlow = currentPath == AppRoutePaths.location ||
+        currentPath == AppRoutePaths.locationMap;
     return onLocationFlow ? null : AppRoutePaths.location;
   }
 
@@ -220,4 +250,17 @@ String? _redirect(Ref ref, GoRouterState state) {
       currentPath == AppRoutePaths.profileDetails ||
       currentPath == AppRoutePaths.locationMap;
   return onEntryScreen ? AppRoutePaths.home : null;
+}
+
+bool _isPublicPath(String path) {
+  return path == AppRoutePaths.splash ||
+      path == AppRoutePaths.auth ||
+      path == AppRoutePaths.resetPassword ||
+      _isPublicBrowsePath(path);
+}
+
+bool _isPublicBrowsePath(String path) {
+  return path == AppRoutePaths.home ||
+      path == AppRoutePaths.about ||
+      path.startsWith('${AppRoutePaths.property}/');
 }

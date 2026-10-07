@@ -3,7 +3,7 @@
 /// Deliberately NOT the Supabase `User` object — that type carries
 /// Supabase-specific metadata and would tie every feature that needs
 /// "who is logged in" to the auth SDK. This entity carries only what
-/// ቤትFinder's domain actually cares about.
+/// የኔ ቤት's domain actually cares about.
 class AppUser {
   final String id;
   final String phoneNumber;

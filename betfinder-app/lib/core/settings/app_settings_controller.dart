@@ -12,7 +12,7 @@ class AppSettingsState {
   final AppLanguage language;
 
   const AppSettingsState({
-    this.displayName = 'ቤትFinder user',
+    this.displayName = 'የኔ ቤት user',
     this.themeMode = ThemeMode.light,
     this.language = AppLanguage.system,
   });

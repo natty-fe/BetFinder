@@ -431,7 +431,7 @@ abstract class AppLocalizations {
   /// No description provided for @authCreateAccountTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create your ቤትFinder account'**
+  /// **'Create your የኔ ቤት account'**
   String get authCreateAccountTitle;
 
   /// No description provided for @authCreateAccountSubtitle.
@@ -503,7 +503,7 @@ abstract class AppLocalizations {
   /// No description provided for @profileDefaultName.
   ///
   /// In en, this message translates to:
-  /// **'ቤትFinder user'**
+  /// **'የኔ ቤት user'**
   String get profileDefaultName;
 
   /// No description provided for @profileCompleteDetails.
@@ -701,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationOnboardingSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'ቤትFinder uses your country, region, city, subcity, and woreda to show relevant properties in Ethiopia.'**
+  /// **'የኔ ቤት uses your country, region, city, subcity, and woreda to show relevant properties in Ethiopia.'**
   String get locationOnboardingSubtitle;
 
   /// No description provided for @locationDetectedLabel.
@@ -809,7 +809,7 @@ abstract class AppLocalizations {
   /// No description provided for @locationErrorOutsideEthiopia.
   ///
   /// In en, this message translates to:
-  /// **'ቤትFinder is Ethiopia-only for V1. Choose an Ethiopian location manually.'**
+  /// **'የኔ ቤት is Ethiopia-only for V1. Choose an Ethiopian location manually.'**
   String get locationErrorOutsideEthiopia;
 
   /// No description provided for @locationErrorSaveFailed.

@@ -7,6 +7,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../auth/application/auth_providers.dart';
 import '../../../chat/application/chat_providers.dart';
 import '../../../chat/data/chat_repository.dart';
 import '../../data/services/property_translation_service.dart';
@@ -18,7 +19,8 @@ class PropertyDetailScreen extends ConsumerStatefulWidget {
   const PropertyDetailScreen({required this.listing, super.key});
 
   @override
-  ConsumerState<PropertyDetailScreen> createState() => _PropertyDetailScreenState();
+  ConsumerState<PropertyDetailScreen> createState() =>
+      _PropertyDetailScreenState();
 }
 
 class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
@@ -37,8 +39,10 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
   Widget build(BuildContext context) {
     final listing = widget.listing;
     final l10n = AppLocalizations.of(context);
-    final formattedPrice = NumberFormat.decimalPattern().format(listing.priceEtb);
-    final pricePeriod = listing.purpose == ListingPurpose.rent ? l10n.homePricePeriodMonth : '';
+    final formattedPrice =
+        NumberFormat.decimalPattern().format(listing.priceEtb);
+    final pricePeriod =
+        listing.purpose == ListingPurpose.rent ? l10n.homePricePeriodMonth : '';
     final description = _currentDescription(listing);
 
     return Scaffold(
@@ -63,7 +67,8 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
               background: listing.imageUrl.isEmpty
                   ? ColoredBox(
                       color: context.colors.primaryPale,
-                      child: Icon(Icons.apartment, color: context.colors.primary, size: 56),
+                      child: Icon(Icons.apartment,
+                          color: context.colors.primary, size: 56),
                     )
                   : Image.network(
                       listing.imageUrl,
@@ -72,12 +77,14 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                         if (loadingProgress == null) return child;
                         return ColoredBox(
                           color: context.colors.primaryPale,
-                          child: Icon(Icons.apartment, color: context.colors.primary, size: 56),
+                          child: Icon(Icons.apartment,
+                              color: context.colors.primary, size: 56),
                         );
                       },
                       errorBuilder: (context, error, stackTrace) => ColoredBox(
                         color: context.colors.primaryPale,
-                        child: Icon(Icons.apartment, color: context.colors.primary, size: 56),
+                        child: Icon(Icons.apartment,
+                            color: context.colors.primary, size: 56),
                       ),
                     ),
             ),
@@ -90,20 +97,27 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                 children: [
                   Row(
                     children: [
-                      if (listing.isVerified) _DetailPill(icon: Icons.verified, label: l10n.homeVerified),
+                      if (listing.isVerified)
+                        _DetailPill(
+                            icon: Icons.verified, label: l10n.homeVerified),
                       if (listing.isVerified) const SizedBox(width: 8),
-                      _DetailPill(icon: Icons.speed_outlined, label: l10n.homeQualityScore(listing.qualityScore)),
+                      _DetailPill(
+                          icon: Icons.speed_outlined,
+                          label: l10n.homeQualityScore(listing.qualityScore)),
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(listing.title, style: Theme.of(context).textTheme.headlineSmall),
+                  Text(listing.title,
+                      style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      Icon(Icons.location_on_outlined, size: 18, color: context.colors.inkSoft),
+                      Icon(Icons.location_on_outlined,
+                          size: 18, color: context.colors.inkSoft),
                       const SizedBox(width: 4),
                       Expanded(
-                        child: Text(listing.locationLabel, style: Theme.of(context).textTheme.bodyMedium),
+                        child: Text(listing.locationLabel,
+                            style: Theme.of(context).textTheme.bodyMedium),
                       ),
                     ],
                   ),
@@ -120,23 +134,37 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     spacing: 10,
                     runSpacing: 10,
                     children: [
-                      _FactTile(icon: Icons.bed_outlined, label: '${listing.bedrooms} bedrooms'),
-                      _FactTile(icon: Icons.bathtub_outlined, label: '${listing.bathrooms} bathrooms'),
+                      _FactTile(
+                          icon: Icons.bed_outlined,
+                          label: '${listing.bedrooms} bedrooms'),
+                      _FactTile(
+                          icon: Icons.bathtub_outlined,
+                          label: '${listing.bathrooms} bathrooms'),
                       _FactTile(
                         icon: Icons.square_foot_outlined,
-                        label: l10n.homeAreaSquareMeters(listing.areaSquareMeters),
+                        label:
+                            l10n.homeAreaSquareMeters(listing.areaSquareMeters),
                       ),
-                      _FactTile(icon: Icons.home_work_outlined, label: _propertyTypeLabel(listing.type)),
-                      _FactTile(icon: Icons.sell_outlined, label: _purposeLabel(listing.purpose)),
-                      _FactTile(icon: Icons.chair_outlined, label: _furnishingLabel(listing.furnishingStatus)),
-                      _FactTile(icon: Icons.layers_outlined, label: 'Floor ${listing.floorLevel}'),
+                      _FactTile(
+                          icon: Icons.home_work_outlined,
+                          label: _propertyTypeLabel(listing.type)),
+                      _FactTile(
+                          icon: Icons.sell_outlined,
+                          label: _purposeLabel(listing.purpose)),
+                      _FactTile(
+                          icon: Icons.chair_outlined,
+                          label: _furnishingLabel(listing.furnishingStatus)),
+                      _FactTile(
+                          icon: Icons.layers_outlined,
+                          label: 'Floor ${listing.floorLevel}'),
                     ],
                   ),
                   const SizedBox(height: 24),
                   Row(
                     children: [
                       Expanded(
-                        child: Text('Details', style: Theme.of(context).textTheme.titleLarge),
+                        child: Text('Details',
+                            style: Theme.of(context).textTheme.titleLarge),
                       ),
                       SegmentedButton<bool>(
                         segments: const [
@@ -190,16 +218,20 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
   }
 
   void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _startChat() async {
+    if (!_requireAuthForAction('Sign in to message the owner.')) return;
+
     try {
-      final conversationId = await ref.read(chatRepositoryProvider).startConversation(
-            propertyId: widget.listing.id,
-            ownerId: widget.listing.ownerId,
-            propertyTitle: widget.listing.title,
-          );
+      final conversationId =
+          await ref.read(chatRepositoryProvider).startConversation(
+                propertyId: widget.listing.id,
+                ownerId: widget.listing.ownerId,
+                propertyTitle: widget.listing.title,
+              );
       ref.invalidate(chatConversationsProvider);
       if (!mounted) return;
       context.go('${AppRoutePaths.home}?chat=$conversationId');
@@ -213,6 +245,8 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
   }
 
   Future<void> _bookVisit() async {
+    if (!_requireAuthForAction('Sign in to book a visit.')) return;
+
     try {
       final repository = ref.read(chatRepositoryProvider);
       final conversationId = await repository.startConversation(
@@ -235,6 +269,15 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
       if (!mounted) return;
       _showMessage(context, 'Could not book the visit. Please try again.');
     }
+  }
+
+  bool _requireAuthForAction(String message) {
+    final authState = ref.read(authControllerProvider);
+    final isSignedIn = !authState.hasError && authState.valueOrNull != null;
+    if (isSignedIn) return true;
+    _showMessage(context, message);
+    context.go(AppRoutePaths.auth);
+    return false;
   }
 
   String _purposeLabel(ListingPurpose purpose) {
@@ -282,11 +325,12 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
 
     setState(() => _isTranslating = true);
     try {
-      final translated = await ref.read(propertyTranslationServiceProvider).translate(
-            text: source,
-            sourceLanguage: _showAmharic ? 'en' : 'am',
-            targetLanguage: _showAmharic ? 'am' : 'en',
-          );
+      final translated =
+          await ref.read(propertyTranslationServiceProvider).translate(
+                text: source,
+                sourceLanguage: _showAmharic ? 'en' : 'am',
+                targetLanguage: _showAmharic ? 'am' : 'en',
+              );
       if (!mounted) return;
       setState(() {
         if (_showAmharic) {
@@ -340,13 +384,20 @@ class _FactTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isDark ? context.colors.primaryPale : context.colors.surface,
-        border: Border.all(color: isDark ? context.colors.primary.withValues(alpha: 0.35) : context.colors.line),
+        border: Border.all(
+            color: isDark
+                ? context.colors.primary.withValues(alpha: 0.35)
+                : context.colors.line),
         borderRadius: BorderRadius.circular(AppRadius.s),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 18, color: isDark ? context.colors.primaryLight : context.colors.inkSoft),
+          Icon(icon,
+              size: 18,
+              color: isDark
+                  ? context.colors.primaryLight
+                  : context.colors.inkSoft),
           const SizedBox(width: 6),
           Text(
             label,

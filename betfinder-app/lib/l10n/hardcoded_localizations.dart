@@ -11,8 +11,8 @@ extension HardcodedLocalizations on BuildContext {
 const _amharicText = <String, String>{
   'Property unavailable': 'ንብረቱ አይገኝም',
   'This property is no longer available.': 'ይህ ንብረት ከእንግዲህ አይገኝም።',
-  'About ቤትFinder': 'ስለ ቤትFinder',
-  'What ቤትFinder does': 'ቤትFinder ምን ያደርጋል',
+  'About የኔ ቤት': 'ስለ የኔ ቤት',
+  'What የኔ ቤት does': 'የኔ ቤት ምን ያደርጋል',
   'Developer': 'አበልጣጭ',
   'Clear': 'አጽዳ',
   'Region': 'ክልል',
@@ -55,7 +55,8 @@ const _amharicText = <String, String>{
   'Choose a new password': 'አዲስ የይለፍ ቃል ይምረጡ',
   'New password': 'አዲስ የይለፍ ቃል',
   'Confirm password': 'የይለፍ ቃል ያረጋግጡ',
-  'Enter a new password with at least 6 characters.': 'ቢያንስ 6 ፊደላት ያሉት አዲስ የይለፍ ቃል ያስገቡ።',
+  'Enter a new password with at least 6 characters.':
+      'ቢያንስ 6 ፊደላት ያሉት አዲስ የይለፍ ቃል ያስገቡ።',
   'Saving...': 'በማስቀመጥ ላይ...',
   'Update password': 'የይለፍ ቃል አዘምን',
   'Password must be at least 6 characters.': 'የይለፍ ቃል ቢያንስ 6 ፊደላት መሆን አለበት።',

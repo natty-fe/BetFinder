@@ -51,14 +51,18 @@ class AuthController extends AsyncNotifier<AppUser?> {
   }
 
   Future<String?> deleteAccount({required String password}) async {
-    final result = await ref.read(authRepositoryProvider).deleteAccount(password: password);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .deleteAccount(password: password);
     return result.when(
       success: (_) {
         state = const AsyncData(null);
         return null;
       },
       failure: (failure) {
-        return failure.message.isEmpty ? 'Could not delete your account. Please try again.' : failure.message;
+        return failure.message.isEmpty
+            ? 'Could not delete your account. Please try again.'
+            : failure.message;
       },
     );
   }
@@ -69,7 +73,8 @@ class AuthController extends AsyncNotifier<AppUser?> {
 }
 
 final emailAuthControllerProvider =
-    NotifierProvider<EmailAuthController, EmailAuthState>(EmailAuthController.new);
+    NotifierProvider<EmailAuthController, EmailAuthState>(
+        EmailAuthController.new);
 
 class EmailAuthState {
   final bool isSignUp;
@@ -124,7 +129,8 @@ class EmailAuthController extends Notifier<EmailAuthState> {
     final trimmedPhoneNumber = phoneNumber.trim();
     if (trimmedEmail.isEmpty || password.length < 6) {
       state = state.copyWith(
-        errorMessage: 'Enter an email and a password with at least 6 characters.',
+        errorMessage:
+            'Enter an email and a password with at least 6 characters.',
       );
       return;
     }
@@ -135,7 +141,8 @@ class EmailAuthController extends Notifier<EmailAuthState> {
     if (isSignUp && (trimmedFullName.isEmpty || trimmedPhoneNumber.isEmpty)) {
       state = state.copyWith(
         isSubmitting: false,
-        errorMessage: 'Enter your name and phone number. Father name is optional.',
+        errorMessage:
+            'Enter your name and phone number. Father name is optional.',
       );
       return;
     }
@@ -147,7 +154,8 @@ class EmailAuthController extends Notifier<EmailAuthState> {
             fatherName: trimmedFatherName,
             phoneNumber: trimmedPhoneNumber,
           )
-        : await repository.signInWithEmail(email: trimmedEmail, password: password);
+        : await repository.signInWithEmail(
+            email: trimmedEmail, password: password);
 
     result.when(
       success: (user) {
@@ -157,13 +165,15 @@ class EmailAuthController extends Notifier<EmailAuthState> {
         }
         state = state.copyWith(
           isSubmitting: false,
-          successMessage: isSignUp ? 'Welcome to ቤትFinder.' : null,
+          successMessage: isSignUp ? 'Welcome to የኔ ቤት.' : null,
         );
       },
       failure: (failure) {
         state = state.copyWith(
           isSubmitting: false,
-          errorMessage: failure.message.isEmpty ? 'Something went wrong. Please try again.' : failure.message,
+          errorMessage: failure.message.isEmpty
+              ? 'Something went wrong. Please try again.'
+              : failure.message,
         );
       },
     );
@@ -191,7 +201,9 @@ class EmailAuthController extends Notifier<EmailAuthState> {
     }
 
     state = state.copyWith(isSendingReset: true);
-    final result = await ref.read(authRepositoryProvider).sendPasswordResetEmail(trimmedEmail);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .sendPasswordResetEmail(trimmedEmail);
 
     result.when(
       success: (_) {
@@ -203,14 +215,17 @@ class EmailAuthController extends Notifier<EmailAuthState> {
       failure: (failure) {
         state = state.copyWith(
           isSendingReset: false,
-          errorMessage: failure.message.isEmpty ? 'Could not send reset email.' : failure.message,
+          errorMessage: failure.message.isEmpty
+              ? 'Could not send reset email.'
+              : failure.message,
         );
       },
     );
   }
 }
 
-final otpFlowControllerProvider = NotifierProvider<OtpFlowController, OtpFlowState>(
+final otpFlowControllerProvider =
+    NotifierProvider<OtpFlowController, OtpFlowState>(
   OtpFlowController.new,
 );
 
@@ -237,7 +252,8 @@ class OtpFlowController extends Notifier<OtpFlowState> {
           otp: otp,
         );
     result.when(
-      success: (user) => ref.read(authControllerProvider.notifier).setSignedIn(user),
+      success: (user) =>
+          ref.read(authControllerProvider.notifier).setSignedIn(user),
       failure: (f) => state = OtpEntry(
         phoneNumber: current.phoneNumber,
         errorReason: _reasonOf(f),

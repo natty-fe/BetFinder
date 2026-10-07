@@ -43,7 +43,7 @@ class BrandLogoMark extends StatelessWidget {
           Transform.translate(
             offset: Offset(0, -lift * size * 0.18),
             child: Image.asset(
-              'assets/logo.png',
+              'assets/branding/logo.webp',
               width: size,
               height: size,
               fit: BoxFit.contain,
@@ -144,8 +144,10 @@ class _BrandLogoPainter extends CustomPainter {
       ..moveTo(size.width * 0.5, size.height * 0.08)
       ..lineTo(size.width * 0.82, size.height * 0.22)
       ..lineTo(size.width * 0.76, size.height * 0.53)
-      ..cubicTo(size.width * 0.72, size.height * 0.72, size.width * 0.61, size.height * 0.86, size.width * 0.5, size.height * 0.96)
-      ..cubicTo(size.width * 0.39, size.height * 0.86, size.width * 0.28, size.height * 0.72, size.width * 0.24, size.height * 0.53)
+      ..cubicTo(size.width * 0.72, size.height * 0.72, size.width * 0.61,
+          size.height * 0.86, size.width * 0.5, size.height * 0.96)
+      ..cubicTo(size.width * 0.39, size.height * 0.86, size.width * 0.28,
+          size.height * 0.72, size.width * 0.24, size.height * 0.53)
       ..lineTo(size.width * 0.18, size.height * 0.22)
       ..close();
     canvas.drawPath(shield, shieldPaint);
@@ -155,13 +157,16 @@ class _BrandLogoPainter extends CustomPainter {
       ..moveTo(size.width * 0.5, size.height * 0.08)
       ..lineTo(size.width * 0.82, size.height * 0.22)
       ..lineTo(size.width * 0.79, size.height * 0.42)
-      ..cubicTo(size.width * 0.68, size.height * 0.36, size.width * 0.58, size.height * 0.28, size.width * 0.5, size.height * 0.18)
+      ..cubicTo(size.width * 0.68, size.height * 0.36, size.width * 0.58,
+          size.height * 0.28, size.width * 0.5, size.height * 0.18)
       ..close();
     canvas.drawPath(shine, shinePaint);
 
     final pinPaint = Paint()..color = colors.bg;
     final pin = Path()
-      ..addOval(Rect.fromCircle(center: Offset(size.width * 0.5, size.height * 0.47), radius: size.width * 0.18))
+      ..addOval(Rect.fromCircle(
+          center: Offset(size.width * 0.5, size.height * 0.47),
+          radius: size.width * 0.18))
       ..moveTo(size.width * 0.36, size.height * 0.58)
       ..lineTo(size.width * 0.64, size.height * 0.58)
       ..lineTo(size.width * 0.5, size.height * 0.78)
@@ -169,9 +174,11 @@ class _BrandLogoPainter extends CustomPainter {
     canvas.drawPath(pin, pinPaint);
 
     final keyholePaint = Paint()..color = colors.primary;
-    canvas.drawCircle(Offset(size.width * 0.5, size.height * 0.45), size.width * 0.075, keyholePaint);
+    canvas.drawCircle(Offset(size.width * 0.5, size.height * 0.45),
+        size.width * 0.075, keyholePaint);
     final stem = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.465, size.height * 0.52, size.width * 0.07, size.height * 0.18),
+      Rect.fromLTWH(size.width * 0.465, size.height * 0.52, size.width * 0.07,
+          size.height * 0.18),
       Radius.circular(size.width * 0.018),
     );
     canvas.drawRRect(stem, keyholePaint);

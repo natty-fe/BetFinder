@@ -1,6 +1,6 @@
 {
-  "name": "ቤትFinder",
-  "short_name": "ቤትFinder",
+  "name": "የኔ ቤት",
+  "short_name": "የኔ ቤት",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0D100B",

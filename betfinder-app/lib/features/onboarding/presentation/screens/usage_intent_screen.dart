@@ -40,12 +40,13 @@ class _UsageIntentScreenState extends ConsumerState<UsageIntentScreen> {
                   color: context.colors.primaryPale,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.real_estate_agent, color: context.colors.primary, size: 36),
+                child: Icon(Icons.real_estate_agent,
+                    color: context.colors.primary, size: 36),
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              'How do you want to use ቤትFinder?',
+              'How do you want to use የኔ ቤት?',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
@@ -67,7 +68,8 @@ class _UsageIntentScreenState extends ConsumerState<UsageIntentScreen> {
             _IntentCard(
               icon: Icons.search,
               title: 'I am a buyer / renter',
-              subtitle: 'Find houses, apartments, villas, land, and offices around Ethiopia.',
+              subtitle:
+                  'Find houses, apartments, villas, land, and offices around Ethiopia.',
               isLoading: state.isSaving,
               onTap: () => controller.chooseIntent(UsageIntent.buyer),
             ),
@@ -75,7 +77,8 @@ class _UsageIntentScreenState extends ConsumerState<UsageIntentScreen> {
             _IntentCard(
               icon: Icons.add_business_outlined,
               title: 'I am a seller / owner',
-              subtitle: 'Prepare to post properties and manage leads when seller tools are enabled.',
+              subtitle:
+                  'Prepare to post properties and manage leads when seller tools are enabled.',
               isLoading: state.isSaving,
               onTap: () => controller.chooseIntent(UsageIntent.seller),
             ),

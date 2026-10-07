@@ -192,7 +192,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authWelcomeBack => 'Welcome back';
 
   @override
-  String get authCreateAccountTitle => 'Create your ቤትFinder account';
+  String get authCreateAccountTitle => 'Create your የኔ ቤት account';
 
   @override
   String get authCreateAccountSubtitle =>
@@ -229,7 +229,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAccountTitle => 'Account';
 
   @override
-  String get profileDefaultName => 'ቤትFinder user';
+  String get profileDefaultName => 'የኔ ቤት user';
 
   @override
   String get profileCompleteDetails => 'Complete your profile details below.';
@@ -336,7 +336,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationOnboardingSubtitle =>
-      'ቤትFinder uses your country, region, city, subcity, and woreda to show relevant properties in Ethiopia.';
+      'የኔ ቤት uses your country, region, city, subcity, and woreda to show relevant properties in Ethiopia.';
 
   @override
   String get locationDetectedLabel => 'Location';
@@ -395,7 +395,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationErrorOutsideEthiopia =>
-      'ቤትFinder is Ethiopia-only for V1. Choose an Ethiopian location manually.';
+      'የኔ ቤት is Ethiopia-only for V1. Choose an Ethiopian location manually.';
 
   @override
   String get locationErrorSaveFailed =>

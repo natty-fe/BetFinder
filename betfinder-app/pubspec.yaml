@@ -1,5 +1,5 @@
 name: betfinder
-description: ቤትFinder — Ethiopian location-based real estate platform.
+description: የኔ ቤት — Ethiopian location-based real estate platform.
 publish_to: 'none'
 version: 0.1.0
 
@@ -53,7 +53,7 @@ dev_dependencies:
 
   # Lints — flutter_lints ships Flutter's recommended rule set; we extend
   # it in analysis_options.yaml rather than replacing it, so we keep
-  # Flutter's own baseline plus ቤትFinder-specific rules (e.g. banning
+  # Flutter's own baseline plus የኔ ቤት-specific rules (e.g. banning
   # relative imports across feature boundaries — added when the second
   # feature is built, to keep this file focused on what auth needed).
   flutter_lints: ^4.0.0
@@ -61,10 +61,10 @@ dev_dependencies:
 
 flutter_launcher_icons:
   android: "ic_launcher"
-  image_path: "assets/logo.png"
+  image_path: "assets/branding/web and app drawer logo.png"
   min_sdk_android: 21 # android min sdk min:16, default:21
   adaptive_icon_background: "#F2F2F2" # Matches the light gray in the image
-  adaptive_icon_foreground: "assets/logo.png"
+  adaptive_icon_foreground: "assets/branding/web and app drawer logo.png"
 
 flutter:
   uses-material-design: true
