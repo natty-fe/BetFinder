@@ -162,18 +162,46 @@ create policy "contracts_select_participants"
 create policy "contracts_insert_owner"
   on public.contracts for insert
   to authenticated
-  with check (auth.uid() = owner_id);
+  with check (
+    auth.uid() = owner_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and p.role in ('owner', 'admin')
+    )
+  );
 
 create policy "contracts_update_owner"
   on public.contracts for update
   to authenticated
-  using (auth.uid() = owner_id)
-  with check (auth.uid() = owner_id);
+  using (
+    auth.uid() = owner_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and p.role in ('owner', 'admin')
+    )
+  )
+  with check (
+    auth.uid() = owner_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and p.role in ('owner', 'admin')
+    )
+  );
 
 create policy "contracts_delete_owner"
   on public.contracts for delete
   to authenticated
-  using (auth.uid() = owner_id);
+  using (
+    auth.uid() = owner_id
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid()
+        and p.role in ('owner', 'admin')
+    )
+  );
 
 create policy "bills_select_contract_participants"
   on public.bills for select
@@ -245,17 +273,15 @@ create policy "notifications_owner"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
-create policy "device_tokens_owner"
-  on public.device_tokens for all
+create policy "device_tokens_select_owner"
+  on public.device_tokens for select
   to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  using (auth.uid() = user_id);
 
-create policy "telegram_links_owner"
-  on public.telegram_links for all
+create policy "telegram_links_select_owner"
+  on public.telegram_links for select
   to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
+  using (auth.uid() = user_id);
 
 create policy "delivery_log_select_recipient"
   on public.delivery_log for select
@@ -278,7 +304,9 @@ grant select, insert, update on public.bills to authenticated;
 grant select on public.reminder_schedule to authenticated;
 grant select, insert, update, delete on public.notification_preferences to authenticated;
 grant select, insert, update on public.notifications to authenticated;
-grant select, insert, delete on public.device_tokens to authenticated;
-grant select, insert, update, delete on public.telegram_links to authenticated;
+revoke insert, update, delete on public.device_tokens from authenticated;
+revoke insert, update, delete on public.telegram_links from authenticated;
+grant select on public.device_tokens to authenticated;
+grant select on public.telegram_links to authenticated;
 grant select on public.delivery_log to authenticated;
 grant select on public.notification_action_tokens to authenticated;

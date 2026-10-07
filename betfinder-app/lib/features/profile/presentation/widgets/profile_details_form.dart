@@ -56,7 +56,9 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final actionBackground = context.colors.primary;
     final actionForeground = isDark ? const Color(0xFF1E1506) : Colors.white;
-    final optionalLabel = Localizations.localeOf(context).languageCode == 'am' ? 'አማራጭ' : 'optional';
+    final optionalLabel = Localizations.localeOf(context).languageCode == 'am'
+        ? 'አማራጭ'
+        : 'optional';
 
     if (!_didHydrate && state.hasLoaded) {
       _nameController.text = details.fullName;
@@ -70,9 +72,13 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.showHeader) ...[
-          Text(widget.title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+          Text(widget.title,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 10),
-          Text(widget.subtitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium),
+          Text(widget.subtitle,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 22),
         ],
         Align(
@@ -85,10 +91,13 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                 height: 82,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: context.colors.primary.withValues(alpha: 0.28), width: 2),
+                  border: Border.all(
+                      color: context.colors.primary.withValues(alpha: 0.28),
+                      width: 2),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.30 : 0.12),
+                      color:
+                          Colors.black.withValues(alpha: isDark ? 0.30 : 0.12),
                       blurRadius: 24,
                       offset: const Offset(0, 12),
                     ),
@@ -97,11 +106,13 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                 child: CircleAvatar(
                   radius: 39,
                   backgroundColor: context.colors.primaryPale,
-                  foregroundImage: details.avatarUrl == null || details.avatarUrl!.isEmpty
-                      ? null
-                      : NetworkImage(details.avatarUrl!),
+                  foregroundImage:
+                      details.avatarUrl == null || details.avatarUrl!.isEmpty
+                          ? null
+                          : NetworkImage(details.avatarUrl!),
                   child: details.avatarUrl == null || details.avatarUrl!.isEmpty
-                      ? Icon(Icons.person, size: 38, color: context.colors.primary)
+                      ? Icon(Icons.person,
+                          size: 38, color: context.colors.primary)
                       : null,
                 ),
               ),
@@ -112,11 +123,14 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                   tooltip: l10n.profileChangePhotoTooltip,
                   onPressed: state.isSaving
                       ? null
-                      : ref.read(profileDetailsControllerProvider.notifier).pickAndUploadPhoto,
+                      : ref
+                          .read(profileDetailsControllerProvider.notifier)
+                          .pickAndUploadPhoto,
                   style: IconButton.styleFrom(
                     backgroundColor: context.colors.primary,
                     foregroundColor: actionForeground,
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.18)),
+                    side:
+                        BorderSide(color: Colors.white.withValues(alpha: 0.18)),
                     fixedSize: const Size(34, 34),
                     minimumSize: const Size(34, 34),
                     padding: EdgeInsets.zero,
@@ -124,6 +138,29 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                   icon: const Icon(Icons.camera_alt_outlined, size: 17),
                 ),
               ),
+              if (details.avatarUrl != null && details.avatarUrl!.isNotEmpty)
+                Positioned(
+                  right: -4,
+                  top: -4,
+                  child: IconButton(
+                    tooltip: l10n.profileRemovePhotoTooltip,
+                    onPressed: state.isSaving
+                        ? null
+                        : ref
+                            .read(profileDetailsControllerProvider.notifier)
+                            .removeProfilePhoto,
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.colors.primary,
+                      foregroundColor: actionForeground,
+                      side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.18)),
+                      fixedSize: const Size(34, 34),
+                      minimumSize: const Size(34, 34),
+                      padding: EdgeInsets.zero,
+                    ),
+                    icon: const Icon(Icons.delete_outline, size: 17),
+                  ),
+                ),
             ],
           ),
         ),
@@ -131,7 +168,9 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
         LayoutBuilder(
           builder: (context, constraints) {
             final twoColumns = constraints.maxWidth >= 680;
-            final fieldWidth = twoColumns ? (constraints.maxWidth - 12) / 2 : constraints.maxWidth;
+            final fieldWidth = twoColumns
+                ? (constraints.maxWidth - 12) / 2
+                : constraints.maxWidth;
             return Wrap(
               spacing: 12,
               runSpacing: 12,
@@ -143,7 +182,8 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
+                      fillColor: context.colors.surface
+                          .withValues(alpha: isDark ? 0.50 : 0.72),
                       labelText: l10n.profileNameLabel,
                       prefixIcon: const Icon(Icons.person_outline),
                     ),
@@ -156,8 +196,10 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
-                      labelText: '${l10n.profileFatherNameLabel} ($optionalLabel)',
+                      fillColor: context.colors.surface
+                          .withValues(alpha: isDark ? 0.50 : 0.72),
+                      labelText:
+                          '${l10n.profileFatherNameLabel} ($optionalLabel)',
                       prefixIcon: const Icon(Icons.family_restroom_outlined),
                     ),
                   ),
@@ -170,7 +212,8 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
+                      fillColor: context.colors.surface
+                          .withValues(alpha: isDark ? 0.50 : 0.72),
                       labelText: l10n.profilePhoneNumberLabel,
                       hintText: l10n.profilePhoneHint,
                       prefixIcon: const Icon(Icons.phone_outlined),
@@ -185,7 +228,8 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
                     textInputAction: TextInputAction.done,
                     decoration: InputDecoration(
                       filled: true,
-                      fillColor: context.colors.surface.withValues(alpha: isDark ? 0.50 : 0.72),
+                      fillColor: context.colors.surface
+                          .withValues(alpha: isDark ? 0.50 : 0.72),
                       labelText: l10n.commonEmail,
                       prefixIcon: const Icon(Icons.email_outlined),
                     ),
@@ -216,8 +260,10 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
               style: FilledButton.styleFrom(
                 backgroundColor: actionBackground,
                 foregroundColor: actionForeground,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.s)),
               ),
               icon: state.isSaving
                   ? const SizedBox(

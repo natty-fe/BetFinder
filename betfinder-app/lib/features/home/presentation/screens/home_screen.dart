@@ -2507,7 +2507,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final settings = ref.watch(appSettingsControllerProvider);
-    final profile = ref.watch(profileDetailsControllerProvider).details;
+    final profileState = ref.watch(profileDetailsControllerProvider);
+    final profile = profileState.details;
     final usageIntent = ref.watch(usageIntentControllerProvider).selectedIntent;
     final currentUserId = ref.watch(authControllerProvider).valueOrNull?.id;
     final locationState = ref.watch(locationControllerProvider);
@@ -2563,28 +2564,84 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                 child: LayoutBuilder(
                   builder: (context, cardConstraints) {
                     final horizontal = cardConstraints.maxWidth >= 720;
-                    final photo = Container(
-                      width: horizontal ? 138 : 118,
-                      height: horizontal ? 138 : 118,
-                      decoration: BoxDecoration(
-                        color: context.colors.primaryPale,
-                        borderRadius: BorderRadius.circular(AppRadius.m),
-                        border: Border.all(
-                            color:
-                                context.colors.primary.withValues(alpha: 0.16)),
-                        image: profile.avatarUrl == null ||
-                                profile.avatarUrl!.isEmpty
-                            ? null
-                            : DecorationImage(
-                                image: NetworkImage(profile.avatarUrl!),
-                                fit: BoxFit.cover,
+                    final hasAvatar = profile.avatarUrl != null &&
+                        profile.avatarUrl!.isNotEmpty;
+                    final photoSize = horizontal ? 138.0 : 118.0;
+                    final photo = Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: photoSize,
+                              height: photoSize,
+                              decoration: BoxDecoration(
+                                color: context.colors.primaryPale,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.m),
+                                border: Border.all(
+                                  color: context.colors.primary
+                                      .withValues(alpha: 0.16),
+                                ),
+                                image: hasAvatar
+                                    ? DecorationImage(
+                                        image: NetworkImage(profile.avatarUrl!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : null,
                               ),
-                      ),
-                      child: profile.avatarUrl == null ||
-                              profile.avatarUrl!.isEmpty
-                          ? Icon(Icons.person,
-                              size: 46, color: context.colors.primary)
-                          : null,
+                              child: hasAvatar
+                                  ? null
+                                  : Icon(Icons.person,
+                                      size: 46, color: context.colors.primary),
+                            ),
+                            if (profileState.isSaving)
+                              const CircularProgressIndicator(),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 2,
+                          runSpacing: 0,
+                          children: [
+                            TextButton.icon(
+                              onPressed: profileState.isSaving
+                                  ? null
+                                  : ref
+                                      .read(profileDetailsControllerProvider
+                                          .notifier)
+                                      .pickAndUploadPhoto,
+                              icon: const Icon(Icons.photo_camera_outlined,
+                                  size: 17),
+                              label: Text(l10n.profileChangePhotoTooltip),
+                            ),
+                            TextButton.icon(
+                              onPressed: !hasAvatar || profileState.isSaving
+                                  ? null
+                                  : ref
+                                      .read(profileDetailsControllerProvider
+                                          .notifier)
+                                      .removeProfilePhoto,
+                              icon: const Icon(Icons.delete_outline, size: 17),
+                              label: Text(l10n.profileRemovePhotoTooltip),
+                            ),
+                          ],
+                        ),
+                        if (profileState.errorMessage != null)
+                          SizedBox(
+                            width: photoSize + 24,
+                            child: Text(
+                              profileState.errorMessage!,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: context.colors.danger),
+                            ),
+                          ),
+                      ],
                     );
 
                     final details = Column(

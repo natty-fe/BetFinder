@@ -13,6 +13,7 @@ import '../../../location/application/location_providers.dart';
 import '../../../location/data/ethiopia_location_options.dart';
 import '../../../location/domain/entities/ethiopian_location.dart';
 import '../../../location/presentation/widgets/location_picker.dart';
+import '../../application/property_listings_provider.dart';
 import '../../data/services/property_translation_service.dart';
 import '../../domain/entities/property_listing.dart';
 
@@ -74,9 +75,12 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final savedLocation = ref.watch(locationControllerProvider).selectedLocation;
-    final regionOptions = ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
-    final location = _propertyLocation ?? savedLocation ?? ethiopiaLocationOptions.first;
+    final savedLocation =
+        ref.watch(locationControllerProvider).selectedLocation;
+    final regionOptions =
+        ref.watch(ethiopiaRegionOptionsProvider).valueOrNull ?? ethiopiaRegions;
+    final location =
+        _propertyLocation ?? savedLocation ?? ethiopiaLocationOptions.first;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Post property')),
@@ -154,7 +158,8 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                             .toList(),
                         onChanged: _isSubmitting
                             ? null
-                            : (purpose) => setState(() => _purpose = purpose ?? _purpose),
+                            : (purpose) =>
+                                setState(() => _purpose = purpose ?? _purpose),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -166,10 +171,13 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                         items: PropertyType.values
                             .map((type) => DropdownMenuItem(
                                   value: type,
-                                  child: Text(type.label, overflow: TextOverflow.ellipsis),
+                                  child: Text(type.label,
+                                      overflow: TextOverflow.ellipsis),
                                 ))
                             .toList(),
-                        onChanged: _isSubmitting ? null : (type) => setState(() => _type = type ?? _type),
+                        onChanged: _isSubmitting
+                            ? null
+                            : (type) => setState(() => _type = type ?? _type),
                       ),
                     ),
                   ],
@@ -191,7 +199,8 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                       child: TextField(
                         controller: _bedroomsController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Bedrooms'),
+                        decoration:
+                            const InputDecoration(labelText: 'Bedrooms'),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -199,7 +208,8 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                       child: TextField(
                         controller: _bathroomsController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Bathrooms'),
+                        decoration:
+                            const InputDecoration(labelText: 'Bathrooms'),
                       ),
                     ),
                   ],
@@ -220,16 +230,19 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                       child: DropdownButtonFormField<FurnishingStatus>(
                         initialValue: _furnishingStatus,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Furnishing'),
+                        decoration:
+                            const InputDecoration(labelText: 'Furnishing'),
                         items: FurnishingStatus.values
                             .map((status) => DropdownMenuItem(
                                   value: status,
-                                  child: Text(status.label, overflow: TextOverflow.ellipsis),
+                                  child: Text(status.label,
+                                      overflow: TextOverflow.ellipsis),
                                 ))
                             .toList(),
                         onChanged: _isSubmitting
                             ? null
-                            : (status) => setState(() => _furnishingStatus = status ?? _furnishingStatus),
+                            : (status) => setState(() => _furnishingStatus =
+                                status ?? _furnishingStatus),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -237,13 +250,15 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                       child: TextField(
                         controller: _floorController,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Floor level'),
+                        decoration:
+                            const InputDecoration(labelText: 'Floor level'),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                Text('Seller contact', style: Theme.of(context).textTheme.titleMedium),
+                Text('Seller contact',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _contactNameController,
@@ -312,7 +327,8 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.cloud_upload_outlined),
-              label: Text(_isSubmitting ? 'Uploading property...' : 'Submit property'),
+              label: Text(
+                  _isSubmitting ? 'Uploading property...' : 'Submit property'),
             ),
           ],
         ),
@@ -344,24 +360,35 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     final floor = int.tryParse(_floorController.text.trim()) ?? 0;
     var descriptionEn = _descriptionController.text.trim();
     var descriptionAm = _descriptionAmController.text.trim();
-    final location = _propertyLocation ?? ref.read(locationControllerProvider).selectedLocation ?? ethiopiaLocationOptions.first;
+    final location = _propertyLocation ??
+        ref.read(locationControllerProvider).selectedLocation ??
+        ethiopiaLocationOptions.first;
     final client = ref.read(supabaseClientProvider);
     final userId = client.auth.currentUser?.id;
 
     if (userId == null) {
-      setState(() => _errorMessage = 'Please sign in again before posting a property.');
+      setState(() =>
+          _errorMessage = 'Please sign in again before posting a property.');
       return;
     }
-    if (title.isEmpty || price == null || price <= 0 || area == null || area <= 0) {
-      setState(() => _errorMessage = 'Fill title, price, and area with valid values.');
+    if (title.isEmpty ||
+        price == null ||
+        price <= 0 ||
+        area == null ||
+        area <= 0) {
+      setState(() =>
+          _errorMessage = 'Fill title, price, and area with valid values.');
       return;
     }
-    if (_contactNameController.text.trim().isEmpty || _contactPhoneController.text.trim().isEmpty) {
-      setState(() => _errorMessage = 'Seller contact name and phone are required.');
+    if (_contactNameController.text.trim().isEmpty ||
+        _contactPhoneController.text.trim().isEmpty) {
+      setState(
+          () => _errorMessage = 'Seller contact name and phone are required.');
       return;
     }
     if (_photos.isEmpty) {
-      setState(() => _errorMessage = 'Upload at least one real photo of the house.');
+      setState(
+          () => _errorMessage = 'Upload at least one real photo of the house.');
       return;
     }
 
@@ -373,18 +400,20 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
 
     try {
       if (descriptionEn.isEmpty && descriptionAm.isNotEmpty) {
-        descriptionEn = await ref.read(propertyTranslationServiceProvider).translate(
-              text: descriptionAm,
-              sourceLanguage: 'am',
-              targetLanguage: 'en',
-            );
+        descriptionEn =
+            await ref.read(propertyTranslationServiceProvider).translate(
+                  text: descriptionAm,
+                  sourceLanguage: 'am',
+                  targetLanguage: 'en',
+                );
       }
       if (descriptionAm.isEmpty && descriptionEn.isNotEmpty) {
-        descriptionAm = await ref.read(propertyTranslationServiceProvider).translate(
-              text: descriptionEn,
-              sourceLanguage: 'en',
-              targetLanguage: 'am',
-            );
+        descriptionAm =
+            await ref.read(propertyTranslationServiceProvider).translate(
+                  text: descriptionEn,
+                  sourceLanguage: 'en',
+                  targetLanguage: 'am',
+                );
       }
 
       final property = await client
@@ -394,7 +423,8 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
             'purpose': _purpose.databaseValue,
             'type': _type.databaseValue,
             'title': title,
-            'description': descriptionEn.isNotEmpty ? descriptionEn : descriptionAm,
+            'description':
+                descriptionEn.isNotEmpty ? descriptionEn : descriptionAm,
             'description_en': descriptionEn,
             'description_am': descriptionAm,
             'price_etb': price,
@@ -420,11 +450,13 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
 
       for (var i = 0; i < _photos.length; i++) {
         final photo = _photos[i];
-        final path = '$userId/$propertyId/${DateTime.now().microsecondsSinceEpoch}_$i.jpg';
+        final path =
+            '$userId/$propertyId/${DateTime.now().microsecondsSinceEpoch}_$i.jpg';
         await client.storage.from('property-photos').uploadBinary(
               path,
               photo.bytes,
-              fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true),
+              fileOptions:
+                  const FileOptions(contentType: 'image/jpeg', upsert: true),
             );
         final url = client.storage.from('property-photos').getPublicUrl(path);
         await client.from('property_photos').insert({
@@ -436,8 +468,15 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
         });
       }
 
+      await client.rpc(
+        'submit_property_for_review',
+        params: {'p_property_id': propertyId},
+      );
+      ref.invalidate(propertyListingsProvider);
+
       setState(() {
-        _successMessage = 'Property submitted with ${_photos.length} photo${_photos.length == 1 ? '' : 's'}.';
+        _successMessage =
+            'Property submitted for review. It will appear publicly after approval.';
         _photos.clear();
         _titleController.clear();
         _descriptionController.clear();
@@ -454,7 +493,8 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
     } on StorageException catch (e) {
       setState(() => _errorMessage = e.message);
     } catch (_) {
-      setState(() => _errorMessage = 'Could not submit the property. Please try again.');
+      setState(() =>
+          _errorMessage = 'Could not submit the property. Please try again.');
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -473,17 +513,21 @@ class _IntroCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       color: context.colors.primaryPale.withValues(alpha: isDark ? 0.42 : 0.70),
       border: Border.all(
-        color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.78),
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.10)
+            : Colors.white.withValues(alpha: 0.78),
       ),
       child: Row(
         children: [
-          Icon(Icons.add_home_work_outlined, color: context.colors.primary, size: 30),
+          Icon(Icons.add_home_work_outlined,
+              color: context.colors.primary, size: 30),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Create a listing', style: Theme.of(context).textTheme.titleMedium),
+                Text('Create a listing',
+                    style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 3),
                 Text(
                   'Location: $locationLabel. Change it in Profile settings if needed.',
@@ -573,7 +617,8 @@ class _PhotoPickerSection extends StatelessWidget {
           children: [
             Icon(Icons.photo_camera_outlined, color: context.colors.primary),
             const SizedBox(width: 8),
-            Text('House photos', style: Theme.of(context).textTheme.titleMedium),
+            Text('House photos',
+                style: Theme.of(context).textTheme.titleMedium),
           ],
         ),
         const SizedBox(height: 6),

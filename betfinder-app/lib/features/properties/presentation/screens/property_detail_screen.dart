@@ -188,6 +188,24 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                     description,
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
+                  if (listing.ownerId != null &&
+                      listing.ownerId!.isNotEmpty) ...[
+                    const SizedBox(height: 20),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundColor: context.colors.primaryPale,
+                        child: Icon(Icons.person_outline,
+                            color: context.colors.primary),
+                      ),
+                      title: Text(listing.sellerName),
+                      subtitle: Text(l10n.propertyViewOwnerProfile),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push(
+                        '${AppRoutePaths.ownerProfile}/${listing.ownerId}',
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   Row(
                     children: [

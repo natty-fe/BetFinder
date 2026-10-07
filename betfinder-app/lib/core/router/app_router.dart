@@ -17,6 +17,7 @@ import '../../features/onboarding/application/usage_intent_providers.dart';
 import '../../features/onboarding/presentation/screens/usage_intent_screen.dart';
 import '../../features/profile/application/profile_details_controller.dart';
 import '../../features/profile/presentation/screens/profile_details_onboarding_screen.dart';
+import '../../features/profile/presentation/screens/public_owner_profile_screen.dart';
 import '../../features/properties/application/property_listings_provider.dart';
 import '../../features/properties/data/mock_property_listings.dart';
 import '../../features/properties/domain/entities/property_listing.dart';
@@ -37,10 +38,12 @@ class AppRoutePaths {
   static const locationMap = '/location/map';
   static const home = '/home';
   static const property = '/property';
+  static const ownerProfile = '/owner';
   static const postProperty = '/post-property';
   static const about = '/about';
 
   static String propertyDetail(String id) => '$property/$id';
+  static String ownerProfileDetail(String id) => '$ownerProfile/$id';
 }
 
 class _RouteChangeNotifier extends ChangeNotifier {
@@ -125,6 +128,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.about,
         builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutePaths.ownerProfile}/:id',
+        builder: (context, state) => PublicOwnerProfileScreen(
+          ownerId: state.pathParameters['id'] ?? '',
+        ),
       ),
       GoRoute(
         path: '${AppRoutePaths.property}/:id',
@@ -262,5 +271,6 @@ bool _isPublicPath(String path) {
 bool _isPublicBrowsePath(String path) {
   return path == AppRoutePaths.home ||
       path == AppRoutePaths.about ||
+      path.startsWith('${AppRoutePaths.ownerProfile}/') ||
       path.startsWith('${AppRoutePaths.property}/');
 }

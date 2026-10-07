@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -92,7 +90,8 @@ class ProfileDetailsController extends Notifier<ProfileDetailsState> {
     try {
       final profile = await client
           .from('profiles')
-          .select('full_name, father_name, phone_number, contact_email, avatar_url')
+          .select(
+              'full_name, father_name, phone_number, contact_email, avatar_url')
           .eq('id', user.id)
           .single();
 
@@ -109,7 +108,8 @@ class ProfileDetailsController extends Notifier<ProfileDetailsState> {
         clearError: true,
       );
     } on PostgrestException catch (e) {
-      state = state.copyWith(isLoading: false, hasLoaded: true, errorMessage: e.message);
+      state = state.copyWith(
+          isLoading: false, hasLoaded: true, errorMessage: e.message);
     } catch (_) {
       state = state.copyWith(
         isLoading: false,
@@ -134,7 +134,9 @@ class ProfileDetailsController extends Notifier<ProfileDetailsState> {
     );
 
     if (!cleaned.isComplete) {
-      state = state.copyWith(errorMessage: 'Please fill name, phone number, and email. Father name is optional.');
+      state = state.copyWith(
+          errorMessage:
+              'Please fill name, phone number, and email. Father name is optional.');
       return;
     }
 
@@ -155,17 +157,31 @@ class ProfileDetailsController extends Notifier<ProfileDetailsState> {
       if (picked == null) return;
 
       state = state.copyWith(isSaving: true, clearError: true);
-      final extension = picked.path.split('.').last.toLowerCase();
-      final safeExtension = extension == 'png' ? 'png' : 'jpg';
+      final pickedExtension = picked.name.split('.').last.toLowerCase();
+      final safeExtension = switch (picked.mimeType) {
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+        _ => switch (pickedExtension) {
+            'png' => 'png',
+            'webp' => 'webp',
+            _ => 'jpg',
+          },
+      };
+      final contentType = switch (safeExtension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
       final objectPath = '${user.id}/avatar.$safeExtension';
 
-      await client.storage.from('profile-photos').upload(
+      await client.storage.from('profile-photos').uploadBinary(
             objectPath,
-            File(picked.path),
-            fileOptions: const FileOptions(upsert: true),
+            await picked.readAsBytes(),
+            fileOptions: FileOptions(contentType: contentType, upsert: true),
           );
 
-      final avatarUrl = client.storage.from('profile-photos').getPublicUrl(objectPath);
+      final avatarUrl =
+          '${client.storage.from('profile-photos').getPublicUrl(objectPath)}?v=${DateTime.now().microsecondsSinceEpoch}';
       final updated = ProfileDetails(
         fullName: state.details.fullName,
         fatherName: state.details.fatherName,
@@ -180,6 +196,47 @@ class ProfileDetailsController extends Notifier<ProfileDetailsState> {
       state = state.copyWith(
         isSaving: false,
         errorMessage: 'Could not upload the profile photo.',
+      );
+    }
+  }
+
+  Future<void> removeProfilePhoto() async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null) return;
+
+    state = state.copyWith(isSaving: true, clearError: true);
+    try {
+      final objectPath =
+          _profilePhotoObjectPath(state.details.avatarUrl, user.id);
+      if (objectPath != null) {
+        await client.storage.from('profile-photos').remove([objectPath]);
+      }
+
+      await client
+          .from('profiles')
+          .update({'avatar_url': null}).eq('id', user.id);
+
+      final details = ProfileDetails(
+        fullName: state.details.fullName,
+        fatherName: state.details.fatherName,
+        phoneNumber: state.details.phoneNumber,
+        email: state.details.email,
+      );
+      state = state.copyWith(
+        details: details,
+        isSaving: false,
+        hasLoaded: true,
+        clearError: true,
+      );
+    } on StorageException catch (e) {
+      state = state.copyWith(isSaving: false, errorMessage: e.message);
+    } on PostgrestException catch (e) {
+      state = state.copyWith(isSaving: false, errorMessage: e.message);
+    } catch (_) {
+      state = state.copyWith(
+        isSaving: false,
+        errorMessage: 'Could not remove the profile photo.',
       );
     }
   }
@@ -214,4 +271,25 @@ class ProfileDetailsController extends Notifier<ProfileDetailsState> {
       );
     }
   }
+}
+
+String? _profilePhotoObjectPath(String? avatarUrl, String userId) {
+  if (avatarUrl == null || avatarUrl.isEmpty) return null;
+
+  final uri = Uri.tryParse(avatarUrl);
+  if (uri == null) return null;
+
+  const bucketPath = '/storage/v1/object/public/profile-photos/';
+  final bucketIndex = uri.path.indexOf(bucketPath);
+  if (bucketIndex < 0) return null;
+
+  final objectPath =
+      Uri.decodeComponent(uri.path.substring(bucketIndex + bucketPath.length));
+  final expectedPrefix = '$userId/avatar.';
+  if (!objectPath.startsWith(expectedPrefix) ||
+      !const {'jpg', 'png', 'webp'}.contains(objectPath.split('.').last)) {
+    return null;
+  }
+
+  return objectPath;
 }

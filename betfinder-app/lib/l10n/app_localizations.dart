@@ -338,6 +338,30 @@ abstract class AppLocalizations {
   /// **'{area}m²'**
   String homeAreaSquareMeters(int area);
 
+  /// No description provided for @propertyViewOwnerProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View owner profile'**
+  String get propertyViewOwnerProfile;
+
+  /// No description provided for @ownerProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner profile'**
+  String get ownerProfileTitle;
+
+  /// No description provided for @ownerProfileListings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} approved listings'**
+  String ownerProfileListings(int count);
+
+  /// No description provided for @ownerProfileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This owner profile is not available.'**
+  String get ownerProfileUnavailable;
+
   /// No description provided for @profileSignedInMessage.
   ///
   /// In en, this message translates to:
@@ -589,6 +613,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change profile photo'**
   String get profileChangePhotoTooltip;
+
+  /// No description provided for @profileRemovePhotoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove profile photo'**
+  String get profileRemovePhotoTooltip;
 
   /// No description provided for @profileSaveButton.
   ///

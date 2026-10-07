@@ -83,6 +83,18 @@
       }
     }
   },
+  "propertyViewOwnerProfile": "View owner profile",
+  "ownerProfileTitle": "Owner profile",
+  "ownerProfileListings": "{count} approved listings",
+  "@ownerProfileListings": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "3"
+      }
+    }
+  },
+  "ownerProfileUnavailable": "This owner profile is not available.",
 
   "profileSignedInMessage": "You are signed in. Profile setup and role switching come after location onboarding.",
   "profileSignOut": "Sign out",
@@ -130,6 +142,7 @@
   "profilePhoneNumberLabel": "Phone number",
   "profilePhoneHint": "+2519xxxxxxxx",
   "profileChangePhotoTooltip": "Change profile photo",
+  "profileRemovePhotoTooltip": "Remove profile photo",
   "profileSaveButton": "Save profile",
   "profileSellerToolsTitle": "Seller tools",
   "profileSellerToolsSellerSubtitle": "Upload house photos and submit your property.",

@@ -43,6 +43,10 @@
   "homeQualityScore": "{score}%",
   "homePriceEtb": "ETB {amount}",
   "homeAreaSquareMeters": "{area}m²",
+  "propertyViewOwnerProfile": "የባለቤቱን መገለጫ ይመልከቱ",
+  "ownerProfileTitle": "የባለቤት መገለጫ",
+  "ownerProfileListings": "{count} የጸደቁ ዝርዝሮች",
+  "ownerProfileUnavailable": "ይህ የባለቤት መገለጫ አይገኝም።",
 
   "profileSignedInMessage": "ገብተዋል። የመገለጫ ማዘጋጀት እና ሚና መቀየር ከአካባቢ መጀመሪያ ሂደት በኋላ ይመጣሉ።",
   "profileSignOut": "ውጣ",
@@ -90,6 +94,7 @@
   "profilePhoneNumberLabel": "ስልክ ቁጥር",
   "profilePhoneHint": "+2519xxxxxxxx",
   "profileChangePhotoTooltip": "የመገለጫ ፎቶ ቀይር",
+  "profileRemovePhotoTooltip": "የመገለጫ ፎቶ አስወግድ",
   "profileSaveButton": "መገለጫ አስቀምጥ",
   "profileSellerToolsTitle": "የሻጭ መሳሪያዎች",
   "profileSellerToolsSellerSubtitle": "የቤት ፎቶዎችን ይጫኑ እና ንብረትዎን ያስገቡ።",

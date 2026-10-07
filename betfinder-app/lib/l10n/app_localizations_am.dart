@@ -143,6 +143,20 @@ class AppLocalizationsAm extends AppLocalizations {
   }
 
   @override
+  String get propertyViewOwnerProfile => 'የባለቤቱን መገለጫ ይመልከቱ';
+
+  @override
+  String get ownerProfileTitle => 'የባለቤት መገለጫ';
+
+  @override
+  String ownerProfileListings(int count) {
+    return '$count የጸደቁ ዝርዝሮች';
+  }
+
+  @override
+  String get ownerProfileUnavailable => 'ይህ የባለቤት መገለጫ አይገኝም።';
+
+  @override
   String get profileSignedInMessage =>
       'ገብተዋል። የመገለጫ ማዘጋጀት እና ሚና መቀየር ከአካባቢ መጀመሪያ ሂደት በኋላ ይመጣሉ።';
 
@@ -269,6 +283,9 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get profileChangePhotoTooltip => 'የመገለጫ ፎቶ ቀይር';
+
+  @override
+  String get profileRemovePhotoTooltip => 'የመገለጫ ፎቶ አስወግድ';
 
   @override
   String get profileSaveButton => 'መገለጫ አስቀምጥ';

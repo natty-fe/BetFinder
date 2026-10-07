@@ -146,6 +146,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get propertyViewOwnerProfile => 'View owner profile';
+
+  @override
+  String get ownerProfileTitle => 'Owner profile';
+
+  @override
+  String ownerProfileListings(int count) {
+    return '$count approved listings';
+  }
+
+  @override
+  String get ownerProfileUnavailable => 'This owner profile is not available.';
+
+  @override
   String get profileSignedInMessage =>
       'You are signed in. Profile setup and role switching come after location onboarding.';
 
@@ -273,6 +287,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileChangePhotoTooltip => 'Change profile photo';
+
+  @override
+  String get profileRemovePhotoTooltip => 'Remove profile photo';
 
   @override
   String get profileSaveButton => 'Save profile';
