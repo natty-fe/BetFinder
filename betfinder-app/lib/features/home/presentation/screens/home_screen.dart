@@ -13,6 +13,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/settings/app_settings_controller.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../favorites/application/favorite_ids_provider.dart';
 import '../../../../core/widgets/glass_panel.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/hardcoded_localizations.dart';
@@ -64,7 +65,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
   bool _chatThreadOpen = false;
   bool _sellerRouteHandled = false;
-  final Set<String> _favoriteIds = <String>{};
   DateTime? _lastBackPressed;
 
   @override
@@ -91,22 +91,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  void _toggleFavorite(PropertyListing listing) {
+  Future<void> _toggleFavorite(PropertyListing listing) async {
     if (!_requireAuthForAction('Sign in to save favorite properties.')) return;
 
-    setState(() {
-      if (_favoriteIds.contains(listing.id)) {
-        _favoriteIds.remove(listing.id);
-      } else {
-        _favoriteIds.add(listing.id);
+    try {
+      await ref.read(favoriteIdsProvider.notifier).toggle(listing.id);
+      if (!mounted) return;
+      final isFavorite =
+          ref.read(favoriteIdsProvider).valueOrNull?.contains(listing.id) ??
+              false;
+      _showSnack(
+        context,
+        isFavorite ? 'Saved to favorites' : 'Removed from favorites',
+      );
+    } catch (_) {
+      if (mounted) {
+        _showSnack(context, "Couldn't update favorite. Try again.");
       }
-    });
-    _showSnack(
-      context,
-      _favoriteIds.contains(listing.id)
-          ? 'Saved to favorites'
-          : 'Removed from favorites',
-    );
+    }
   }
 
   bool get _isSignedIn {
@@ -238,6 +240,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     final listingsState = ref.watch(propertyListingsProvider);
     final listings = listingsState.valueOrNull ?? mockPropertyListings;
+    final favoriteIds =
+        ref.watch(favoriteIdsProvider).valueOrNull ?? const <String>{};
     final profile = ref.watch(profileDetailsControllerProvider).details;
     final location = ref.watch(locationControllerProvider).selectedLocation;
 
@@ -268,7 +272,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             _HomeTab(
               listings: listings,
               isLoading: listingsState.isLoading,
-              favoriteIds: _favoriteIds,
+              favoriteIds: favoriteIds,
               userName: profile.fullName.isEmpty
                   ? l10n.profileDefaultName
                   : profile.fullName,
@@ -284,12 +288,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             _SearchTab(
               listings: listings,
-              favoriteIds: _favoriteIds,
+              favoriteIds: favoriteIds,
               onFavoriteToggle: _toggleFavorite,
             ),
             _FavoritesTab(
               listings: listings,
-              favoriteIds: _favoriteIds,
+              favoriteIds: favoriteIds,
               onFavoriteToggle: _toggleFavorite,
               onExplore: () => _selectTab(1),
             ),
@@ -305,7 +309,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const NotificationsScreen(),
             _ProfileTab(
               listings: listings,
-              savedHomesCount: _favoriteIds.length,
+              savedHomesCount: favoriteIds.length,
               onOpenFavorites: () => _selectTab(2),
               onSignOut: () =>
                   ref.read(authControllerProvider.notifier).signOut(),
