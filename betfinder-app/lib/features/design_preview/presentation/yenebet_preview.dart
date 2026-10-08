@@ -6,6 +6,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:intl/intl.dart';
+import 'package:betfinder/features/properties/domain/entities/property_listing.dart';
 
 // ───────────────────────── tokens ─────────────────────────
 class C {
@@ -87,6 +89,887 @@ class _YenebetPreviewScreenState extends State<YenebetPreviewScreen> {
         ),
       );
 }
+
+class YenebetHomeContent extends StatelessWidget {
+  final List<PropertyListing> listings;
+  final bool isLoading;
+  final Set<String> favoriteIds;
+  final String userName;
+  final String location;
+  final int selectedPurpose;
+  final int selectedPropertyType;
+  final ValueChanged<int> onPurposeChanged;
+  final ValueChanged<int> onPropertyTypeChanged;
+  final VoidCallback onNotifications;
+  final VoidCallback onSearch;
+  final VoidCallback onBecomeSeller;
+  final ValueChanged<PropertyListing> onOpenListing;
+  final ValueChanged<PropertyListing> onFavoriteToggle;
+
+  const YenebetHomeContent({
+    super.key,
+    required this.listings,
+    required this.isLoading,
+    required this.favoriteIds,
+    required this.userName,
+    required this.location,
+    required this.selectedPurpose,
+    required this.selectedPropertyType,
+    required this.onPurposeChanged,
+    required this.onPropertyTypeChanged,
+    required this.onNotifications,
+    required this.onSearch,
+    required this.onBecomeSeller,
+    required this.onOpenListing,
+    required this.onFavoriteToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final narrowLayout = narrow(context, 620);
+    final sections = <Widget>[];
+    if (listings.isNotEmpty) {
+      sections.add(_YenebetFeaturedProperty(
+        listing: listings.first,
+        isFavorite: favoriteIds.contains(listings.first.id),
+        onTap: () => onOpenListing(listings.first),
+        onFavorite: () => onFavoriteToggle(listings.first),
+      ));
+      sections.add(gap(24));
+      sections.add(sectionHead('Nearby properties'));
+      sections.add(gap(16));
+      sections.add(gridN(
+        context,
+        3,
+        [
+          for (final listing in listings.take(3))
+            _YenebetPropertyCard(
+              listing: listing,
+              isFavorite: favoriteIds.contains(listing.id),
+              onTap: () => onOpenListing(listing),
+              onFavorite: () => onFavoriteToggle(listing),
+            ),
+        ],
+        g: 16,
+      ));
+      if (listings.length > 3) {
+        sections
+          ..add(gap(26))
+          ..add(sectionHead('Recently added'))
+          ..add(gap(16))
+          ..add(gridN(
+            context,
+            3,
+            [
+              for (final listing in listings.skip(3).take(6))
+                _YenebetPropertyCard(
+                  listing: listing,
+                  isFavorite: favoriteIds.contains(listing.id),
+                  onTap: () => onOpenListing(listing),
+                  onFavorite: () => onFavoriteToggle(listing),
+                ),
+            ],
+            g: 16,
+          ));
+      }
+    } else {
+      sections.add(
+        Glass(
+          Column(
+            children: [
+              if (isLoading)
+                const CircularProgressIndicator(color: C.mint)
+              else
+                const Icon(Icons.home_work_outlined, color: C.mint, size: 38),
+              gap(12),
+              Text(
+                isLoading
+                    ? 'Finding homes for you…'
+                    : 'No properties match these filters yet.',
+                style: mn(16, c: C.body),
+                textAlign: TextAlign.center,
+              ),
+              if (!isLoading) ...[
+                gap(14),
+                Btn('Search all properties', p: true, on: onSearch),
+              ],
+            ],
+          ),
+          r: 22,
+          blur: 18,
+          op: .56,
+          pad: const EdgeInsets.all(28),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        narrowLayout ? 18 : 28,
+        22,
+        narrowLayout ? 18 : 28,
+        38,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: glassPill(
+                      location,
+                      lead: Icons.place_outlined,
+                      trail: Icons.expand_more,
+                    ),
+                  ),
+                  gw(12),
+                  Bell(on: onNotifications),
+                ],
+              ),
+              gap(24),
+              Text(
+                  userName.isEmpty ? 'Welcome home' : 'Welcome back, $userName',
+                  style: mn(14, c: C.t2)),
+              gap(6),
+              Text.rich(
+                TextSpan(
+                  style: fr(narrowLayout ? 32 : 40),
+                  children: [
+                    const TextSpan(text: 'Find a home that feels '),
+                    TextSpan(
+                      text: 'like yours',
+                      style: fr(narrowLayout ? 32 : 40, c: C.mint),
+                    ),
+                  ],
+                ),
+              ),
+              gap(24),
+              Hov(
+                r: 18,
+                onTap: onSearch,
+                b: (_) => Glass(
+                  Container(
+                    constraints: const BoxConstraints(minHeight: 58),
+                    padding: const EdgeInsets.fromLTRB(18, 0, 8, 0),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.search, color: C.t2),
+                        gw(12),
+                        Expanded(
+                          child: Text(
+                            'Search by area, price or property type',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mn(14, w: w4, c: C.t2),
+                          ),
+                        ),
+                        Btn('Filters', ic: Icons.tune, fs: 13, on: onSearch),
+                      ],
+                    ),
+                  ),
+                  r: 18,
+                  blur: 18,
+                  op: .7,
+                ),
+              ),
+              gap(18),
+              Wrap(
+                spacing: 9,
+                runSpacing: 9,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  chip('Rent', selectedPurpose == 0, () => onPurposeChanged(0)),
+                  chip('Sale', selectedPurpose == 1, () => onPurposeChanged(1)),
+                  Container(width: 1, height: 24, color: C.line),
+                  for (var i = 0; i < 4; i++)
+                    chip(
+                      ['All types', 'Apartment', 'Villa', 'Studio'][i],
+                      selectedPropertyType == i,
+                      () => onPropertyTypeChanged(i),
+                    ),
+                ],
+              ),
+              gap(22),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Browse by area', style: mn(14, c: C.t2)),
+                  for (final area in [
+                    'Bole',
+                    'Sarbet',
+                    'Ayat',
+                    'CMC',
+                    'Piassa',
+                    'Kazanchis',
+                  ])
+                    Hov(
+                      onTap: onSearch,
+                      b: (_) => pill(
+                        area,
+                        fg: C.body,
+                        bd: C.line,
+                        bg: C.card,
+                      ),
+                    ),
+                ],
+              ),
+              gap(24),
+              ...sections,
+              gap(26),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                decoration: BoxDecoration(
+                  color: C.card,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: C.line),
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  runSpacing: 14,
+                  children: [
+                    SizedBox(
+                      width: narrowLayout ? double.infinity : 650,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Own a property?', style: mn(16, w: w8)),
+                          gap(4),
+                          Text(
+                            'Enable seller mode and list it in minutes. You keep your renter features.',
+                            style: mn(14, c: C.t2),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Btn(
+                      'Become a seller',
+                      p: true,
+                      fs: 15,
+                      pad: 22,
+                      on: onBecomeSeller,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _YenebetFeaturedProperty extends StatelessWidget {
+  final PropertyListing listing;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onFavorite;
+
+  const _YenebetFeaturedProperty({
+    required this.listing,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onFavorite,
+  });
+
+  @override
+  Widget build(BuildContext context) => Hov(
+        r: 24,
+        lift: 5,
+        onTap: onTap,
+        b: (hovering) => Glass(
+          ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final stacked = constraints.maxWidth < 680;
+                final image = _YenebetListingImage(
+                  listing: listing,
+                  height: stacked ? 220 : 320,
+                );
+                final details = Padding(
+                  padding: const EdgeInsets.all(22),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          softPill(listing.purpose == ListingPurpose.rent
+                              ? 'For rent'
+                              : 'For sale'),
+                          pill(_yenebetPropertyType(listing.type),
+                              fg: C.t2, bd: C.line),
+                        ],
+                      ),
+                      gap(14),
+                      Text(listing.title, style: fr(25)),
+                      gap(8),
+                      Text(listing.locationLabel, style: mn(14, c: C.t2)),
+                      gap(14),
+                      Text(
+                        'ETB ${NumberFormat.decimalPattern().format(listing.priceEtb)}${listing.purpose == ListingPurpose.rent ? ' / month' : ''}',
+                        style: mn(22, w: w8, c: C.mint),
+                      ),
+                      gap(12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              spacing: 12,
+                              children: [
+                                Text('${listing.bedrooms} bd',
+                                    style: mn(13, c: C.t2)),
+                                Text('${listing.bathrooms} ba',
+                                    style: mn(13, c: C.t2)),
+                                Text('${listing.areaSquareMeters} m²',
+                                    style: mn(13, c: C.t2)),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: isFavorite
+                                ? 'Remove from favorites'
+                                : 'Save to favorites',
+                            onPressed: onFavorite,
+                            icon: Icon(
+                              isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: isFavorite ? C.r : C.tx,
+                            ),
+                          ),
+                        ],
+                      ),
+                      gap(8),
+                      Btn('View details', p: true, on: onTap),
+                    ],
+                  ),
+                );
+                return Container(
+                  decoration: BoxDecoration(
+                    gradient: lg([C.card, C.raise], 140),
+                    border:
+                        Border.all(color: hovering ? a(C.mint, .65) : C.line),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: stacked
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [image, details],
+                        )
+                      : Row(
+                          children: [
+                            Expanded(flex: 6, child: image),
+                            Expanded(flex: 5, child: details),
+                          ],
+                        ),
+                );
+              },
+            ),
+          ),
+          r: 22,
+          blur: 18,
+          op: .56,
+          bd: hovering ? a(C.mint, .6) : C.line,
+        ),
+      );
+}
+
+class _YenebetPropertyCard extends StatelessWidget {
+  final PropertyListing listing;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onFavorite;
+
+  const _YenebetPropertyCard({
+    required this.listing,
+    required this.isFavorite,
+    required this.onTap,
+    required this.onFavorite,
+  });
+
+  @override
+  Widget build(BuildContext context) => Hov(
+        r: 20,
+        lift: 6,
+        onTap: onTap,
+        b: (hovering) => Glass(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  _YenebetListingImage(listing: listing, height: 190),
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: IconButton.filledTonal(
+                      tooltip: isFavorite
+                          ? 'Remove from favorites'
+                          : 'Save to favorites',
+                      onPressed: onFavorite,
+                      icon: Icon(
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
+                        color: isFavorite ? C.r : C.tx,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 12,
+                    top: 12,
+                    child: softPill(listing.purpose == ListingPurpose.rent
+                        ? 'For rent'
+                        : 'For sale'),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ETB ${NumberFormat.decimalPattern().format(listing.priceEtb)}${listing.purpose == ListingPurpose.rent ? ' / month' : ''}',
+                      style: mn(17, w: w8, c: C.mint),
+                    ),
+                    gap(8),
+                    Text(
+                      listing.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: mn(16, w: w7),
+                    ),
+                    gap(6),
+                    Text(
+                      listing.locationLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: mn(13, c: C.t2),
+                    ),
+                    gap(12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: [
+                        Text('${listing.bedrooms} bd', style: mn(12, c: C.t2)),
+                        Text('${listing.bathrooms} ba', style: mn(12, c: C.t2)),
+                        Text('${listing.areaSquareMeters} m²',
+                            style: mn(12, c: C.t2)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          r: 18,
+          blur: 18,
+          op: .56,
+          bd: hovering ? a(C.mint, .6) : C.line,
+        ),
+      );
+}
+
+class _YenebetListingImage extends StatelessWidget {
+  final PropertyListing listing;
+  final double height;
+
+  const _YenebetListingImage({required this.listing, required this.height});
+
+  @override
+  Widget build(BuildContext context) {
+    final imageUrl = listing.imageUrl.trim();
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: lg(const [Color(0xFF2F8F6B), Color(0xFF0F2A20)]),
+        ),
+        child: imageUrl.isEmpty
+            ? const Center(
+                child: Icon(Icons.home_work_outlined,
+                    size: 58, color: Color(0x66FFFFFF)),
+              )
+            : Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const Center(
+                  child: Icon(Icons.home_work_outlined,
+                      size: 58, color: Color(0x66FFFFFF)),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class YenebetPropertyDetailContent extends StatefulWidget {
+  final PropertyListing listing;
+  final String description;
+  final bool isTranslating;
+  final bool showAmharic;
+  final VoidCallback onBack;
+  final VoidCallback onFavorite;
+  final VoidCallback onTranslate;
+  final VoidCallback onBook;
+  final VoidCallback onMessage;
+  final VoidCallback? onOwner;
+
+  const YenebetPropertyDetailContent({
+    super.key,
+    required this.listing,
+    required this.description,
+    required this.isTranslating,
+    required this.showAmharic,
+    required this.onBack,
+    required this.onFavorite,
+    required this.onTranslate,
+    required this.onBook,
+    required this.onMessage,
+    required this.onOwner,
+  });
+
+  @override
+  State<YenebetPropertyDetailContent> createState() =>
+      _YenebetPropertyDetailContentState();
+}
+
+class _YenebetPropertyDetailContentState
+    extends State<YenebetPropertyDetailContent> {
+  @override
+  Widget build(BuildContext context) {
+    final listing = widget.listing;
+    final price = NumberFormat.decimalPattern().format(listing.priceEtb);
+    final wide = !narrow(context, 980);
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            softPill(listing.purpose == ListingPurpose.rent
+                ? 'For rent'
+                : 'For sale'),
+            pill(_yenebetPropertyType(listing.type), fg: C.t2, bd: C.line),
+            if (listing.isVerified)
+              pill('Verified', bg: a(C.mint, .14), fg: C.mint),
+          ],
+        ),
+        gap(16),
+        Text(listing.title, style: fr(wide ? 40 : 30)),
+        gap(8),
+        Row(
+          children: [
+            const Icon(Icons.place_outlined, size: 18, color: C.t2),
+            gw(8),
+            Expanded(
+              child: Text(listing.locationLabel, style: mn(15, c: C.t2)),
+            ),
+          ],
+        ),
+        gap(22),
+        gridN(
+          context,
+          3,
+          [
+            _detailStat('${listing.bedrooms}', 'Bedrooms'),
+            _detailStat('${listing.bathrooms}', 'Bathrooms'),
+            _detailStat('${listing.areaSquareMeters} m²', 'Living area'),
+          ],
+          g: 12,
+        ),
+        gap(26),
+        h2('About this home'),
+        gap(10),
+        Text(widget.description, style: mn(15, w: w4, c: C.body, h: 1.7)),
+        gap(10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: widget.isTranslating ? null : widget.onTranslate,
+            icon: widget.isTranslating
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: C.mint,
+                    ),
+                  )
+                : const Icon(Icons.translate, color: C.mint),
+            label: Text(
+              widget.showAmharic ? 'English' : 'አማርኛ',
+              style: mn(13, c: C.mint),
+            ),
+          ),
+        ),
+        gap(16),
+        h2('Location'),
+        gap(12),
+        Container(
+          height: 190,
+          decoration: BoxDecoration(
+            color: C.card,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: C.line),
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: CustomPaint(
+              painter: const GridBg(44),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.location_on, color: C.mint, size: 34),
+                    gap(8),
+                    Text('${listing.city}, ${listing.region}',
+                        style: mn(15, w: w7)),
+                    gap(4),
+                    Text('Approximate area shown', style: mn(12, c: C.t2)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        gap(18),
+        Hov(
+          r: 18,
+          onTap: widget.onOwner,
+          b: (_) => Glass(
+            Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: C.raise,
+                  child: Icon(Icons.person_outline, color: C.mint),
+                ),
+                gw(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                          listing.sellerName.isEmpty
+                              ? 'Property owner'
+                              : listing.sellerName,
+                          style: mn(15, w: w7)),
+                      gap(3),
+                      Text('View owner profile', style: mn(13, c: C.t2)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: C.t2),
+              ],
+            ),
+            r: 18,
+            blur: 16,
+            op: .56,
+            pad: const EdgeInsets.all(16),
+          ),
+        ),
+      ],
+    );
+
+    final actions = Glass(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: 'ETB $price', style: mn(28, w: w8)),
+                if (listing.purpose == ListingPurpose.rent)
+                  TextSpan(text: ' / month', style: mn(14, c: C.t2)),
+              ],
+            ),
+          ),
+          gap(18),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: C.raise,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: C.line),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: C.mint,
+                  child: Text(
+                    listing.sellerName.isEmpty
+                        ? 'O'
+                        : listing.sellerName[0].toUpperCase(),
+                    style: mn(16, w: w8, c: C.ink),
+                  ),
+                ),
+                gw(12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        listing.sellerName.isEmpty
+                            ? 'Property owner'
+                            : listing.sellerName,
+                        style: mn(14, w: w7),
+                      ),
+                      Text('Listed by owner', style: mn(12, c: C.t2)),
+                    ],
+                  ),
+                ),
+                if (listing.isVerified)
+                  pill('Verified', bg: a(C.mint, .14), fg: C.mint),
+              ],
+            ),
+          ),
+          gap(18),
+          Btn(
+            'Book a viewing',
+            p: true,
+            h: 52,
+            fs: 15,
+            r: 14,
+            full: true,
+            on: widget.onBook,
+          ),
+          gap(10),
+          Btn(
+            'Message owner',
+            h: 48,
+            fs: 14,
+            r: 14,
+            full: true,
+            on: widget.onMessage,
+          ),
+          gap(10),
+          Btn(
+            'Save this home',
+            h: 48,
+            fs: 14,
+            r: 14,
+            full: true,
+            ic: Icons.favorite_border,
+            on: widget.onFavorite,
+          ),
+        ],
+      ),
+      r: 24,
+      blur: 20,
+      op: .56,
+      bd: C.line,
+      pad: const EdgeInsets.all(22),
+    );
+
+    return Scaffold(
+      backgroundColor: C.bg,
+      body: Stack(
+        children: [
+          const Positioned.fill(child: Bg()),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: Row(
+                    children: [
+                      IconButton.filledTonal(
+                        onPressed: widget.onBack,
+                        icon: const Icon(Icons.arrow_back),
+                      ),
+                      const Spacer(),
+                      IconButton.filledTonal(
+                        tooltip: 'Save this home',
+                        onPressed: widget.onFavorite,
+                        icon: const Icon(Icons.favorite_border),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1100),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(26),
+                              child: _YenebetListingImage(
+                                listing: listing,
+                                height: wide ? 360 : 230,
+                              ),
+                            ),
+                            gap(24),
+                            if (wide)
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(flex: 7, child: details),
+                                  gw(24),
+                                  SizedBox(width: 330, child: actions),
+                                ],
+                              )
+                            else ...[
+                              details,
+                              gap(22),
+                              actions,
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailStat(String value, String label) => Glass(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value, style: mn(22, w: w8, c: C.mint)),
+            gap(4),
+            Text(label, style: mn(13, c: C.t2)),
+          ],
+        ),
+        r: 14,
+        blur: 14,
+        op: .56,
+        bd: C.line,
+        pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      );
+}
+
+String _yenebetPropertyType(PropertyType type) => switch (type) {
+      PropertyType.apartment => 'Apartment',
+      PropertyType.villa => 'Villa',
+      PropertyType.house => 'House',
+      PropertyType.condominium => 'Condominium',
+      PropertyType.sharedHouse => 'Shared house',
+      PropertyType.commercial => 'Commercial',
+      PropertyType.office => 'Office',
+      PropertyType.land => 'Land',
+    };
 
 // ───────────────────────── atmosphere ─────────────────────────
 class Bg extends StatefulWidget {

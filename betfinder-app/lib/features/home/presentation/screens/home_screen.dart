@@ -19,6 +19,7 @@ import '../../../../l10n/hardcoded_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../chat/application/chat_providers.dart';
 import '../../../chat/domain/chat_models.dart';
+import '../../../design_preview/presentation/yenebet_preview.dart' as yenebet;
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../../location/application/location_providers.dart';
 import '../../../location/data/ethiopia_location_options.dart';
@@ -34,6 +35,9 @@ import '../../../properties/data/mock_property_listings.dart';
 import '../../../properties/domain/entities/property_listing.dart';
 import '../../../properties/presentation/widgets/property_card.dart';
 
+// The existing home components are retained as reusable pieces while the main
+// home surface now uses the supplied Yenebet presentation.
+// ignore_for_file: unused_element
 const double _wideContentMaxWidth = 1200;
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -234,6 +238,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     final listingsState = ref.watch(propertyListingsProvider);
     final listings = listingsState.valueOrNull ?? mockPropertyListings;
+    final profile = ref.watch(profileDetailsControllerProvider).details;
+    final location = ref.watch(locationControllerProvider).selectedLocation;
 
     return PopScope(
       canPop: false,
@@ -263,8 +269,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               listings: listings,
               isLoading: listingsState.isLoading,
               favoriteIds: _favoriteIds,
+              userName: profile.fullName.isEmpty
+                  ? l10n.profileDefaultName
+                  : profile.fullName,
+              locationLabel: location == null
+                  ? l10n.locationPendingText
+                  : '${location.city}, ${location.region}',
               onFavoriteToggle: _toggleFavorite,
               onSearchTap: () => _selectTab(1),
+              onNotificationsTap: () => _selectTab(4),
               onOpenListing: (listing) =>
                   context.push(AppRoutePaths.propertyDetail(listing.id)),
               onBecomeSeller: () => _openBecomeSellerDialog(context),
@@ -772,8 +785,11 @@ class _HomeTab extends StatefulWidget {
   final List<PropertyListing> listings;
   final bool isLoading;
   final Set<String> favoriteIds;
+  final String userName;
+  final String locationLabel;
   final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onSearchTap;
+  final VoidCallback onNotificationsTap;
   final ValueChanged<PropertyListing> onOpenListing;
   final VoidCallback onBecomeSeller;
 
@@ -781,8 +797,11 @@ class _HomeTab extends StatefulWidget {
     required this.listings,
     required this.isLoading,
     required this.favoriteIds,
+    required this.userName,
+    required this.locationLabel,
     required this.onFavoriteToggle,
     required this.onSearchTap,
+    required this.onNotificationsTap,
     required this.onOpenListing,
     required this.onBecomeSeller,
   });
@@ -794,30 +813,9 @@ class _HomeTab extends StatefulWidget {
 class _HomeTabState extends State<_HomeTab> {
   int _selectedPurpose = 0;
   int _selectedPropertyType = 0;
-  final _scrollController = ScrollController();
-  double _scrollFade = 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(() {
-      final nextFade =
-          (1 - (_scrollController.offset / 72)).clamp(0.0, 1.0).toDouble();
-      if ((nextFade - _scrollFade).abs() < 0.04) return;
-      if (!mounted) return;
-      setState(() => _scrollFade = nextFade);
-    });
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final filteredListings = widget.listings.where((listing) {
       final purposeMatches = _selectedPurpose == 0
           ? listing.purpose == ListingPurpose.rent
@@ -831,125 +829,22 @@ class _HomeTabState extends State<_HomeTab> {
       return purposeMatches && typeMatches;
     }).toList(growable: false);
 
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        SingleChildScrollView(
-          controller: _scrollController,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(26, 112, 26, 48),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Welcome back, Nathan',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: context.colors.inkSoft,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text.rich(
-                      TextSpan(
-                        style:
-                            Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                  fontSize: 40,
-                                  height: 1.14,
-                                ),
-                        children: [
-                          const TextSpan(text: 'Find a home that feels '),
-                          TextSpan(
-                            text: 'like yours',
-                            style: TextStyle(color: context.colors.primary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 22),
-                    _SearchButton(
-                      label: l10n.homeSearchHint,
-                      filtersLabel: l10n.homeFiltersLabel,
-                      onTap: widget.onSearchTap,
-                    ),
-                    const SizedBox(height: 14),
-                    _CategoryRail(
-                      labels: [l10n.homeCategoryRent, l10n.homeCategorySale],
-                      selectedIndex: _selectedPurpose,
-                      onSelected: (index) {
-                        setState(() => _selectedPurpose = index);
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    _CategoryRail(
-                      labels: [
-                        l10n.homeFilterAllTypes,
-                        l10n.homeCategoryApartments,
-                        l10n.homeCategoryVillas,
-                        l10n.homeCategoryStudio,
-                      ],
-                      selectedIndex: _selectedPropertyType,
-                      onSelected: (index) {
-                        setState(() => _selectedPropertyType = index);
-                      },
-                    ),
-                    const SizedBox(height: 22),
-                    _BrowseAreaChips(onSelected: widget.onSearchTap),
-                    const SizedBox(height: 22),
-                    if (filteredListings.isNotEmpty) ...[
-                      _FeaturedPropertyCard(
-                        listing: filteredListings.first,
-                        onViewDetails: () =>
-                            widget.onOpenListing(filteredListings.first),
-                      ),
-                      const SizedBox(height: 28),
-                    ],
-                    if (widget.isLoading)
-                      _HomeSkeletonGrid(title: l10n.homeSectionRecommended)
-                    else if (filteredListings.isEmpty)
-                      _HomeEmptyState(
-                        title: l10n.homeNoListings,
-                        subtitle: l10n.homeNoListingsSubtitle,
-                      )
-                    else ...[
-                      _HorizontalSection(
-                        title: l10n.homeSectionNearby,
-                        listings: filteredListings.take(3).toList(),
-                        favoriteIds: widget.favoriteIds,
-                        onFavoriteToggle: widget.onFavoriteToggle,
-                        onSeeAll: widget.onSearchTap,
-                      ),
-                      _HorizontalSection(
-                        title: l10n.homeSectionRecent,
-                        listings: filteredListings.skip(2).take(3).toList(),
-                        favoriteIds: widget.favoriteIds,
-                        onFavoriteToggle: widget.onFavoriteToggle,
-                        onSeeAll: widget.onSearchTap,
-                      ),
-                      _VerticalSection(
-                        title: l10n.homeSectionRecommended,
-                        listings: filteredListings,
-                        favoriteIds: widget.favoriteIds,
-                        onFavoriteToggle: widget.onFavoriteToggle,
-                        onSeeAll: widget.onSearchTap,
-                      ),
-                    ],
-                    const SizedBox(height: 26),
-                    _BecomeSellerBanner(onPressed: widget.onBecomeSeller),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          top: 0,
-          left: 0,
-          right: 0,
-          child: _GlassHomeHeader(scrollFade: _scrollFade),
-        ),
-      ],
+    return yenebet.YenebetHomeContent(
+      listings: filteredListings,
+      isLoading: widget.isLoading,
+      favoriteIds: widget.favoriteIds,
+      userName: widget.userName,
+      location: widget.locationLabel,
+      selectedPurpose: _selectedPurpose,
+      selectedPropertyType: _selectedPropertyType,
+      onPurposeChanged: (index) => setState(() => _selectedPurpose = index),
+      onPropertyTypeChanged: (index) =>
+          setState(() => _selectedPropertyType = index),
+      onNotifications: widget.onNotificationsTap,
+      onSearch: widget.onSearchTap,
+      onBecomeSeller: widget.onBecomeSeller,
+      onOpenListing: widget.onOpenListing,
+      onFavoriteToggle: widget.onFavoriteToggle,
     );
   }
 }
@@ -3445,6 +3340,49 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Container(
+                      height: 112,
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 18),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFF2F8F6B),
+                            Color(0xFF0F2A20),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(AppRadius.s),
+                      ),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            right: 18,
+                            top: 10,
+                            child: Icon(
+                              Icons.home_work_outlined,
+                              size: 88,
+                              color: Colors.white.withValues(alpha: 0.12),
+                            ),
+                          ),
+                          Positioned(
+                            left: 18,
+                            bottom: 16,
+                            child: Text(
+                              context.tx('Your Yenebet profile'),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -3513,8 +3451,12 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(profileName,
-                                  style:
-                                      Theme.of(context).textTheme.titleLarge),
+                                  style: yenebet.fr(
+                                    32,
+                                    c: isDark
+                                        ? yenebet.C.tx
+                                        : context.colors.ink,
+                                  )),
                               const SizedBox(height: 3),
                               Text(ownerRole,
                                   style: Theme.of(context)
