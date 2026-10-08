@@ -10,8 +10,14 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../chat/application/chat_providers.dart';
 import '../../../chat/data/chat_repository.dart';
+import '../../../design_preview/presentation/yenebet_preview.dart'
+    as yenebet;
 import '../../data/services/property_translation_service.dart';
 import '../../domain/entities/property_listing.dart';
+
+// The supplied layout replaces the previous view; retained detail helpers
+// remain available while routes adopt the new component.
+// ignore_for_file: unused_element
 
 class PropertyDetailScreen extends ConsumerStatefulWidget {
   final PropertyListing listing;
@@ -38,82 +44,28 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final listing = widget.listing;
-    final l10n = AppLocalizations.of(context);
-    final price = NumberFormat.decimalPattern().format(listing.priceEtb);
     final description = _showAmharic
         ? (_translatedAm ?? listing.descriptionAm)
         : (_translatedEn ?? listing.descriptionEn);
 
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 300,
-            leading: IconButton.filledTonal(
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.arrow_back),
-            ),
-            actions: [
-              IconButton.filledTonal(
-                tooltip: l10n.homeFavoriteTooltip,
-                onPressed: () => _showMessage('Saved to favorites'),
-                icon: const Icon(Icons.favorite_border),
+    return yenebet.YenebetPropertyDetailContent(
+      listing: listing,
+      description: description,
+      isTranslating: _isTranslating,
+      showAmharic: _showAmharic,
+      onBack: () => Navigator.of(context).maybePop(),
+      onFavorite: () => _showMessage('Saved to favorites'),
+      onTranslate: () async {
+        setState(() => _showAmharic = !_showAmharic);
+        await _translateIfNeeded();
+      },
+      onBook: _bookVisit,
+      onMessage: _startChat,
+      onOwner: listing.ownerId == null
+          ? null
+          : () => context.push(
+                '${AppRoutePaths.ownerProfile}/${listing.ownerId}',
               ),
-              const SizedBox(width: 8),
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: _ListingImage(
-                imageUrl: listing.imageUrl,
-                title: listing.title,
-              ),
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final isWide = constraints.maxWidth >= 760;
-                      final details = _buildDetails(
-                        context,
-                        listing,
-                        description,
-                        price,
-                      );
-                      final booking = _BookingCard(
-                        listing: listing,
-                        onBook: _bookVisit,
-                        onMessage: _startChat,
-                      );
-                      return isWide
-                          ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(flex: 7, child: details),
-                                const SizedBox(width: 28),
-                                SizedBox(width: 320, child: booking),
-                              ],
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                details,
-                                const SizedBox(height: 24),
-                                booking
-                              ],
-                            );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

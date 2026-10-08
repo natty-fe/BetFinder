@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../design_preview/presentation/yenebet_preview.dart'
+    as yenebet;
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -17,6 +19,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final headingColor = Theme.of(context).brightness == Brightness.dark
+        ? yenebet.C.tx
+        : context.colors.ink;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(28, 28, 28, 44),
       child: Center(
@@ -44,9 +49,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: Text.rich(
                       TextSpan(
                         style:
-                            Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                  fontSize: 38,
-                                ),
+                            yenebet.fr(38, c: headingColor),
                         children: [
                           const TextSpan(text: 'Reminders that '),
                           WidgetSpan(
@@ -63,13 +66,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ).createShader(bounds),
                               child: Text(
                                 'grow louder',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineLarge
-                                    ?.copyWith(
-                                      color: Colors.white,
-                                      fontSize: 38,
-                                    ),
+                                style: yenebet.fr(38, c: Colors.white),
                               ),
                             ),
                           ),

@@ -43,6 +43,7 @@ class AppRoutePaths {
   static const myListings = '/my-listings';
   static const inquiries = '/inquiries';
   static const about = '/about';
+  static const yenebetPreview = '/yenebet-preview';
 
   static String propertyDetail(String id) => '$property/$id';
   static String ownerProfileDetail(String id) => '$ownerProfile/$id';
@@ -152,6 +153,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.about,
         builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.yenebetPreview,
+        redirect: (context, state) => AppRoutePaths.home,
       ),
       GoRoute(
         path: '${AppRoutePaths.ownerProfile}/:id',
@@ -320,6 +325,7 @@ bool _isPublicPath(String path) {
 bool _isPublicBrowsePath(String path) {
   return path == AppRoutePaths.home ||
       path == AppRoutePaths.about ||
+      path == AppRoutePaths.yenebetPreview ||
       path.startsWith('${AppRoutePaths.ownerProfile}/') ||
       path.startsWith('${AppRoutePaths.property}/');
 }
