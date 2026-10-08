@@ -90,6 +90,11 @@ npx.cmd supabase link --project-ref your-project-ref
 npx.cmd supabase db push
 ```
 
+The atomic role migration adds renter/seller roles, a versioned active role,
+and server-side role-switch functions. Existing accounts start in Renter mode
+and must explicitly enable Seller mode, verify a phone, and accept seller terms
+before seller tools are available.
+
 Deploy Edge Functions after setting secrets in Supabase:
 
 ```powershell

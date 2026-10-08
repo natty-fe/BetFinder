@@ -4,7 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 /// Maps the mockup's three-font system:
 /// - Fraunces (display serif) → headings, the kind of large price/title
 ///   text that should feel editorial rather than generic app UI.
-/// - Inter (body sans) → everything else: body text, labels, buttons.
+/// - Manrope (body sans) → everything else: body text, labels, buttons.
 /// - IBM Plex Mono → used sparingly in the mockup for numeric/technical
 ///   values; wired here as `labelSmall` isn't quite right for it, so we
 ///   expose it as a standalone style rather than forcing it into a
@@ -13,7 +13,7 @@ class AppTypography {
   const AppTypography._();
 
   static TextTheme textTheme(Color inkColor, Color inkSoftColor) {
-    final base = GoogleFonts.interTextTheme();
+    final base = GoogleFonts.manropeTextTheme();
     final display = GoogleFonts.frauncesTextTheme();
 
     return base.copyWith(

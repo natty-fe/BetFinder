@@ -46,13 +46,13 @@ class _UsageIntentScreenState extends ConsumerState<UsageIntentScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'How do you want to use የኔ ቤት?',
+              'Welcome to የኔ ቤት',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 10),
             Text(
-              'Choose one for now. You can still browse either way; seller tools and paid upgrades will come later.',
+              'Start as a renter. You can enable Seller mode any time from your profile and keep all renter features.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),
@@ -67,20 +67,11 @@ class _UsageIntentScreenState extends ConsumerState<UsageIntentScreen> {
             const SizedBox(height: 24),
             _IntentCard(
               icon: Icons.search,
-              title: 'I am a buyer / renter',
+              title: 'Continue as a renter',
               subtitle:
                   'Find houses, apartments, villas, land, and offices around Ethiopia.',
               isLoading: state.isSaving,
               onTap: () => controller.chooseIntent(UsageIntent.buyer),
-            ),
-            const SizedBox(height: 12),
-            _IntentCard(
-              icon: Icons.add_business_outlined,
-              title: 'I am a seller / owner',
-              subtitle:
-                  'Prepare to post properties and manage leads when seller tools are enabled.',
-              isLoading: state.isSaving,
-              onTap: () => controller.chooseIntent(UsageIntent.seller),
             ),
           ],
         ),

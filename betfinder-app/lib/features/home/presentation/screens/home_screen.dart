@@ -2,9 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/router/app_router.dart';
@@ -17,14 +19,16 @@ import '../../../../l10n/hardcoded_localizations.dart';
 import '../../../auth/application/auth_providers.dart';
 import '../../../chat/application/chat_providers.dart';
 import '../../../chat/domain/chat_models.dart';
+import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../../location/application/location_providers.dart';
 import '../../../location/data/ethiopia_location_options.dart';
 import '../../../location/domain/entities/ethiopian_location.dart';
 import '../../../location/presentation/location_failure_text.dart';
 import '../../../location/presentation/widgets/location_picker.dart';
-import '../../../onboarding/application/usage_intent_providers.dart';
 import '../../../profile/application/profile_details_controller.dart';
+import '../../../profile/application/role_state_controller.dart';
 import '../../../profile/presentation/widgets/profile_details_form.dart';
+import '../../../profile/presentation/widgets/role_switch.dart';
 import '../../../properties/application/property_listings_provider.dart';
 import '../../../properties/data/mock_property_listings.dart';
 import '../../../properties/domain/entities/property_listing.dart';
@@ -35,11 +39,17 @@ const double _wideContentMaxWidth = 1200;
 class HomeScreen extends ConsumerStatefulWidget {
   final int initialTabIndex;
   final String? initialChatConversationId;
+  final bool requestSellerMode;
+  final String sellerDestination;
+  final bool showSellerInquiriesOnly;
 
   const HomeScreen({
     super.key,
     this.initialTabIndex = 0,
     this.initialChatConversationId,
+    this.requestSellerMode = false,
+    this.sellerDestination = AppRoutePaths.postProperty,
+    this.showSellerInquiriesOnly = false,
   });
 
   @override
@@ -49,6 +59,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _selectedIndex = 0;
   bool _chatThreadOpen = false;
+  bool _sellerRouteHandled = false;
   final Set<String> _favoriteIds = <String>{};
   DateTime? _lastBackPressed;
 
@@ -58,6 +69,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _selectedIndex = widget.initialTabIndex;
     _chatThreadOpen =
         widget.initialTabIndex == 3 && widget.initialChatConversationId != null;
+    Future.microtask(
+      () => ref.read(roleStateControllerProvider.notifier).load(),
+    );
   }
 
   @override
@@ -104,7 +118,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _selectTab(int index) {
-    if ((index == 2 || index == 3 || index == 4) &&
+    final roleState = ref.read(roleStateControllerProvider);
+    if (index == 7) {
+      if (roleState.activeRole == AppRole.seller) {
+        context.push(AppRoutePaths.postProperty);
+      }
+      return;
+    }
+    if (index == 6) {
+      context.go(AppRoutePaths.myListings);
+      return;
+    }
+    if (index == 8) {
+      context.go(AppRoutePaths.inquiries);
+      return;
+    }
+    if (index >= 6 &&
+        (!roleState.sellerEnabled || roleState.activeRole != AppRole.seller)) {
+      return;
+    }
+    if ((index == 2 || index == 3 || index == 4 || index == 5) &&
         !_requireAuthForAction('Sign in to use this feature.')) {
       return;
     }
@@ -114,9 +147,91 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  Future<void> _handleSellerRouteRequest() async {
+    if (_sellerRouteHandled || !widget.requestSellerMode || !mounted) return;
+    _sellerRouteHandled = true;
+    final controller = ref.read(roleStateControllerProvider.notifier);
+    final roleState = ref.read(roleStateControllerProvider);
+
+    if (roleState.sellerEnabled) {
+      if (roleState.activeRole != AppRole.seller) {
+        final switched = await controller.switchActiveRole(AppRole.seller);
+        if (!switched) {
+          if (!mounted) return;
+          final l10n = AppLocalizations.of(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.roleSwitchFailed),
+              action: SnackBarAction(
+                label: l10n.commonRetry,
+                onPressed: () {
+                  _sellerRouteHandled = false;
+                  _handleSellerRouteRequest();
+                },
+              ),
+            ),
+          );
+          return;
+        }
+        if (mounted) _announceSellerModeChange();
+      }
+      if (mounted) context.go(widget.sellerDestination);
+      return;
+    }
+
+    final enabled = await showDialog<bool>(
+      context: context,
+      builder: (context) => const BecomeSellerDialog(),
+    );
+    if (enabled == true && mounted) {
+      _announceSellerModeChange();
+      context.go(widget.sellerDestination);
+    }
+  }
+
+  void _announceSellerModeChange() {
+    final l10n = AppLocalizations.of(context);
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      l10n.roleSwitchedToSeller,
+      Directionality.of(context),
+    );
+  }
+
+  Future<void> _openBecomeSellerDialog(BuildContext context) async {
+    final enabled = await showDialog<bool>(
+      context: context,
+      builder: (context) => const BecomeSellerDialog(),
+    );
+    if (enabled == true && mounted) _announceSellerModeChange();
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen(roleStateControllerProvider, (previous, next) {
+      if (next.hasLoaded && widget.requestSellerMode) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _handleSellerRouteRequest();
+        });
+      }
+      if (previous != null && previous.activeRole != next.activeRole) {
+        setState(() {
+          _selectedIndex = 0;
+          _chatThreadOpen = false;
+        });
+      }
+    });
     final l10n = AppLocalizations.of(context);
+    final roleState = ref.watch(roleStateControllerProvider);
+    final isSellerMode =
+        roleState.sellerEnabled && roleState.activeRole == AppRole.seller;
+    if (widget.requestSellerMode &&
+        roleState.hasLoaded &&
+        !_sellerRouteHandled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _handleSellerRouteRequest();
+      });
+    }
     final listingsState = ref.watch(propertyListingsProvider);
     final listings = listingsState.valueOrNull ?? mockPropertyListings;
 
@@ -140,7 +255,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final destinations = _navDestinations(l10n);
+          final destinations = _navDestinations(l10n, sellerMode: isSellerMode);
+          final bottomDestinations = destinations;
           final wideLayout = constraints.maxWidth > 1024;
           final pages = [
             _HomeTab(
@@ -149,6 +265,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               favoriteIds: _favoriteIds,
               onFavoriteToggle: _toggleFavorite,
               onSearchTap: () => _selectTab(1),
+              onOpenListing: (listing) =>
+                  context.push(AppRoutePaths.propertyDetail(listing.id)),
+              onBecomeSeller: () => _openBecomeSellerDialog(context),
             ),
             _SearchTab(
               listings: listings,
@@ -163,12 +282,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             _ChatTab(
               initialConversationId: widget.initialChatConversationId,
+              sellerInquiriesOnly: widget.showSellerInquiriesOnly,
               onThreadChanged: (isOpen) {
                 if (_chatThreadOpen != isOpen) {
                   setState(() => _chatThreadOpen = isOpen);
                 }
               },
             ),
+            const NotificationsScreen(),
             _ProfileTab(
               listings: listings,
               savedHomesCount: _favoriteIds.length,
@@ -176,22 +297,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onSignOut: () =>
                   ref.read(authControllerProvider.notifier).signOut(),
             ),
+            if (isSellerMode)
+              _SellerListingsTab(
+                listings: _currentUserListings(listings),
+                onPostProperty: () => context.push(AppRoutePaths.postProperty),
+              ),
           ];
 
           if (wideLayout) {
             return Scaffold(
               backgroundColor: context.colors.bg,
-              body: SafeArea(
-                child: Row(
-                  children: [
-                    _DesktopNavRail(
-                      selectedIndex: _selectedIndex,
-                      destinations: destinations,
-                      onSelected: _selectTab,
+              body: Stack(
+                children: [
+                  const Positioned.fill(child: _MidnightAtmosphere()),
+                  SafeArea(
+                    child: Row(
+                      children: [
+                        _DesktopNavRail(
+                          selectedIndex: _selectedIndex,
+                          destinations: destinations,
+                          onSelected: _selectTab,
+                        ),
+                        Expanded(child: pages[_selectedIndex]),
+                      ],
                     ),
-                    Expanded(child: pages[_selectedIndex]),
-                  ],
-                ),
+                  ),
+                ],
               ),
             );
           }
@@ -204,8 +335,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             backgroundColor: Colors.transparent,
             body: SafeArea(
               bottom: false,
-              child: ColoredBox(
-                color: context.colors.bg,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colors.bg,
+                  gradient: RadialGradient(
+                    center: const Alignment(-.9, -1),
+                    radius: 1.5,
+                    colors: [
+                      context.colors.primary.withValues(alpha: .1),
+                      context.colors.bg,
+                    ],
+                  ),
+                ),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -221,7 +362,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         child: _FloatingBottomNav(
                           selectedIndex: _selectedIndex,
                           onSelected: _selectTab,
-                          destinations: destinations,
+                          destinations: bottomDestinations,
                         ),
                       ),
                   ],
@@ -234,8 +375,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  List<NavigationDestination> _navDestinations(AppLocalizations l10n) {
-    return [
+  List<NavigationDestination> _navDestinations(
+    AppLocalizations l10n, {
+    bool sellerMode = false,
+  }) {
+    final destinations = <NavigationDestination>[
       NavigationDestination(
         icon: const Icon(Icons.home_outlined),
         selectedIcon: const Icon(Icons.home),
@@ -257,11 +401,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         label: l10n.navChat,
       ),
       NavigationDestination(
+        icon: const Icon(Icons.notifications_none_outlined),
+        selectedIcon: const Icon(Icons.notifications),
+        label: l10n.navNotifications,
+      ),
+      NavigationDestination(
         icon: const Icon(Icons.person_outline),
         selectedIcon: const Icon(Icons.person),
         label: l10n.navProfile,
       ),
     ];
+    if (sellerMode) {
+      destinations.addAll([
+        NavigationDestination(
+          icon: const Icon(Icons.home_work_outlined),
+          selectedIcon: const Icon(Icons.home_work),
+          label: l10n.navMyListings,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.add_home_work_outlined),
+          selectedIcon: const Icon(Icons.add_home_work),
+          label: l10n.navAddListing,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.mark_email_unread_outlined),
+          selectedIcon: const Icon(Icons.mark_email_read),
+          label: l10n.navInquiries,
+        ),
+      ]);
+    }
+    return destinations;
+  }
+
+  List<PropertyListing> _currentUserListings(List<PropertyListing> listings) {
+    final userId = ref.read(authControllerProvider).valueOrNull?.id;
+    if (userId == null) return const [];
+    return listings.where((listing) => listing.ownerId == userId).toList();
+  }
+}
+
+class _SellerListingsTab extends StatelessWidget {
+  final List<PropertyListing> listings;
+  final VoidCallback onPostProperty;
+
+  const _SellerListingsTab({
+    required this.listings,
+    required this.onPostProperty,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
+          child: _OwnerPostsCard(
+            listings: listings,
+            onPostProperty: onPostProperty,
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -289,17 +490,32 @@ class _FloatingBottomNav extends StatelessWidget {
             radius: 28,
             color: context.colors.glassBg,
             border: Border.all(color: context.colors.glassBorder),
-            child: Row(
-              children: [
-                for (var index = 0; index < destinations.length; index++)
-                  Expanded(
-                    child: _FloatingNavItem(
-                      destination: destinations[index],
-                      isSelected: selectedIndex == index,
-                      onTap: () => onSelected(index),
-                    ),
-                  ),
-              ],
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var index = 0; index < destinations.length; index++)
+                    if (destinations.length <= 5)
+                      SizedBox(
+                        width: 112,
+                        child: _FloatingNavItem(
+                          destination: destinations[index],
+                          isSelected: selectedIndex == index,
+                          onTap: () => onSelected(index),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        width: 88,
+                        child: _FloatingNavItem(
+                          destination: destinations[index],
+                          isSelected: selectedIndex == index,
+                          onTap: () => onSelected(index),
+                        ),
+                      ),
+                ],
+              ),
             ),
           ),
         ),
@@ -403,7 +619,33 @@ class _DesktopNavRail extends StatelessWidget {
           radius: AppRadius.l,
           child: Column(
             children: [
-              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 22),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: context.colors.primary,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.home_work_rounded,
+                        color: context.colors.onPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'Yenebet',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
               for (var index = 0; index < destinations.length; index++)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 3),
@@ -413,9 +655,71 @@ class _DesktopNavRail extends StatelessWidget {
                     onTap: () => onSelected(index),
                   ),
                 ),
+              const Spacer(),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: context.colors.surface2,
+                  borderRadius: BorderRadius.circular(AppRadius.s),
+                  border: Border.all(color: context.colors.line),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 18,
+                      backgroundColor: context.colors.primary,
+                      foregroundColor: context.colors.onPrimary,
+                      child: const Text('N',
+                          style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Nathan',
+                              style: Theme.of(context).textTheme.labelLarge),
+                          Text(
+                            'Renter',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  color: context.colors.inkSoft,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.expand_more, color: context.colors.inkSoft),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MidnightAtmosphere extends StatelessWidget {
+  const _MidnightAtmosphere();
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.colors.bg,
+          gradient: const RadialGradient(
+            center: Alignment(-.9, -1),
+            radius: 1.25,
+            colors: [Color(0x292FD9B0), Colors.transparent],
+          ),
+        ),
+        child: const SizedBox.expand(),
       ),
     );
   }
@@ -470,6 +774,8 @@ class _HomeTab extends StatefulWidget {
   final Set<String> favoriteIds;
   final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onSearchTap;
+  final ValueChanged<PropertyListing> onOpenListing;
+  final VoidCallback onBecomeSeller;
 
   const _HomeTab({
     required this.listings,
@@ -477,6 +783,8 @@ class _HomeTab extends StatefulWidget {
     required this.favoriteIds,
     required this.onFavoriteToggle,
     required this.onSearchTap,
+    required this.onOpenListing,
+    required this.onBecomeSeller,
   });
 
   @override
@@ -532,10 +840,34 @@ class _HomeTabState extends State<_HomeTab> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 136, 18, 24),
+                padding: const EdgeInsets.fromLTRB(26, 112, 26, 48),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text(
+                      'Welcome back, Nathan',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: context.colors.inkSoft,
+                          ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text.rich(
+                      TextSpan(
+                        style:
+                            Theme.of(context).textTheme.headlineLarge?.copyWith(
+                                  fontSize: 40,
+                                  height: 1.14,
+                                ),
+                        children: [
+                          const TextSpan(text: 'Find a home that feels '),
+                          TextSpan(
+                            text: 'like yours',
+                            style: TextStyle(color: context.colors.primary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 22),
                     _SearchButton(
                       label: l10n.homeSearchHint,
                       filtersLabel: l10n.homeFiltersLabel,
@@ -563,6 +895,16 @@ class _HomeTabState extends State<_HomeTab> {
                       },
                     ),
                     const SizedBox(height: 22),
+                    _BrowseAreaChips(onSelected: widget.onSearchTap),
+                    const SizedBox(height: 22),
+                    if (filteredListings.isNotEmpty) ...[
+                      _FeaturedPropertyCard(
+                        listing: filteredListings.first,
+                        onViewDetails: () =>
+                            widget.onOpenListing(filteredListings.first),
+                      ),
+                      const SizedBox(height: 28),
+                    ],
                     if (widget.isLoading)
                       _HomeSkeletonGrid(title: l10n.homeSectionRecommended)
                     else if (filteredListings.isEmpty)
@@ -593,6 +935,8 @@ class _HomeTabState extends State<_HomeTab> {
                         onSeeAll: widget.onSearchTap,
                       ),
                     ],
+                    const SizedBox(height: 26),
+                    _BecomeSellerBanner(onPressed: widget.onBecomeSeller),
                   ],
                 ),
               ),
@@ -603,11 +947,274 @@ class _HomeTabState extends State<_HomeTab> {
           top: 0,
           left: 0,
           right: 0,
-          child: _GlassHomeHeader(
-            scrollFade: _scrollFade,
-          ),
+          child: _GlassHomeHeader(scrollFade: _scrollFade),
         ),
       ],
+    );
+  }
+}
+
+class _BrowseAreaChips extends StatelessWidget {
+  final VoidCallback onSelected;
+
+  const _BrowseAreaChips({required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    const areas = ['Bole', 'Sarbet', 'Ayat', 'CMC', 'Piassa', 'Kazanchis'];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Browse by area',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final area in areas)
+              ActionChip(
+                label: Text(area),
+                onPressed: onSelected,
+                backgroundColor: context.colors.surface,
+                side: BorderSide(color: context.colors.line),
+                labelStyle: Theme.of(context).textTheme.labelLarge,
+                shape: const StadiumBorder(),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _FeaturedPropertyCard extends StatelessWidget {
+  final PropertyListing listing;
+  final VoidCallback onViewDetails;
+
+  const _FeaturedPropertyCard({
+    required this.listing,
+    required this.onViewDetails,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      height: 340,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: context.colors.primary.withValues(alpha: .5)),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1D7255), Color(0xFF0E261D)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: context.colors.primary.withValues(alpha: .10),
+            blurRadius: 34,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (listing.imageUrl.isNotEmpty)
+            Image.network(
+              listing.imageUrl,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+            ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x22101F18),
+                  Color(0xDD06110D),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 20,
+            left: 20,
+            child: _HomePill(
+              icon: Icons.auto_awesome,
+              label: 'Featured',
+              color: context.colors.primary,
+            ),
+          ),
+          Positioned(
+            left: 22,
+            right: 22,
+            bottom: 20,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: context.colors.surface.withValues(alpha: .88),
+                    border: Border.all(color: context.colors.glassBorder),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stacked = constraints.maxWidth < 620;
+                      final details = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${l10n.homePriceEtb(NumberFormat.decimalPattern().format(listing.priceEtb))}${listing.purpose == ListingPurpose.rent ? ' / month' : ''}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(color: context.colors.primary),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(listing.title,
+                              style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${listing.locationLabel} · ${listing.bedrooms} bd · ${listing.bathrooms} ba · ${listing.areaSquareMeters} m²',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      );
+                      final actions = Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          OutlinedButton(
+                            onPressed: onViewDetails,
+                            child: const Text('View details'),
+                          ),
+                          FilledButton(
+                            onPressed: onViewDetails,
+                            child: const Text('Book a viewing'),
+                          ),
+                        ],
+                      );
+                      if (stacked) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            details,
+                            const SizedBox(height: 12),
+                            actions,
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: details),
+                          const SizedBox(width: 12),
+                          actions,
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomePill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _HomePill({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.surface.withValues(alpha: .88),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: context.colors.glassBorder),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 16),
+            const SizedBox(width: 6),
+            Text(label, style: Theme.of(context).textTheme.labelLarge),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BecomeSellerBanner extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _BecomeSellerBanner({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        border: Border.all(color: context.colors.line),
+        gradient: LinearGradient(
+          colors: [
+            context.colors.surface,
+            context.colors.primaryPale.withValues(alpha: .8),
+          ],
+        ),
+      ),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runSpacing: 12,
+        spacing: 18,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Own a property?',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 4),
+                Text(
+                  'Enable seller mode and list it in minutes. You keep your renter features.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+          FilledButton.icon(
+            onPressed: onPressed,
+            icon: const Icon(Icons.storefront_outlined),
+            label: const Text('Become a seller'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1930,10 +2537,12 @@ class _GlassPanel extends StatelessWidget {
 
 class _ChatTab extends ConsumerStatefulWidget {
   final String? initialConversationId;
+  final bool sellerInquiriesOnly;
   final ValueChanged<bool> onThreadChanged;
 
   const _ChatTab({
     required this.initialConversationId,
+    required this.sellerInquiriesOnly,
     required this.onThreadChanged,
   });
 
@@ -1990,7 +2599,10 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(l10n.chatTitle,
+                    child: Text(
+                        widget.sellerInquiriesOnly
+                            ? l10n.navInquiries
+                            : l10n.chatTitle,
                         style: Theme.of(context).textTheme.headlineSmall),
                   ),
                   IconButton.filledTonal(
@@ -2022,27 +2634,36 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
               ),
             ),
             data: (conversations) {
-              if (conversations.isEmpty) {
+              final visibleConversations = widget.sellerInquiriesOnly
+                  ? conversations
+                      .where((conversation) => conversation.isInquiry)
+                      .toList()
+                  : conversations;
+              if (visibleConversations.isEmpty) {
                 return SliverFillRemaining(
                   hasScrollBody: false,
                   child: _ChatEmptyState(
                     icon: Icons.forum_outlined,
-                    title: 'No conversations yet',
-                    message: l10n.chatNewMessage,
+                    title: widget.sellerInquiriesOnly
+                        ? l10n.navInquiries
+                        : 'No conversations yet',
+                    message: widget.sellerInquiriesOnly
+                        ? context.tx('No inquiries yet.')
+                        : l10n.chatNewMessage,
                   ),
                 );
               }
               return SliverPadding(
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 128),
                 sliver: SliverList.separated(
-                  itemCount: conversations.length,
+                  itemCount: visibleConversations.length,
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     return _ConversationTile(
-                      conversation: conversations[index],
+                      conversation: visibleConversations[index],
                       onTap: () {
-                        setState(() =>
-                            _selectedConversationId = conversations[index].id);
+                        setState(() => _selectedConversationId =
+                            visibleConversations[index].id);
                         widget.onThreadChanged(true);
                       },
                     );
@@ -2068,8 +2689,13 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
         ),
       ),
       data: (conversations) {
+        final visibleConversations = widget.sellerInquiriesOnly
+            ? conversations
+                .where((conversation) => conversation.isInquiry)
+                .toList()
+            : conversations;
         ChatConversation? selected;
-        for (final conversation in conversations) {
+        for (final conversation in visibleConversations) {
           if (conversation.id == selectedConversationId) {
             selected = conversation;
             break;
@@ -2256,8 +2882,9 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
       ref.invalidate(chatConversationsProvider);
       ref.invalidate(chatMessagesProvider(selectedConversationId));
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _showMessage(context, 'Could not send the message. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
@@ -2293,8 +2920,9 @@ class _ChatTabState extends ConsumerState<_ChatTab> {
       ref.invalidate(chatConversationsProvider);
       ref.invalidate(chatMessagesProvider(selectedConversationId));
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _showMessage(context, 'Could not attach the photo. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
@@ -2762,8 +3390,14 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
     final settings = ref.watch(appSettingsControllerProvider);
     final profileState = ref.watch(profileDetailsControllerProvider);
     final profile = profileState.details;
-    final usageIntent = ref.watch(usageIntentControllerProvider).selectedIntent;
+    final roleState = ref.watch(roleStateControllerProvider);
+    final conversationsState = ref.watch(chatConversationsProvider);
     final currentUserId = ref.watch(authControllerProvider).valueOrNull?.id;
+    final inquiryCount = conversationsState.valueOrNull
+            ?.where((conversation) => conversation.isInquiry)
+            .length
+            .toString() ??
+        '—';
     final locationState = ref.watch(locationControllerProvider);
     final locationController = ref.read(locationControllerProvider.notifier);
     final regionOptions =
@@ -2786,14 +3420,15 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
               final profileEmail = profile.email.isEmpty
                   ? l10n.profileCompleteDetails
                   : profile.email;
-              final isOwnerProfile = usageIntent == UsageIntent.seller;
+              final isOwnerProfile = roleState.activeRole == AppRole.seller &&
+                  roleState.sellerEnabled;
               final ownerPosts = currentUserId == null
                   ? <PropertyListing>[]
                   : widget.listings
                       .where((listing) => listing.ownerId == currentUserId)
                       .toList();
               final ownerRole =
-                  isOwnerProfile ? l10n.profileLandlord : l10n.profileRenter;
+                  isOwnerProfile ? l10n.profileSeller : l10n.profileRenter;
               final ownerLocation = selectedLocation == null
                   ? l10n.locationPendingText
                   : '${selectedLocation.city}, ${selectedLocation.region}';
@@ -2890,6 +3525,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                               const SizedBox(height: 8),
                               _VerifiedContactBadge(
                                   label: context.tx('Verified contact')),
+                              const SizedBox(height: 10),
+                              const RoleSwitch(compact: true),
                             ],
                           ),
                         ),
@@ -2900,23 +3537,6 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       _InlineError(message: profileState.errorMessage!),
                     ],
                     const SizedBox(height: 16),
-                    SegmentedButton<UsageIntent>(
-                      segments: [
-                        ButtonSegment(
-                          value: UsageIntent.buyer,
-                          label: Text(l10n.profileRenter),
-                        ),
-                        ButtonSegment(
-                          value: UsageIntent.seller,
-                          label: Text(l10n.profileLandlord),
-                        ),
-                      ],
-                      selected: {usageIntent ?? UsageIntent.buyer},
-                      onSelectionChanged: (selection) => ref
-                          .read(usageIntentControllerProvider.notifier)
-                          .chooseIntent(selection.first),
-                    ),
-                    const SizedBox(height: 16),
                     _ProfileInfoGrid(
                       items: [
                         _ProfileInfoItem(
@@ -2924,6 +3544,20 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                         _ProfileInfoItem(l10n.commonEmail, profileEmail),
                         _ProfileInfoItem(
                             l10n.profileLocationTitle, ownerLocation),
+                        if (isOwnerProfile) ...[
+                          _ProfileInfoItem(
+                            l10n.profileSavedHomesLabel,
+                            widget.savedHomesCount.toString(),
+                          ),
+                          _ProfileInfoItem(
+                            l10n.profileActiveListingsLabel,
+                            ownerPosts.length.toString(),
+                          ),
+                          _ProfileInfoItem(
+                            l10n.profileInquiriesLabel,
+                            inquiryCount,
+                          ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -2936,13 +3570,6 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                           label: Text(
                               l10n.profileSavedHomes(widget.savedHomesCount)),
                         ),
-                      )
-                    else
-                      Text(
-                        l10n.profileActiveListings(ownerPosts.length),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: context.colors.inkSoft,
-                            ),
                       ),
                     const SizedBox(height: 12),
                     FilledButton.icon(
@@ -2976,7 +3603,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
               final actionPanel = Column(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  if (usageIntent == UsageIntent.seller) ...[
+                  if (isOwnerProfile) ...[
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 640),
                       child: _SellerToolsCard(

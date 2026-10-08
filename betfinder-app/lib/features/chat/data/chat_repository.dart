@@ -200,6 +200,7 @@ class ChatRepository {
       lastMessage: (row['last_message'] as String?) ?? 'No messages yet.',
       lastMessageAt: createdAt,
       phoneNumber: phoneNumber,
+      isInquiry: currentUserId == ownerId,
     );
   }
 

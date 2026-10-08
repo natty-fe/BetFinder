@@ -11,6 +11,7 @@ class ChatConversation {
   final int unreadCount;
   final bool isOnline;
   final String? phoneNumber;
+  final bool isInquiry;
 
   const ChatConversation({
     required this.id,
@@ -23,6 +24,7 @@ class ChatConversation {
     this.unreadCount = 0,
     this.isOnline = false,
     this.phoneNumber,
+    this.isInquiry = false,
   });
 
   String get timeLabel {

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +15,7 @@ import '../../features/location/presentation/screens/location_onboarding_screen.
 import '../../features/onboarding/application/usage_intent_providers.dart';
 import '../../features/onboarding/presentation/screens/usage_intent_screen.dart';
 import '../../features/profile/application/profile_details_controller.dart';
+import '../../features/profile/application/role_state_controller.dart';
 import '../../features/profile/presentation/screens/profile_details_onboarding_screen.dart';
 import '../../features/profile/presentation/screens/public_owner_profile_screen.dart';
 import '../../features/properties/application/property_listings_provider.dart';
@@ -40,6 +40,8 @@ class AppRoutePaths {
   static const property = '/property';
   static const ownerProfile = '/owner';
   static const postProperty = '/post-property';
+  static const myListings = '/my-listings';
+  static const inquiries = '/inquiries';
   static const about = '/about';
 
   static String propertyDetail(String id) => '$property/$id';
@@ -57,6 +59,7 @@ class _RouteChangeNotifier extends ChangeNotifier {
     ref.listen(authControllerProvider, (_, __) => notifyListeners());
     ref.listen(usageIntentControllerProvider, (_, __) => notifyListeners());
     ref.listen(profileDetailsControllerProvider, (_, __) => notifyListeners());
+    ref.listen(roleStateControllerProvider, (_, __) => notifyListeners());
     ref.listen(locationControllerProvider, (_, __) => notifyListeners());
     _splashTimer = Timer(_minimumSplashDuration, notifyListeners);
     _splashFallbackTimer = Timer(_maximumSplashAuthWait, notifyListeners);
@@ -118,8 +121,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return HomeScreen(
             initialTabIndex: chatId == null ? 0 : 3,
             initialChatConversationId: chatId,
+            requestSellerMode:
+                state.uri.queryParameters['enableSeller'] == 'true',
+            sellerDestination: {
+              AppRoutePaths.postProperty,
+              AppRoutePaths.myListings,
+              AppRoutePaths.inquiries,
+            }.contains(state.uri.queryParameters['destination'])
+                ? state.uri.queryParameters['destination']!
+                : AppRoutePaths.postProperty,
+            showSellerInquiriesOnly: false,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutePaths.myListings,
+        builder: (context, state) => const HomeScreen(initialTabIndex: 6),
+      ),
+      GoRoute(
+        path: AppRoutePaths.inquiries,
+        builder: (context, state) => const HomeScreen(
+          initialTabIndex: 3,
+          showSellerInquiriesOnly: true,
+        ),
       ),
       GoRoute(
         path: AppRoutePaths.postProperty,
@@ -219,6 +243,31 @@ String? _redirect(Ref ref, GoRouterState state) {
 
   if (!isSignedIn) {
     return isPublicPath ? null : AppRoutePaths.auth;
+  }
+
+  if (currentPath == AppRoutePaths.postProperty ||
+      currentPath == AppRoutePaths.myListings ||
+      currentPath == AppRoutePaths.inquiries) {
+    final roleState = ref.read(roleStateControllerProvider);
+    if (!roleState.hasLoaded) {
+      ref.read(roleStateControllerProvider.notifier).load();
+      return Uri(
+        path: AppRoutePaths.home,
+        queryParameters: {
+          'enableSeller': 'true',
+          'destination': currentPath,
+        },
+      ).toString();
+    }
+    if (!roleState.sellerEnabled || roleState.activeRole != AppRole.seller) {
+      return Uri(
+        path: AppRoutePaths.home,
+        queryParameters: {
+          'enableSeller': 'true',
+          'destination': currentPath,
+        },
+      ).toString();
+    }
   }
 
   if (_isPublicBrowsePath(currentPath)) {

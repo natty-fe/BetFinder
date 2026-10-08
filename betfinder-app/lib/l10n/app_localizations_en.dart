@@ -274,7 +274,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileLandlord => 'Landlord';
 
   @override
+  String get profileSeller => 'Seller';
+
+  @override
+  String get navNotifications => 'Notifications';
+
+  @override
+  String get navMyListings => 'My listings';
+
+  @override
+  String get navAddListing => 'Add listing';
+
+  @override
+  String get navInquiries => 'Inquiries';
+
+  @override
+  String get profileSavedHomesLabel => 'Saved homes';
+
+  @override
+  String get profileActiveListingsLabel => 'Active listings';
+
+  @override
+  String get profileInquiriesLabel => 'Inquiries';
+
+  @override
   String get profileEditButton => 'Edit profile';
+
+  @override
+  String get roleModeLabel => 'Active mode';
+
+  @override
+  String get roleSwitchedToRenter => 'Switched to Renter mode';
+
+  @override
+  String get roleSwitchedToSeller => 'Switched to Seller mode';
+
+  @override
+  String get roleSwitchFailed => 'Couldn\'t switch role. Try again.';
+
+  @override
+  String get becomeSellerButton => 'Become a seller';
+
+  @override
+  String get becomeSellerTitle => 'Become a seller';
+
+  @override
+  String get becomeSellerExplanation =>
+      'Seller mode lets you list properties and receive inquiries. You can keep renter features and switch modes any time.';
+
+  @override
+  String get becomeSellerPhoneVerified => 'Verified phone';
+
+  @override
+  String get becomeSellerPhoneRequired =>
+      'Verify a phone number before enabling Seller mode.';
+
+  @override
+  String get becomeSellerTerms =>
+      'I accept the seller terms and agree to provide accurate listing information.';
+
+  @override
+  String get becomeSellerAcceptTerms => 'Accept the seller terms to continue.';
+
+  @override
+  String get disableSellerModeButton => 'Disable seller mode';
+
+  @override
+  String get disableSellerModeTitle => 'Disable seller mode?';
+
+  @override
+  String get disableSellerModeExplanation =>
+      'You will lose seller tools. Archive or transfer your active listings before disabling seller mode.';
+
+  @override
+  String get disableSellerModeBlocked =>
+      'Archive or transfer your active listings first.';
+
+  @override
+  String get roleSellerDisabled => 'Seller mode disabled';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonRetry => 'Retry';
 
   @override
   String profileSavedHomes(int count) {

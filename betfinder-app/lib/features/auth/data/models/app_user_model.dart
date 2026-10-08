@@ -29,7 +29,7 @@ class AppUserModel extends AppUser {
         (r) => r.name == roleFromProfile,
         orElse: () => UserRole.customer,
       ),
-      isPhoneVerified: user.phoneConfirmedAt != null || user.emailConfirmedAt != null,
+      isPhoneVerified: user.phoneConfirmedAt != null,
     );
   }
 }

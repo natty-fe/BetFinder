@@ -32,6 +32,9 @@ supabase db push
 
 Verify in the dashboard's Table Editor that `profiles` exists, including:
 - `role`
+- `roles`
+- `active_role`
+- `role_version`
 - `country`
 - `region`
 - `city`

@@ -584,11 +584,167 @@ abstract class AppLocalizations {
   /// **'Landlord'**
   String get profileLandlord;
 
+  /// No description provided for @profileSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller'**
+  String get profileSeller;
+
+  /// No description provided for @navNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get navNotifications;
+
+  /// No description provided for @navMyListings.
+  ///
+  /// In en, this message translates to:
+  /// **'My listings'**
+  String get navMyListings;
+
+  /// No description provided for @navAddListing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add listing'**
+  String get navAddListing;
+
+  /// No description provided for @navInquiries.
+  ///
+  /// In en, this message translates to:
+  /// **'Inquiries'**
+  String get navInquiries;
+
+  /// No description provided for @profileSavedHomesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved homes'**
+  String get profileSavedHomesLabel;
+
+  /// No description provided for @profileActiveListingsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Active listings'**
+  String get profileActiveListingsLabel;
+
+  /// No description provided for @profileInquiriesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Inquiries'**
+  String get profileInquiriesLabel;
+
   /// No description provided for @profileEditButton.
   ///
   /// In en, this message translates to:
   /// **'Edit profile'**
   String get profileEditButton;
+
+  /// No description provided for @roleModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Active mode'**
+  String get roleModeLabel;
+
+  /// No description provided for @roleSwitchedToRenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to Renter mode'**
+  String get roleSwitchedToRenter;
+
+  /// No description provided for @roleSwitchedToSeller.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to Seller mode'**
+  String get roleSwitchedToSeller;
+
+  /// No description provided for @roleSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t switch role. Try again.'**
+  String get roleSwitchFailed;
+
+  /// No description provided for @becomeSellerButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a seller'**
+  String get becomeSellerButton;
+
+  /// No description provided for @becomeSellerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Become a seller'**
+  String get becomeSellerTitle;
+
+  /// No description provided for @becomeSellerExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller mode lets you list properties and receive inquiries. You can keep renter features and switch modes any time.'**
+  String get becomeSellerExplanation;
+
+  /// No description provided for @becomeSellerPhoneVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified phone'**
+  String get becomeSellerPhoneVerified;
+
+  /// No description provided for @becomeSellerPhoneRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify a phone number before enabling Seller mode.'**
+  String get becomeSellerPhoneRequired;
+
+  /// No description provided for @becomeSellerTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'I accept the seller terms and agree to provide accurate listing information.'**
+  String get becomeSellerTerms;
+
+  /// No description provided for @becomeSellerAcceptTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept the seller terms to continue.'**
+  String get becomeSellerAcceptTerms;
+
+  /// No description provided for @disableSellerModeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable seller mode'**
+  String get disableSellerModeButton;
+
+  /// No description provided for @disableSellerModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable seller mode?'**
+  String get disableSellerModeTitle;
+
+  /// No description provided for @disableSellerModeExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'You will lose seller tools. Archive or transfer your active listings before disabling seller mode.'**
+  String get disableSellerModeExplanation;
+
+  /// No description provided for @disableSellerModeBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive or transfer your active listings first.'**
+  String get disableSellerModeBlocked;
+
+  /// No description provided for @roleSellerDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Seller mode disabled'**
+  String get roleSellerDisabled;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// No description provided for @commonRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
 
   /// No description provided for @profileSavedHomes.
   ///

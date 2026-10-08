@@ -270,7 +270,88 @@ class AppLocalizationsAm extends AppLocalizations {
   String get profileLandlord => 'አከራይ';
 
   @override
+  String get profileSeller => 'ሻጭ';
+
+  @override
+  String get navNotifications => 'ማሳወቂያዎች';
+
+  @override
+  String get navMyListings => 'የእኔ ዝርዝሮች';
+
+  @override
+  String get navAddListing => 'ዝርዝር ጨምር';
+
+  @override
+  String get navInquiries => 'ጥያቄዎች';
+
+  @override
+  String get profileSavedHomesLabel => 'የተቀመጡ ቤቶች';
+
+  @override
+  String get profileActiveListingsLabel => 'ንቁ ዝርዝሮች';
+
+  @override
+  String get profileInquiriesLabel => 'ጥያቄዎች';
+
+  @override
   String get profileEditButton => 'መገለጫ አስተካክል';
+
+  @override
+  String get roleModeLabel => 'ንቁ ሁነታ';
+
+  @override
+  String get roleSwitchedToRenter => 'ወደ ተከራይ ሁነታ ተቀይሯል';
+
+  @override
+  String get roleSwitchedToSeller => 'ወደ ሻጭ ሁነታ ተቀይሯል';
+
+  @override
+  String get roleSwitchFailed => 'ሁነታውን መቀየር አልተቻለም። እንደገና ይሞክሩ።';
+
+  @override
+  String get becomeSellerButton => 'ሻጭ ይሁኑ';
+
+  @override
+  String get becomeSellerTitle => 'ሻጭ ይሁኑ';
+
+  @override
+  String get becomeSellerExplanation =>
+      'የሻጭ ሁነታ ንብረት እንዲያስገቡ እና ጥያቄዎችን እንዲቀበሉ ያስችላል። የተከራይ ባህሪያትዎን ይዘው በማንኛውም ጊዜ ሁነታ መቀየር ይችላሉ።';
+
+  @override
+  String get becomeSellerPhoneVerified => 'የተረጋገጠ ስልክ';
+
+  @override
+  String get becomeSellerPhoneRequired => 'የሻጭ ሁነታን ከማንቃትዎ በፊት ስልክዎን ያረጋግጡ።';
+
+  @override
+  String get becomeSellerTerms =>
+      'የሻጭ ውሎችን ተቀብያለሁ እና ትክክለኛ የንብረት መረጃ ለማቅረብ እስማማለሁ።';
+
+  @override
+  String get becomeSellerAcceptTerms => 'ለመቀጠል የሻጭ ውሎችን ይቀበሉ።';
+
+  @override
+  String get disableSellerModeButton => 'የሻጭ ሁነታን አጥፋ';
+
+  @override
+  String get disableSellerModeTitle => 'የሻጭ ሁነታን ማጥፋት?';
+
+  @override
+  String get disableSellerModeExplanation =>
+      'የሻጭ መሳሪያዎችን ማግኘት ያቆማሉ። ከማጥፋትዎ በፊት ንቁ ዝርዝሮችን ያስቀምጡ ወይም ያስተላልፉ።';
+
+  @override
+  String get disableSellerModeBlocked => 'መጀመሪያ ንቁ ዝርዝሮችን ያስቀምጡ ወይም ያስተላልፉ።';
+
+  @override
+  String get roleSellerDisabled => 'የሻጭ ሁነታ ጠፍቷል';
+
+  @override
+  String get commonCancel => 'ይቅር';
+
+  @override
+  String get commonRetry => 'እንደገና ይሞክሩ';
 
   @override
   String profileSavedHomes(int count) {
