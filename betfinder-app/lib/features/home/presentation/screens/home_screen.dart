@@ -30,7 +30,7 @@ import '../../../properties/data/mock_property_listings.dart';
 import '../../../properties/domain/entities/property_listing.dart';
 import '../../../properties/presentation/widgets/property_card.dart';
 
-const double _wideContentMaxWidth = 1040;
+const double _wideContentMaxWidth = 1200;
 
 class HomeScreen extends ConsumerStatefulWidget {
   final int initialTabIndex;
@@ -139,11 +139,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _showSnack(context, 'Press back again to exit.');
       },
       child: LayoutBuilder(
-        builder: (context, _) {
+        builder: (context, constraints) {
           final destinations = _navDestinations(l10n);
+          final wideLayout = constraints.maxWidth > 1024;
           final pages = [
             _HomeTab(
               listings: listings,
+              isLoading: listingsState.isLoading,
               favoriteIds: _favoriteIds,
               onFavoriteToggle: _toggleFavorite,
               onSearchTap: () => _selectTab(1),
@@ -169,11 +171,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             _ProfileTab(
               listings: listings,
+              savedHomesCount: _favoriteIds.length,
+              onOpenFavorites: () => _selectTab(2),
               onSignOut: () =>
                   ref.read(authControllerProvider.notifier).signOut(),
             ),
           ];
 
+          if (wideLayout) {
+            return Scaffold(
+              backgroundColor: context.colors.bg,
+              body: SafeArea(
+                child: Row(
+                  children: [
+                    _DesktopNavRail(
+                      selectedIndex: _selectedIndex,
+                      destinations: destinations,
+                      onSelected: _selectTab,
+                    ),
+                    Expanded(child: pages[_selectedIndex]),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final navInset = _chatThreadOpen
+              ? 0.0
+              : 110 + MediaQuery.viewPaddingOf(context).bottom;
           return Scaffold(
             extendBody: true,
             backgroundColor: Colors.transparent,
@@ -184,7 +209,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    SizedBox.expand(child: pages[_selectedIndex]),
+                    Padding(
+                      padding: EdgeInsets.only(bottom: navInset),
+                      child: SizedBox.expand(child: pages[_selectedIndex]),
+                    ),
                     if (!_chatThreadOpen)
                       Positioned(
                         left: 0,
@@ -250,90 +278,28 @@ class _FloatingBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      ignoring: false,
-      child: SizedBox(
-        height: 96,
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 560),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var index = 0; index < destinations.length; index++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      child: _FloatingNavItem(
-                        destination: destinations[index],
-                        isSelected: selectedIndex == index,
-                        onTap: () => onSelected(index),
-                      ),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: GlassPanel(
+            padding: const EdgeInsets.all(6),
+            radius: 28,
+            color: context.colors.glassBg,
+            border: Border.all(color: context.colors.glassBorder),
+            child: Row(
+              children: [
+                for (var index = 0; index < destinations.length; index++)
+                  Expanded(
+                    child: _FloatingNavItem(
+                      destination: destinations[index],
+                      isSelected: selectedIndex == index,
+                      onTap: () => onSelected(index),
                     ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GlassNavButton extends StatelessWidget {
-  final bool isSelected;
-  final Widget child;
-  final VoidCallback onTap;
-
-  const _GlassNavButton({
-    required this.isSelected,
-    required this.child,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(999),
-            onTap: onTap,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              width: isSelected ? 60 : 50,
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? context.colors.primary
-                    : context.colors.surface
-                        .withValues(alpha: isDark ? 0.68 : 0.82),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: isSelected
-                      ? context.colors.primaryLight.withValues(alpha: 0.34)
-                      : isDark
-                          ? Colors.white.withValues(alpha: 0.10)
-                          : Colors.white.withValues(alpha: 0.70),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.12),
-                    blurRadius: isSelected ? 20 : 14,
-                    offset: const Offset(0, 8),
                   ),
-                ],
-              ),
-              child: child,
+              ],
             ),
           ),
         ),
@@ -355,37 +321,144 @@ class _FloatingNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeForeground = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF11120F)
-        : Colors.white;
-
-    return _GlassNavButton(
-      isSelected: isSelected,
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconTheme(
-            data: IconThemeData(
-              size: 20,
-              color: isSelected ? activeForeground : context.colors.inkSoft,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: destination.label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            constraints: const BoxConstraints(minHeight: 56),
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+            decoration: BoxDecoration(
+              color:
+                  isSelected ? context.colors.primaryPale : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
             ),
-            child: isSelected
-                ? (destination.selectedIcon ?? destination.icon)
-                : destination.icon,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            destination.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: isSelected ? activeForeground : context.colors.inkSoft,
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w800,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconTheme(
+                  data: IconThemeData(
+                    size: 20,
+                    color: isSelected
+                        ? context.colors.primary
+                        : context.colors.inkSoft,
+                  ),
+                  child: isSelected
+                      ? (destination.selectedIcon ?? destination.icon)
+                      : destination.icon,
                 ),
+                const SizedBox(height: 3),
+                Text(
+                  destination.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: isSelected
+                            ? context.colors.primary
+                            : context.colors.inkSoft,
+                        fontSize: 12,
+                        fontWeight:
+                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopNavRail extends StatelessWidget {
+  final int selectedIndex;
+  final List<NavigationDestination> destinations;
+  final ValueChanged<int> onSelected;
+
+  const _DesktopNavRail({
+    required this.selectedIndex,
+    required this.destinations,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 224,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: GlassPanel(
+          padding: const EdgeInsets.all(10),
+          radius: AppRadius.l,
+          child: Column(
+            children: [
+              const SizedBox(height: 8),
+              for (var index = 0; index < destinations.length; index++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: _DesktopNavItem(
+                    destination: destinations[index],
+                    selected: selectedIndex == index,
+                    onTap: () => onSelected(index),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopNavItem extends StatelessWidget {
+  final NavigationDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DesktopNavItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: destination.label,
+      child: SizedBox(
+        width: double.infinity,
+        child: TextButton.icon(
+          onPressed: onTap,
+          style: TextButton.styleFrom(
+            alignment: Alignment.centerLeft,
+            foregroundColor:
+                selected ? context.colors.primary : context.colors.inkSoft,
+            backgroundColor:
+                selected ? context.colors.primaryPale : Colors.transparent,
+            minimumSize: const Size.fromHeight(48),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.s),
+            ),
+          ),
+          icon: selected
+              ? (destination.selectedIcon ?? destination.icon)
+              : destination.icon,
+          label: Text(destination.label),
+        ),
       ),
     );
   }
@@ -393,12 +466,14 @@ class _FloatingNavItem extends StatelessWidget {
 
 class _HomeTab extends StatefulWidget {
   final List<PropertyListing> listings;
+  final bool isLoading;
   final Set<String> favoriteIds;
   final ValueChanged<PropertyListing> onFavoriteToggle;
   final VoidCallback onSearchTap;
 
   const _HomeTab({
     required this.listings,
+    required this.isLoading,
     required this.favoriteIds,
     required this.onFavoriteToggle,
     required this.onSearchTap,
@@ -409,7 +484,8 @@ class _HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<_HomeTab> {
-  int _selectedCategory = 0;
+  int _selectedPurpose = 0;
+  int _selectedPropertyType = 0;
   final _scrollController = ScrollController();
   double _scrollFade = 1;
 
@@ -434,13 +510,18 @@ class _HomeTabState extends State<_HomeTab> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final categoryLabels = [
-      l10n.homeCategoryAll,
-      l10n.homeCategoryRent,
-      l10n.homeCategorySale,
-      l10n.homeCategoryApartments,
-      l10n.homeCategoryVillas,
-    ];
+    final filteredListings = widget.listings.where((listing) {
+      final purposeMatches = _selectedPurpose == 0
+          ? listing.purpose == ListingPurpose.rent
+          : listing.purpose == ListingPurpose.sale;
+      final typeMatches = switch (_selectedPropertyType) {
+        0 => true,
+        1 => listing.type == PropertyType.apartment,
+        2 => listing.type == PropertyType.villa,
+        _ => listing.type == PropertyType.apartment && listing.bedrooms <= 1,
+      };
+      return purposeMatches && typeMatches;
+    }).toList(growable: false);
 
     return Stack(
       fit: StackFit.expand,
@@ -451,43 +532,67 @@ class _HomeTabState extends State<_HomeTab> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 136, 18, 128),
+                padding: const EdgeInsets.fromLTRB(18, 136, 18, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _SearchButton(
-                        label: l10n.homeSearchHint, onTap: widget.onSearchTap),
+                      label: l10n.homeSearchHint,
+                      filtersLabel: l10n.homeFiltersLabel,
+                      onTap: widget.onSearchTap,
+                    ),
                     const SizedBox(height: 14),
                     _CategoryRail(
-                      labels: categoryLabels,
-                      selectedIndex: _selectedCategory,
+                      labels: [l10n.homeCategoryRent, l10n.homeCategorySale],
+                      selectedIndex: _selectedPurpose,
                       onSelected: (index) {
-                        setState(() => _selectedCategory = index);
-                        if (index != 0) widget.onSearchTap();
+                        setState(() => _selectedPurpose = index);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    _CategoryRail(
+                      labels: [
+                        l10n.homeFilterAllTypes,
+                        l10n.homeCategoryApartments,
+                        l10n.homeCategoryVillas,
+                        l10n.homeCategoryStudio,
+                      ],
+                      selectedIndex: _selectedPropertyType,
+                      onSelected: (index) {
+                        setState(() => _selectedPropertyType = index);
                       },
                     ),
                     const SizedBox(height: 22),
-                    _HorizontalSection(
-                      title: l10n.homeSectionNearby,
-                      listings: widget.listings.take(3).toList(),
-                      favoriteIds: widget.favoriteIds,
-                      onFavoriteToggle: widget.onFavoriteToggle,
-                      onSeeAll: widget.onSearchTap,
-                    ),
-                    _HorizontalSection(
-                      title: l10n.homeSectionRecent,
-                      listings: widget.listings.skip(2).take(3).toList(),
-                      favoriteIds: widget.favoriteIds,
-                      onFavoriteToggle: widget.onFavoriteToggle,
-                      onSeeAll: widget.onSearchTap,
-                    ),
-                    _VerticalSection(
-                      title: l10n.homeSectionRecommended,
-                      listings: widget.listings,
-                      favoriteIds: widget.favoriteIds,
-                      onFavoriteToggle: widget.onFavoriteToggle,
-                      onSeeAll: widget.onSearchTap,
-                    ),
+                    if (widget.isLoading)
+                      _HomeSkeletonGrid(title: l10n.homeSectionRecommended)
+                    else if (filteredListings.isEmpty)
+                      _HomeEmptyState(
+                        title: l10n.homeNoListings,
+                        subtitle: l10n.homeNoListingsSubtitle,
+                      )
+                    else ...[
+                      _HorizontalSection(
+                        title: l10n.homeSectionNearby,
+                        listings: filteredListings.take(3).toList(),
+                        favoriteIds: widget.favoriteIds,
+                        onFavoriteToggle: widget.onFavoriteToggle,
+                        onSeeAll: widget.onSearchTap,
+                      ),
+                      _HorizontalSection(
+                        title: l10n.homeSectionRecent,
+                        listings: filteredListings.skip(2).take(3).toList(),
+                        favoriteIds: widget.favoriteIds,
+                        onFavoriteToggle: widget.onFavoriteToggle,
+                        onSeeAll: widget.onSearchTap,
+                      ),
+                      _VerticalSection(
+                        title: l10n.homeSectionRecommended,
+                        listings: filteredListings,
+                        favoriteIds: widget.favoriteIds,
+                        onFavoriteToggle: widget.onFavoriteToggle,
+                        onSeeAll: widget.onSearchTap,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -499,7 +604,6 @@ class _HomeTabState extends State<_HomeTab> {
           left: 0,
           right: 0,
           child: _GlassHomeHeader(
-            onSearchTap: widget.onSearchTap,
             scrollFade: _scrollFade,
           ),
         ),
@@ -508,34 +612,146 @@ class _HomeTabState extends State<_HomeTab> {
   }
 }
 
-class _GlassHomeHeader extends StatelessWidget {
-  final VoidCallback onSearchTap;
-  final double scrollFade;
+class _HomeSkeletonGrid extends StatelessWidget {
+  final String title;
 
-  const _GlassHomeHeader({required this.onSearchTap, required this.scrollFade});
+  const _HomeSkeletonGrid({required this.title});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1120
+            ? 4
+            : constraints.maxWidth >= 980
+                ? 3
+                : constraints.maxWidth >= 700
+                    ? 2
+                    : 1;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: columns * 2,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                crossAxisSpacing: 20,
+                mainAxisSpacing: 20,
+                mainAxisExtent: 360,
+              ),
+              itemBuilder: (context, index) => const _PropertyCardSkeleton(),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
 
+class _HomeEmptyState extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const _HomeEmptyState({required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.home_work_outlined,
+                size: 40, color: context.colors.inkSoft),
+            const SizedBox(height: 12),
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PropertyCardSkeleton extends StatelessWidget {
+  const _PropertyCardSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: 4 / 3,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.colors.surface2,
+              borderRadius: BorderRadius.circular(AppRadius.m),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        FractionallySizedBox(
+          widthFactor: 0.62,
+          child: Container(
+            height: 20,
+            decoration: BoxDecoration(
+              color: context.colors.surface2,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+        ),
+        const SizedBox(height: 9),
+        FractionallySizedBox(
+          widthFactor: 0.88,
+          child: Container(
+            height: 16,
+            decoration: BoxDecoration(
+              color: context.colors.surface2,
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GlassHomeHeader extends StatelessWidget {
+  final double scrollFade;
+
+  const _GlassHomeHeader({required this.scrollFade});
+
+  @override
+  Widget build(BuildContext context) {
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        filter: ImageFilter.blur(
+          sigmaX: context.colors.glassBlur,
+          sigmaY: context.colors.glassBlur,
+        ),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: context.colors.bg.withValues(alpha: isDark ? 0.34 : 0.22),
-            border: Border(
-              bottom: BorderSide(
-                  color: context.colors.line.withValues(alpha: 0.45)),
-            ),
+            color: context.colors.glassBg,
+            border:
+                Border(bottom: BorderSide(color: context.colors.glassBorder)),
           ),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
-                child:
-                    _TopBar(onSearchTap: onSearchTap, scrollFade: scrollFade),
+                child: _TopBar(scrollFade: scrollFade),
               ),
             ),
           ),
@@ -546,78 +762,54 @@ class _GlassHomeHeader extends StatelessWidget {
 }
 
 class _TopBar extends ConsumerWidget {
-  final VoidCallback onSearchTap;
   final double scrollFade;
 
-  const _TopBar({required this.onSearchTap, required this.scrollFade});
+  const _TopBar({required this.scrollFade});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final selectedLocation =
         ref.watch(locationControllerProvider).selectedLocation;
-    final locationTitle = selectedLocation?.city ?? l10n.homeLocationLabel;
-    final locationDetail = selectedLocation == null
-        ? l10n.homeLocationDetail
-        : l10n.homeLocationDetailDynamic(selectedLocation.subcity);
+    final locationLabel = selectedLocation == null
+        ? l10n.homeLocationLabel
+        : '${selectedLocation.subcity}, ${selectedLocation.city}';
 
     return GlassPanel(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       radius: AppRadius.l,
       child: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: context.colors.primaryPale,
-              shape: BoxShape.circle,
-              border: Border.all(
-                  color: context.colors.primary.withValues(alpha: 0.18)),
-            ),
-            child: Icon(Icons.location_on,
-                color: context.colors.primary, size: 22),
-          ),
-          const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(locationTitle,
-                    style: Theme.of(context).textTheme.titleSmall),
-                Opacity(
-                  opacity: scrollFade,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+            child: Semantics(
+              button: true,
+              label: l10n.homeLocationLabel,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.s),
+                onTap: () => context.push(AppRoutePaths.location),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Row(
                     children: [
-                      const SizedBox(height: 2),
-                      Text(
-                        'Find verified homes near you',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style:
-                            Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  color: context.colors.primary,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                      Icon(Icons.location_on_outlined,
+                          color: context.colors.primary, size: 21),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          locationLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(locationDetail,
-                          style: Theme.of(context).textTheme.bodySmall),
+                      Icon(Icons.expand_more,
+                          color: context.colors.inkSoft, size: 20),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-          _AnimatedHeaderIconButton(
-            tooltip: l10n.navSearch,
-            onPressed: onSearchTap,
-            icon: const Icon(Icons.search),
-          ),
-          const SizedBox(width: 6),
           _AnimatedHeaderIconButton(
             tooltip: l10n.homeNotificationTooltip,
             onPressed: () => showModalBottomSheet<void>(
@@ -661,15 +853,23 @@ class _AnimatedHeaderIconButtonState extends State<_AnimatedHeaderIconButton> {
   Widget build(BuildContext context) {
     return AnimatedScale(
       scale: _pressed ? 0.88 : 1,
-      duration: const Duration(milliseconds: 120),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 120),
       curve: Curves.easeOutCubic,
       child: GestureDetector(
         onTapDown: (_) => _setPressed(true),
         onTapCancel: () => _setPressed(false),
         onTapUp: (_) => _setPressed(false),
-        child: IconButton.filledTonal(
+        child: IconButton(
           tooltip: widget.tooltip,
           onPressed: widget.onPressed,
+          style: IconButton.styleFrom(
+            foregroundColor: context.colors.primary,
+            overlayColor: context.colors.primaryPale,
+            fixedSize: const Size(44, 44),
+            minimumSize: const Size(44, 44),
+          ),
           icon: widget.icon,
         ),
       ),
@@ -679,47 +879,59 @@ class _AnimatedHeaderIconButtonState extends State<_AnimatedHeaderIconButton> {
 
 class _SearchButton extends StatelessWidget {
   final String label;
+  final String filtersLabel;
   final VoidCallback onTap;
 
-  const _SearchButton({required this.label, required this.onTap});
+  const _SearchButton({
+    required this.label,
+    required this.filtersLabel,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.m),
       onTap: onTap,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-        decoration: BoxDecoration(
-          color: context.colors.surface.withValues(alpha: 0.92),
-          border: Border.all(
-              color: context.colors.primary.withValues(alpha: 0.26),
-              width: 1.5),
-          borderRadius: BorderRadius.circular(AppRadius.m),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.24),
-              blurRadius: 24,
-              offset: const Offset(0, 14),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: context.colors.glassBlur,
+            sigmaY: context.colors.glassBlur,
+          ),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            decoration: BoxDecoration(
+              color: context.colors.glassBg,
+              border: Border.all(color: context.colors.glassBorder),
+              borderRadius: BorderRadius.circular(AppRadius.m),
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.search, color: context.colors.inkFaint, size: 21),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: context.colors.inkFaint,
-                      fontWeight: FontWeight.w600,
-                    ),
-              ),
+            child: Row(
+              children: [
+                Icon(Icons.search, color: context.colors.inkSoft, size: 21),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: context.colors.inkSoft,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ),
+                Icon(Icons.tune, color: context.colors.primary, size: 20),
+                const SizedBox(width: 5),
+                Text(
+                  filtersLabel,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: context.colors.primary,
+                      ),
+                ),
+              ],
             ),
-            Icon(Icons.tune, color: context.colors.primary, size: 20),
-          ],
+          ),
         ),
       ),
     );
@@ -1077,9 +1289,9 @@ class _SearchTabState extends State<_SearchTab> {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(
-                  context.tx('No properties match your search.'),
-                  style: Theme.of(context).textTheme.bodyMedium,
+                child: _HomeEmptyState(
+                  title: AppLocalizations.of(context).homeNoListings,
+                  subtitle: AppLocalizations.of(context).homeNoListingsSubtitle,
                 ),
               ),
             ),
@@ -1094,7 +1306,13 @@ class _SearchTabState extends State<_SearchTab> {
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final columns = constraints.maxWidth >= 920 ? 2 : 1;
+                      final columns = constraints.maxWidth >= 1120
+                          ? 4
+                          : constraints.maxWidth >= 900
+                              ? 3
+                              : constraints.maxWidth >= 620
+                                  ? 2
+                                  : 1;
                       if (columns == 1) {
                         return Column(
                           children: [
@@ -1103,7 +1321,7 @@ class _SearchTabState extends State<_SearchTab> {
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: PropertyCard(
                                   listing: listing,
-                                  wide: true,
+                                  fillWidth: true,
                                   isFavorite:
                                       widget.favoriteIds.contains(listing.id),
                                   onTap: () => context.push(
@@ -1119,16 +1337,15 @@ class _SearchTabState extends State<_SearchTab> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: results.length,
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          childAspectRatio: 2.45,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 20,
+                          crossAxisSpacing: 20,
+                          mainAxisExtent: 360,
                         ),
                         itemBuilder: (context, index) => PropertyCard(
                           listing: results[index],
-                          wide: true,
+                          fillWidth: true,
                           isFavorite:
                               widget.favoriteIds.contains(results[index].id),
                           onTap: () => context.push(
@@ -1300,7 +1517,7 @@ class _CategoryRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: 44,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: labels.length,
@@ -1316,7 +1533,7 @@ class _CategoryRail extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isSelected
                     ? context.colors.primary
-                    : context.colors.surface,
+                    : context.colors.surface2,
                 borderRadius: BorderRadius.circular(99),
                 border: Border.all(
                   color:
@@ -1327,7 +1544,9 @@ class _CategoryRail extends StatelessWidget {
               child: Text(
                 labels[index],
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: isSelected ? Colors.white : context.colors.inkSoft,
+                      color: isSelected
+                          ? context.colors.onPrimary
+                          : context.colors.ink,
                       fontWeight: FontWeight.w700,
                     ),
               ),
@@ -1366,7 +1585,7 @@ class _HorizontalSection extends StatelessWidget {
               title: title, actionLabel: l10n.homeSeeAll, onAction: onSeeAll),
           const SizedBox(height: 12),
           SizedBox(
-            height: 258,
+            height: 356,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: listings.length,
@@ -1412,18 +1631,38 @@ class _VerticalSection extends StatelessWidget {
           _SectionHeader(
               title: title, actionLabel: l10n.homeSeeAll, onAction: onSeeAll),
           const SizedBox(height: 12),
-          ...listings.map(
-            (listing) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: PropertyCard(
-                listing: listing,
-                wide: true,
-                isFavorite: favoriteIds.contains(listing.id),
-                onTap: () =>
-                    context.push(AppRoutePaths.propertyDetail(listing.id)),
-                onFavoriteTap: () => onFavoriteToggle(listing),
-              ),
-            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 1120
+                  ? 4
+                  : constraints.maxWidth >= 980
+                      ? 3
+                      : constraints.maxWidth >= 700
+                          ? 2
+                          : 1;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: listings.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: 20,
+                  crossAxisSpacing: 20,
+                  mainAxisExtent: 360,
+                ),
+                itemBuilder: (context, index) {
+                  final listing = listings[index];
+                  return PropertyCard(
+                    listing: listing,
+                    fillWidth: true,
+                    isFavorite: favoriteIds.contains(listing.id),
+                    onTap: () =>
+                        context.push(AppRoutePaths.propertyDetail(listing.id)),
+                    onFavoriteTap: () => onFavoriteToggle(listing),
+                  );
+                },
+              );
+            },
           ),
         ],
       ),
@@ -1454,10 +1693,19 @@ class _SectionHeader extends StatelessWidget {
                 ?.copyWith(fontSize: 18)),
         TextButton(
           onPressed: onAction,
+          style: ButtonStyle(
+            foregroundColor: WidgetStatePropertyAll(context.colors.primary),
+            textStyle: WidgetStateProperty.resolveWith((states) {
+              return TextStyle(
+                fontWeight: FontWeight.w600,
+                decoration: states.contains(WidgetState.hovered)
+                    ? TextDecoration.underline
+                    : TextDecoration.none,
+              );
+            }),
+          ),
           child: Text(
             actionLabel,
-            style: TextStyle(
-                color: context.colors.accentDeep, fontWeight: FontWeight.w800),
           ),
         ),
       ],
@@ -2480,10 +2728,14 @@ class _MessageBubble extends StatelessWidget {
 
 class _ProfileTab extends ConsumerStatefulWidget {
   final List<PropertyListing> listings;
+  final int savedHomesCount;
+  final VoidCallback onOpenFavorites;
   final VoidCallback onSignOut;
 
   const _ProfileTab({
     required this.listings,
+    required this.savedHomesCount,
+    required this.onOpenFavorites,
     required this.onSignOut,
   });
 
@@ -2493,6 +2745,7 @@ class _ProfileTab extends ConsumerStatefulWidget {
 
 class _ProfileTabState extends ConsumerState<_ProfileTab> {
   bool _isDeletingAccount = false;
+  bool _isEditingProfile = false;
 
   @override
   void initState() {
@@ -2521,13 +2774,12 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
         locationFailureText(l10n, locationState.failureReason);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _wideContentMaxWidth),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 860;
               final profileName = profile.fullName.isEmpty
                   ? l10n.profileDefaultName
                   : profile.fullName;
@@ -2541,7 +2793,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                       .where((listing) => listing.ownerId == currentUserId)
                       .toList();
               final ownerRole =
-                  isOwnerProfile ? 'Owner / Landlord' : 'Buyer account';
+                  isOwnerProfile ? l10n.profileLandlord : l10n.profileRenter;
               final ownerLocation = selectedLocation == null
                   ? l10n.locationPendingText
                   : '${selectedLocation.city}, ${selectedLocation.region}';
@@ -2549,260 +2801,176 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                   ? l10n.profilePhoneHint
                   : profile.phoneNumber;
 
+              final hasAvatar =
+                  profile.avatarUrl != null && profile.avatarUrl!.isNotEmpty;
               final publicProfile = GlassPanel(
                 width: double.infinity,
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(20),
                 radius: AppRadius.m,
-                color: isDark
-                    ? context.colors.surface.withValues(alpha: 0.58)
-                    : context.colors.surface.withValues(alpha: 0.82),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.10)
-                      : Colors.white.withValues(alpha: 0.82),
-                ),
-                child: LayoutBuilder(
-                  builder: (context, cardConstraints) {
-                    final horizontal = cardConstraints.maxWidth >= 720;
-                    final hasAvatar = profile.avatarUrl != null &&
-                        profile.avatarUrl!.isNotEmpty;
-                    final photoSize = horizontal ? 138.0 : 118.0;
-                    final photo = Column(
-                      mainAxisSize: MainAxisSize.min,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Stack(
-                          alignment: Alignment.center,
+                          clipBehavior: Clip.none,
                           children: [
-                            Container(
-                              width: photoSize,
-                              height: photoSize,
-                              decoration: BoxDecoration(
-                                color: context.colors.primaryPale,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.m),
-                                border: Border.all(
-                                  color: context.colors.primary
-                                      .withValues(alpha: 0.16),
-                                ),
-                                image: hasAvatar
-                                    ? DecorationImage(
-                                        image: NetworkImage(profile.avatarUrl!),
-                                        fit: BoxFit.cover,
-                                      )
-                                    : null,
-                              ),
+                            CircleAvatar(
+                              radius: 48,
+                              backgroundColor: context.colors.primaryPale,
+                              backgroundImage: hasAvatar
+                                  ? NetworkImage(profile.avatarUrl!)
+                                  : null,
                               child: hasAvatar
                                   ? null
                                   : Icon(Icons.person,
-                                      size: 46, color: context.colors.primary),
+                                      size: 42, color: context.colors.primary),
                             ),
-                            if (profileState.isSaving)
-                              const CircularProgressIndicator(),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 2,
-                          runSpacing: 0,
-                          children: [
-                            TextButton.icon(
-                              onPressed: profileState.isSaving
-                                  ? null
-                                  : ref
-                                      .read(profileDetailsControllerProvider
-                                          .notifier)
-                                      .pickAndUploadPhoto,
-                              icon: const Icon(Icons.photo_camera_outlined,
-                                  size: 17),
-                              label: Text(l10n.profileChangePhotoTooltip),
-                            ),
-                            TextButton.icon(
-                              onPressed: !hasAvatar || profileState.isSaving
-                                  ? null
-                                  : ref
-                                      .read(profileDetailsControllerProvider
-                                          .notifier)
-                                      .removeProfilePhoto,
-                              icon: const Icon(Icons.delete_outline, size: 17),
-                              label: Text(l10n.profileRemovePhotoTooltip),
-                            ),
-                          ],
-                        ),
-                        if (profileState.errorMessage != null)
-                          SizedBox(
-                            width: photoSize + 24,
-                            child: Text(
-                              profileState.errorMessage!,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(color: context.colors.danger),
-                            ),
-                          ),
-                      ],
-                    );
-
-                    final details = Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(profileName,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    ownerRole,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(
-                                          color: context.colors.primary,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                            Positioned(
+                              right: -4,
+                              bottom: -4,
+                              child: PopupMenuButton<String>(
+                                enabled: !profileState.isSaving,
+                                tooltip: l10n.profileChangePhotoTooltip,
+                                onSelected: (action) {
+                                  final controller = ref.read(
+                                      profileDetailsControllerProvider
+                                          .notifier);
+                                  if (action == 'change') {
+                                    controller.pickAndUploadPhoto();
+                                  } else {
+                                    controller.removeProfilePhoto();
+                                  }
+                                },
+                                itemBuilder: (context) => [
+                                  PopupMenuItem(
+                                    value: 'change',
+                                    child: Text(l10n.profileChangePhotoTooltip),
                                   ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    children: [
-                                      Icon(Icons.location_on_outlined,
-                                          size: 17,
-                                          color: context.colors.inkSoft),
-                                      const SizedBox(width: 5),
-                                      Expanded(
-                                        child: Text(
-                                          ownerLocation,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodySmall,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                  if (hasAvatar)
+                                    PopupMenuItem(
+                                      value: 'remove',
+                                      child:
+                                          Text(l10n.profileRemovePhotoTooltip),
+                                    ),
                                 ],
+                                child: CircleAvatar(
+                                  radius: 17,
+                                  backgroundColor: context.colors.primary,
+                                  foregroundColor: context.colors.onPrimary,
+                                  child: profileState.isSaving
+                                      ? const Padding(
+                                          padding: EdgeInsets.all(9),
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2),
+                                        )
+                                      : const Icon(Icons.camera_alt_outlined,
+                                          size: 17),
+                                ),
                               ),
                             ),
-                            Icon(Icons.bookmark_border,
-                                color: context.colors.inkFaint),
                           ],
                         ),
-                        if (isOwnerProfile) ...[
-                          const SizedBox(height: 10),
-                          const _OwnerRatingSummary(
-                              score: '8.6', reviews: '24 landlord reviews'),
-                        ],
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            FilledButton.icon(
-                              onPressed: () => _showSnack(context,
-                                  'Messaging is coming in the next build.'),
-                              icon: const Icon(Icons.chat_bubble_outline),
-                              label: Text(context.tx('Message')),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () => _showSnack(context,
-                                  'This profile uses verified contact details.'),
-                              icon: const Icon(Icons.verified_user_outlined),
-                              label: Text(context.tx('Verified contact')),
-                            ),
-                            TextButton.icon(
-                              onPressed: () =>
-                                  context.push(AppRoutePaths.about),
-                              icon: const Icon(Icons.info_outline),
-                              label: Text(context.tx('About')),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        _ProfileInfoGrid(
-                          items: [
-                            _ProfileInfoItem('Phone', phoneText),
-                            _ProfileInfoItem('Email', profileEmail),
-                            _ProfileInfoItem('Location', ownerLocation),
-                            _ProfileInfoItem(
-                              isOwnerProfile
-                                  ? 'Active listings'
-                                  : 'Saved homes',
-                              isOwnerProfile
-                                  ? '4 verified homes'
-                                  : 'Favorites ready',
-                            ),
-                          ],
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(profileName,
+                                  style:
+                                      Theme.of(context).textTheme.titleLarge),
+                              const SizedBox(height: 3),
+                              Text(ownerRole,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelLarge
+                                      ?.copyWith(
+                                          color: context.colors.primary)),
+                              const SizedBox(height: 8),
+                              _VerifiedContactBadge(
+                                  label: context.tx('Verified contact')),
+                            ],
+                          ),
                         ),
                       ],
-                    );
-
-                    if (!horizontal) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          photo,
-                          const SizedBox(height: 12),
-                          details,
-                        ],
-                      );
-                    }
-
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        photo,
-                        const SizedBox(width: 18),
-                        Expanded(child: details),
+                    ),
+                    if (profileState.errorMessage != null) ...[
+                      const SizedBox(height: 12),
+                      _InlineError(message: profileState.errorMessage!),
+                    ],
+                    const SizedBox(height: 16),
+                    SegmentedButton<UsageIntent>(
+                      segments: [
+                        ButtonSegment(
+                          value: UsageIntent.buyer,
+                          label: Text(l10n.profileRenter),
+                        ),
+                        ButtonSegment(
+                          value: UsageIntent.seller,
+                          label: Text(l10n.profileLandlord),
+                        ),
                       ],
-                    );
-                  },
+                      selected: {usageIntent ?? UsageIntent.buyer},
+                      onSelectionChanged: (selection) => ref
+                          .read(usageIntentControllerProvider.notifier)
+                          .chooseIntent(selection.first),
+                    ),
+                    const SizedBox(height: 16),
+                    _ProfileInfoGrid(
+                      items: [
+                        _ProfileInfoItem(
+                            l10n.profilePhoneNumberLabel, phoneText),
+                        _ProfileInfoItem(l10n.commonEmail, profileEmail),
+                        _ProfileInfoItem(
+                            l10n.profileLocationTitle, ownerLocation),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    if (!isOwnerProfile)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: widget.onOpenFavorites,
+                          icon: const Icon(Icons.favorite_border),
+                          label: Text(
+                              l10n.profileSavedHomes(widget.savedHomesCount)),
+                        ),
+                      )
+                    else
+                      Text(
+                        l10n.profileActiveListings(ownerPosts.length),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: context.colors.inkSoft,
+                            ),
+                      ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: profileState.isSaving
+                          ? null
+                          : () => setState(() => _isEditingProfile = true),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: Text(l10n.profileEditButton),
+                    ),
+                  ],
                 ),
               );
 
-              final preferencePanel = Align(
-                alignment: Alignment.centerRight,
-                child: GlassPanel(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  radius: AppRadius.m,
-                  color: isDark
-                      ? context.colors.surface.withValues(alpha: 0.52)
-                      : context.colors.surface.withValues(alpha: 0.76),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withValues(alpha: 0.10)
-                        : Colors.white.withValues(alpha: 0.76),
+              final settingsPanel = _SettingsCard(
+                title: l10n.profilePreferencesTitle,
+                icon: Icons.tune,
+                children: [
+                  _PreferenceMenuBar(
+                    settings: settings,
+                    l10n: l10n,
+                    onThemeChanged: (mode) => ref
+                        .read(appSettingsControllerProvider.notifier)
+                        .setThemeMode(mode),
+                    onLanguageChanged: (language) => ref
+                        .read(appSettingsControllerProvider.notifier)
+                        .setLanguage(language),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.tune, color: context.colors.primary, size: 18),
-                      const SizedBox(width: 8),
-                      _PreferenceMenuBar(
-                        settings: settings,
-                        l10n: l10n,
-                        onThemeChanged: (mode) {
-                          ref
-                              .read(appSettingsControllerProvider.notifier)
-                              .setThemeMode(mode);
-                        },
-                        onLanguageChanged: (language) {
-                          ref
-                              .read(appSettingsControllerProvider.notifier)
-                              .setLanguage(language);
-                        },
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               );
 
               final actionPanel = Column(
@@ -2820,38 +2988,35 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                     ),
                     const SizedBox(height: 10),
                   ],
+                  OutlinedButton.icon(
+                    onPressed: widget.onSignOut,
+                    icon: const Icon(Icons.logout),
+                    label: Text(l10n.profileSignOut),
+                  ),
+                ],
+              );
+
+              final dangerPanel = _SettingsCard(
+                title: l10n.profileDangerZone,
+                icon: Icons.warning_amber_outlined,
+                children: [
                   Align(
-                    alignment: Alignment.center,
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: widget.onSignOut,
-                          icon: const Icon(Icons.logout),
-                          label: Text(l10n.profileSignOut),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed:
-                              _isDeletingAccount ? null : _confirmDeleteAccount,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: context.colors.danger,
-                            side: BorderSide(
-                                color: context.colors.danger
-                                    .withValues(alpha: 0.55)),
-                          ),
-                          icon: _isDeletingAccount
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.delete_forever_outlined),
-                          label: Text(context.tx('Delete account')),
-                        ),
-                      ],
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed:
+                          _isDeletingAccount ? null : _confirmDeleteAccount,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: context.colors.danger,
+                        side: BorderSide(color: context.colors.danger),
+                      ),
+                      icon: _isDeletingAccount
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.delete_forever_outlined),
+                      label: Text(context.tx('Delete account')),
                     ),
                   ),
                 ],
@@ -2868,6 +3033,8 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                         title: l10n.profileDetailsTitle,
                         subtitle: l10n.profileDetailsSubtitle,
                         showHeader: false,
+                        onSaved: () =>
+                            setState(() => _isEditingProfile = false),
                       ),
                     ],
                   ),
@@ -2882,19 +3049,12 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                         spacing: 10,
                         runSpacing: 10,
                         children: [
-                          FilledButton.icon(
+                          OutlinedButton.icon(
                             onPressed: locationState.isDetecting
                                 ? null
                                 : locationController.detectLocation,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: isDark
-                                  ? context.colors.accent
-                                  : context.colors.primary,
-                              foregroundColor: isDark
-                                  ? const Color(0xFF1E1506)
-                                  : Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 13),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: context.colors.ink,
                             ),
                             icon: const Icon(Icons.my_location),
                             label: Text(locationState.isDetecting
@@ -2950,9 +3110,7 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                               backgroundColor: isDark
                                   ? context.colors.accent
                                   : context.colors.primary,
-                              foregroundColor: isDark
-                                  ? const Color(0xFF1E1506)
-                                  : Colors.white,
+                              foregroundColor: context.colors.onPrimary,
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 16, vertical: 13),
                             ),
@@ -2976,51 +3134,30 @@ class _ProfileTabState extends ConsumerState<_ProfileTab> {
                 ],
               );
 
-              if (!wide) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    preferencePanel,
-                    const SizedBox(height: 10),
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: publicProfile,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 760),
-                        child: editPanel,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    actionPanel,
-                  ],
-                );
-              }
-
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  preferencePanel,
-                  const SizedBox(height: 10),
                   Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 760),
-                      child: publicProfile,
+                      child: _isEditingProfile ? editPanel : publicProfile,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 760),
-                      child: editPanel,
+                  if (_isEditingProfile)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () =>
+                            setState(() => _isEditingProfile = false),
+                        child: Text(context.tx('Cancel')),
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 12),
+                  settingsPanel,
+                  const SizedBox(height: 16),
                   actionPanel,
+                  const SizedBox(height: 16),
+                  dangerPanel,
                 ],
               );
             },
@@ -3059,11 +3196,13 @@ class _DeleteAccountDialog extends StatefulWidget {
 }
 
 class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _confirmationController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   @override
   void dispose() {
+    _confirmationController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
@@ -3078,14 +3217,22 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         children: [
           Text(
             context.tx(
-                'This will permanently delete your account and related data. Enter your password to confirm.'),
+                'This permanently deletes your account. Type DELETE and enter your password to continue.'),
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
           TextField(
+            controller: _confirmationController,
+            decoration: InputDecoration(
+              labelText: AppLocalizations.of(context).profileDeleteTypeConfirm,
+              prefixIcon: const Icon(Icons.warning_amber_outlined),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          TextField(
             controller: _passwordController,
             obscureText: _obscurePassword,
-            autofocus: true,
             decoration: InputDecoration(
               labelText: context.tx('Password'),
               prefixIcon: const Icon(Icons.lock_outline),
@@ -3097,6 +3244,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                     : Icons.visibility_off_outlined),
               ),
             ),
+            onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _submit(),
           ),
         ],
@@ -3107,7 +3255,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           child: Text(context.tx('Cancel')),
         ),
         FilledButton.icon(
-          onPressed: _submit,
+          onPressed: _confirmationController.text == 'DELETE' &&
+                  _passwordController.text.trim().isNotEmpty
+              ? _submit
+              : null,
           style: FilledButton.styleFrom(
             backgroundColor: context.colors.danger,
             foregroundColor: Colors.white,
@@ -3121,46 +3272,35 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
 
   void _submit() {
     final password = _passwordController.text.trim();
-    if (password.isEmpty) return;
+    if (password.isEmpty || _confirmationController.text != 'DELETE') return;
     Navigator.of(context).pop(password);
   }
 }
 
-class _OwnerRatingSummary extends StatelessWidget {
-  final String score;
-  final String reviews;
+class _VerifiedContactBadge extends StatelessWidget {
+  final String label;
 
-  const _OwnerRatingSummary({required this.score, required this.reviews});
+  const _VerifiedContactBadge({required this.label});
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 10,
-      runSpacing: 8,
-      children: [
-        Text(
-          score,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: context.colors.primary,
-                fontWeight: FontWeight.w900,
-              ),
-        ),
-        Row(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.colors.successPale,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: context.colors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            for (var index = 0; index < 5; index++)
-              Icon(Icons.star, size: 20, color: context.colors.primary),
+            Icon(Icons.check_circle, size: 15, color: context.colors.primary),
+            const SizedBox(width: 5),
+            Text(label, style: Theme.of(context).textTheme.labelSmall),
           ],
         ),
-        Text(
-          reviews,
-          style: Theme.of(context)
-              .textTheme
-              .bodySmall
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -3194,17 +3334,9 @@ class _ProfileInfoGrid extends StatelessWidget {
                 width: itemWidth,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: context.colors.surface.withValues(
-                      alpha: Theme.of(context).brightness == Brightness.dark
-                          ? 0.42
-                          : 0.64,
-                    ),
+                    color: context.colors.surface2,
                     borderRadius: BorderRadius.circular(AppRadius.s),
-                    border: Border.all(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white.withValues(alpha: 0.08)
-                          : Colors.white.withValues(alpha: 0.68),
-                    ),
+                    border: Border.all(color: context.colors.line),
                   ),
                   child: Padding(
                     padding:
@@ -3216,7 +3348,8 @@ class _ProfileInfoGrid extends StatelessWidget {
                           item.label.toUpperCase(),
                           style:
                               Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: context.colors.inkFaint,
+                                    color: context.colors.inkSoft,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w900,
                                   ),
                         ),
@@ -3225,10 +3358,12 @@ class _ProfileInfoGrid extends StatelessWidget {
                           item.value,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodyMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: context.colors.ink,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                         ),
                       ],
                     ),
@@ -3259,14 +3394,6 @@ class _SettingsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       radius: AppRadius.m,
-      color: context.colors.surface.withValues(
-        alpha: Theme.of(context).brightness == Brightness.dark ? 0.58 : 0.76,
-      ),
-      border: Border.all(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? Colors.white.withValues(alpha: 0.10)
-            : Colors.white.withValues(alpha: 0.76),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -3412,17 +3539,11 @@ class _PreferencePopupButton<T> extends StatelessWidget {
         ];
       },
       child: GlassPanel(
-        constraints: const BoxConstraints(minHeight: 42),
+        constraints: const BoxConstraints(minHeight: 44),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         radius: AppRadius.s,
-        color: context.colors.surface.withValues(
-          alpha: Theme.of(context).brightness == Brightness.dark ? 0.50 : 0.72,
-        ),
-        border: Border.all(
-          color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.white.withValues(alpha: 0.10)
-              : Colors.white.withValues(alpha: 0.72),
-        ),
+        color: context.colors.glassBg,
+        border: Border.all(color: context.colors.glassBorder),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3435,7 +3556,7 @@ class _PreferencePopupButton<T> extends StatelessWidget {
                 Text(
                   label,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: context.colors.inkFaint,
+                        color: context.colors.inkSoft,
                         fontWeight: FontWeight.w800,
                       ),
                 ),
@@ -3443,10 +3564,10 @@ class _PreferencePopupButton<T> extends StatelessWidget {
                   valueLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: context.colors.ink,
+                        fontWeight: FontWeight.w700,
+                      ),
                 ),
               ],
             ),

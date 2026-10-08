@@ -7,8 +7,8 @@ import 'app_typography.dart';
 /// than inline magic numbers (10/16/24) anywhere a BorderRadius is built.
 class AppRadius {
   const AppRadius._();
-  static const s = 10.0;
-  static const m = 16.0;
+  static const s = 12.0;
+  static const m = 20.0;
   static const l = 24.0;
 }
 
@@ -23,13 +23,13 @@ class AppTheme {
       seedColor: colors.primary,
       brightness: brightness,
       primary: colors.primary,
-      secondary: colors.accent,
+      secondary: colors.primary,
       surface: colors.surface,
       error: colors.danger,
-      onPrimary: brightness == Brightness.dark ? const Color(0xFF020202) : Colors.white,
-      onSecondary: const Color(0xFF1E1506),
+      onPrimary: colors.onPrimary,
+      onSecondary: colors.onPrimary,
       onSurface: colors.ink,
-      onError: brightness == Brightness.dark ? const Color(0xFF2A0704) : Colors.white,
+      onError: colors.onDanger,
     );
 
     return ThemeData(
@@ -39,52 +39,67 @@ class AppTheme {
       scaffoldBackgroundColor: colors.bg,
       textTheme: AppTypography.textTheme(colors.ink, colors.inkSoft),
       extensions: [colors],
-
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: colors.primary,
-          foregroundColor: colorScheme.onPrimary,
-          disabledBackgroundColor: colors.line,
-          disabledForegroundColor: colors.inkFaint,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+          foregroundColor: colors.onPrimary,
+          disabledBackgroundColor: colors.primary.withValues(alpha: 0.5),
+          disabledForegroundColor: colors.onPrimary.withValues(alpha: 0.7),
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+          overlayColor: colors.primaryHover.withValues(alpha: 0.14),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.s)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: colors.primary,
+          foregroundColor: colors.ink,
           side: BorderSide(color: colors.line),
-          padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.s)),
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+          overlayColor: colors.surface2,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.s)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: colors.primary),
+        style: TextButton.styleFrom(
+          foregroundColor: colors.primary,
+          minimumSize: const Size(44, 44),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(foregroundColor: colors.primary),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: colors.surface,
+        backgroundColor: colors.glassBg,
         indicatorColor: colors.primaryPale,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
-            color: states.contains(WidgetState.selected) ? colors.primary : colors.inkSoft,
+            color: states.contains(WidgetState.selected)
+                ? colors.primary
+                : colors.inkSoft,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return TextStyle(
-            color: states.contains(WidgetState.selected) ? colors.primary : colors.inkSoft,
-            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+            color: states.contains(WidgetState.selected)
+                ? colors.primary
+                : colors.inkSoft,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w800
+                : FontWeight.w600,
           );
         }),
       ),
-
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: colors.surface,
+        fillColor: colors.surface2,
         labelStyle: TextStyle(color: colors.inkSoft),
-        hintStyle: TextStyle(color: colors.inkFaint),
+        hintStyle: TextStyle(color: colors.inkSoft),
         prefixIconColor: colors.inkSoft,
         suffixIconColor: colors.inkSoft,
         border: OutlineInputBorder(
@@ -97,14 +112,13 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.s),
-          borderSide: BorderSide(color: colors.primary, width: 1.5),
+          borderSide: BorderSide(color: colors.focusRing, width: 3),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.s),
           borderSide: BorderSide(color: colors.danger),
         ),
       ),
-
       cardTheme: CardThemeData(
         color: colors.surface,
         elevation: 0,
@@ -113,7 +127,6 @@ class AppTheme {
           side: BorderSide(color: colors.line),
         ),
       ),
-
       dividerTheme: DividerThemeData(color: colors.line, thickness: 1),
     );
   }

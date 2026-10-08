@@ -17,18 +17,39 @@ class AppTypography {
     final display = GoogleFonts.frauncesTextTheme();
 
     return base.copyWith(
-      displayLarge: display.displayLarge?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
-      displayMedium: display.displayMedium?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
-      headlineLarge: display.headlineLarge?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
-      headlineMedium: display.headlineMedium?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
-      headlineSmall: display.headlineSmall?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
-      titleLarge: base.titleLarge?.copyWith(color: inkColor, fontWeight: FontWeight.w700),
-      titleMedium: base.titleMedium?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
-      titleSmall: base.titleSmall?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
-      bodyLarge: base.bodyLarge?.copyWith(color: inkColor),
-      bodyMedium: base.bodyMedium?.copyWith(color: inkSoftColor),
-      bodySmall: base.bodySmall?.copyWith(color: inkSoftColor),
-      labelLarge: base.labelLarge?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      displayLarge: display.displayLarge
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      displayMedium: display.displayMedium
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      headlineLarge: display.headlineLarge
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      headlineMedium: display.headlineMedium
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      headlineSmall: display.headlineSmall
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      titleLarge: base.titleLarge
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w700),
+      titleMedium: base.titleMedium
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      titleSmall: base.titleSmall
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
+      bodyLarge: base.bodyLarge?.copyWith(
+        color: inkColor,
+        fontSize: 16,
+        height: 1.5,
+      ),
+      bodyMedium: base.bodyMedium?.copyWith(
+        color: inkSoftColor,
+        fontSize: 16,
+        height: 1.5,
+      ),
+      bodySmall: base.bodySmall?.copyWith(
+        color: inkSoftColor,
+        fontSize: 14,
+        height: 1.4,
+      ),
+      labelLarge: base.labelLarge
+          ?.copyWith(color: inkColor, fontWeight: FontWeight.w600),
     );
   }
 
@@ -37,6 +58,7 @@ class AppTypography {
   /// TextTheme roles, so used directly where needed:
   /// `Text('...', style: AppTypography.monoLabel(context.colors.inkSoft))`.
   static TextStyle monoLabel(Color color) {
-    return GoogleFonts.ibmPlexMono(fontSize: 12.5, fontWeight: FontWeight.w500, color: color);
+    return GoogleFonts.ibmPlexMono(
+        fontSize: 12.5, fontWeight: FontWeight.w500, color: color);
   }
 }

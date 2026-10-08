@@ -78,20 +78,105 @@ const _demoOwners = [
   'Demo Owner 20',
 ];
 
+const _demoTypes = [
+  PropertyType.apartment,
+  PropertyType.villa,
+  PropertyType.apartment,
+  PropertyType.house,
+  PropertyType.villa,
+  PropertyType.office,
+  PropertyType.apartment,
+  PropertyType.condominium,
+  PropertyType.house,
+  PropertyType.villa,
+  PropertyType.apartment,
+  PropertyType.house,
+  PropertyType.apartment,
+  PropertyType.villa,
+  PropertyType.office,
+  PropertyType.condominium,
+  PropertyType.house,
+  PropertyType.house,
+  PropertyType.apartment,
+  PropertyType.villa,
+];
+
+const _demoPricesEtb = [
+  28500,
+  52000,
+  14500,
+  18500000,
+  32000000,
+  65000,
+  22000,
+  26000,
+  39000,
+  55000,
+  24000,
+  16500000,
+  18000,
+  39500000,
+  48000,
+  27000,
+  42000,
+  65000,
+  24000,
+  52000,
+];
+
+const _demoBedrooms = [
+  2,
+  4,
+  1,
+  3,
+  3,
+  0,
+  1,
+  2,
+  3,
+  4,
+  2,
+  3,
+  1,
+  5,
+  0,
+  2,
+  3,
+  4,
+  2,
+  3,
+];
+
+const _demoAreas = [
+  94,
+  210,
+  34,
+  175,
+  230,
+  150,
+  72,
+  96,
+  102,
+  180,
+  88,
+  160,
+  38,
+  280,
+  82,
+  94,
+  145,
+  220,
+  88,
+  170,
+];
+
 final List<PropertyListing> mockPropertyListings = List.unmodifiable(
   List.generate(20, (index) => _demoListing(index + 1)),
 );
 
 PropertyListing _demoListing(int number) {
   final index = number - 1;
-  final type = switch (index % 6) {
-    0 => PropertyType.apartment,
-    1 => PropertyType.villa,
-    2 => PropertyType.condominium,
-    3 => PropertyType.house,
-    4 => PropertyType.office,
-    _ => PropertyType.apartment,
-  };
+  final type = _demoTypes[index];
   final isOffice = type == PropertyType.office;
   final isSale = index == 3 || index == 4 || index == 11 || index == 13;
 
@@ -105,10 +190,10 @@ PropertyListing _demoListing(int number) {
     imageUrl: _demoImages[index % _demoImages.length],
     purpose: isSale ? ListingPurpose.sale : ListingPurpose.rent,
     type: type,
-    priceEtb: isSale ? 4200000 + (number * 185000) : 11000 + (number * 3400),
-    bedrooms: isOffice ? 0 : 1 + (index % 5),
+    priceEtb: _demoPricesEtb[index],
+    bedrooms: _demoBedrooms[index],
     bathrooms: isOffice ? 2 : 1 + (index % 3),
-    areaSquareMeters: isOffice ? 150 + (index * 8) : 45 + (index * 15),
+    areaSquareMeters: _demoAreas[index],
     furnishingStatus: switch (index % 3) {
       0 => FurnishingStatus.semiFurnished,
       1 => FurnishingStatus.furnished,

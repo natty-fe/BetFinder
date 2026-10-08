@@ -107,6 +107,15 @@ class AppLocalizationsAm extends AppLocalizations {
   String get homeCategoryVillas => 'ቪላ';
 
   @override
+  String get homeCategoryStudio => 'ስቱዲዮ';
+
+  @override
+  String get homeFilterAllTypes => 'ሁሉም አይነቶች';
+
+  @override
+  String get homeFiltersLabel => 'ማጣሪያዎች';
+
+  @override
   String get homeSectionNearby => 'በአቅራቢያ ያሉ ንብረቶች';
 
   @override
@@ -123,6 +132,21 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get homePricePeriodMonth => '/ወር';
+
+  @override
+  String get homePropertyForRent => 'ለኪራይ';
+
+  @override
+  String get homePropertyForSale => 'ለሽያጭ';
+
+  @override
+  String get homeNoPhotoYet => 'እስካሁን ፎቶ የለም';
+
+  @override
+  String get homeNoListings => 'ምንም ቤት አልተገኘም';
+
+  @override
+  String get homeNoListingsSubtitle => 'ሌላ ዓላማ ወይም የንብረት አይነት ይሞክሩ።';
 
   @override
   String get homeFeatureComingSoon => 'ይህ ባህሪ በMVP ቅደም ተከተል ቀጣይ ነው።';
@@ -238,6 +262,31 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get profileAccountTitle => 'መለያ';
+
+  @override
+  String get profileRenter => 'ተከራይ';
+
+  @override
+  String get profileLandlord => 'አከራይ';
+
+  @override
+  String get profileEditButton => 'መገለጫ አስተካክል';
+
+  @override
+  String profileSavedHomes(int count) {
+    return 'የተቀመጡ ቤቶች: $count';
+  }
+
+  @override
+  String profileActiveListings(int count) {
+    return 'ንቁ ዝርዝሮች: $count';
+  }
+
+  @override
+  String get profileDangerZone => 'አደገኛ ክፍል';
+
+  @override
+  String get profileDeleteTypeConfirm => 'ለማረጋገጥ DELETE ብለው ይጻፉ';
 
   @override
   String get profileDefaultName => 'የኔ ቤት ተጠቃሚ';

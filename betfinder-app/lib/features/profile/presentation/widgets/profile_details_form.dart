@@ -55,7 +55,7 @@ class _ProfileDetailsFormState extends ConsumerState<ProfileDetailsForm> {
     final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final actionBackground = context.colors.primary;
-    final actionForeground = isDark ? const Color(0xFF1E1506) : Colors.white;
+    final actionForeground = context.colors.onPrimary;
     final optionalLabel = Localizations.localeOf(context).languageCode == 'am'
         ? 'አማራጭ'
         : 'optional';

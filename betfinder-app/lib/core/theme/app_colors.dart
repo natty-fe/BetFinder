@@ -12,8 +12,17 @@ import 'package:flutter/material.dart';
 class AppColors extends ThemeExtension<AppColors> {
   final Color bg;
   final Color primary;
+  final Color primaryHover;
   final Color primaryLight;
   final Color primaryPale;
+  final Color surface2;
+  final Color onPrimary;
+  final Color onDanger;
+  final Color focusRing;
+  final Color glassBg;
+  final Color glassBorder;
+  final Color shadow;
+  final double glassBlur;
   final Color accent;
   final Color accentDeep;
   final Color surface;
@@ -30,8 +39,17 @@ class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
     required this.bg,
     required this.primary,
+    required this.primaryHover,
     required this.primaryLight,
     required this.primaryPale,
+    required this.surface2,
+    required this.onPrimary,
+    required this.onDanger,
+    required this.focusRing,
+    required this.glassBg,
+    required this.glassBorder,
+    required this.shadow,
+    required this.glassBlur,
     required this.accent,
     required this.accentDeep,
     required this.surface,
@@ -47,49 +65,76 @@ class AppColors extends ThemeExtension<AppColors> {
   });
 
   static const light = AppColors(
-    bg: Color(0xFFF7F6F1),
-    primary: Color(0xFF263D12),
-    primaryLight: Color(0xFF6F9200),
-    primaryPale: Color(0xFFEAF0DA),
-    accent: Color(0xFF7FA300),
-    accentDeep: Color(0xFF5F7B00),
+    bg: Color(0xFFF7F6F2),
+    primary: Color(0xFF234A2F),
+    primaryHover: Color(0xFF1B3A25),
+    primaryLight: Color(0xFF1B3A25),
+    primaryPale: Color(0xFFE4EDE3),
+    surface2: Color(0xFFF1F0EA),
+    onPrimary: Color(0xFFFFFFFF),
+    onDanger: Color(0xFFFFFFFF),
+    focusRing: Color(0x66234A2F),
+    glassBg: Color(0xB8FFFFFF),
+    glassBorder: Color(0x99FFFFFF),
+    shadow: Color(0x141B2A1F),
+    glassBlur: 16,
+    accent: Color(0xFF234A2F),
+    accentDeep: Color(0xFF1B3A25),
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF16211F),
-    inkSoft: Color(0xFF5C6B66),
-    inkFaint: Color(0xFF94A19C),
-    line: Color(0xFFE4E2D9),
+    ink: Color(0xFF1B2A1F),
+    inkSoft: Color(0xFF5B6558),
+    inkFaint: Color(0xFF5B6558),
+    line: Color(0xFFE3E1D8),
     success: Color(0xFF2F855A),
-    successPale: Color(0xFFE7F3EC),
-    danger: Color(0xFFC0392B),
-    dangerPale: Color(0xFFFBEAE8),
-    verified: Color(0xFF1B6F5C),
+    successPale: Color(0xFFE2F1E6),
+    danger: Color(0xFFB3261E),
+    dangerPale: Color(0xFFFBE9E7),
+    verified: Color(0xFF234A2F),
   );
 
   static const dark = AppColors(
-    bg: Color(0xFF0D100B),
-    primary: Color(0xFF8DAE05),
-    primaryLight: Color(0xFFB2D725),
-    primaryPale: Color(0xFF24310A),
-    accent: Color(0xFF9BBB05),
-    accentDeep: Color(0xFF6F8D00),
-    surface: Color(0xFF171B14),
-    ink: Color(0xFFF6F3EA),
-    inkSoft: Color(0xFFD8D2C4),
-    inkFaint: Color(0xFF8E8A80),
-    line: Color(0xFF383D31),
-    success: Color(0xFF9BBB05),
-    successPale: Color(0xFF1D2608),
-    danger: Color(0xFFFF9B87),
-    dangerPale: Color(0xFF351B16),
-    verified: Color(0xFF7FA300),
+    bg: Color(0xFF0E1411),
+    primary: Color(0xFF7FD1A0),
+    primaryHover: Color(0xFF98DDB3),
+    primaryLight: Color(0xFF98DDB3),
+    primaryPale: Color(0xFF1F3A2A),
+    surface2: Color(0xFF1C2620),
+    onPrimary: Color(0xFF08210F),
+    onDanger: Color(0xFF2A0704),
+    focusRing: Color(0x807FD1A0),
+    glassBg: Color(0xB8151D18),
+    glassBorder: Color(0x14FFFFFF),
+    shadow: Color(0x73000000),
+    glassBlur: 16,
+    accent: Color(0xFF7FD1A0),
+    accentDeep: Color(0xFF98DDB3),
+    surface: Color(0xFF151D18),
+    ink: Color(0xFFEAF1EC),
+    inkSoft: Color(0xFFA3B2A8),
+    inkFaint: Color(0xFFA3B2A8),
+    line: Color(0xFF2A362F),
+    success: Color(0xFF7FD1A0),
+    successPale: Color(0xFF1F3A2A),
+    danger: Color(0xFFFF8A80),
+    dangerPale: Color(0xFF3A1B19),
+    verified: Color(0xFF7FD1A0),
   );
 
   @override
   AppColors copyWith({
     Color? bg,
     Color? primary,
+    Color? primaryHover,
     Color? primaryLight,
     Color? primaryPale,
+    Color? surface2,
+    Color? onPrimary,
+    Color? onDanger,
+    Color? focusRing,
+    Color? glassBg,
+    Color? glassBorder,
+    Color? shadow,
+    double? glassBlur,
     Color? accent,
     Color? accentDeep,
     Color? surface,
@@ -106,8 +151,17 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       bg: bg ?? this.bg,
       primary: primary ?? this.primary,
+      primaryHover: primaryHover ?? this.primaryHover,
       primaryLight: primaryLight ?? this.primaryLight,
       primaryPale: primaryPale ?? this.primaryPale,
+      surface2: surface2 ?? this.surface2,
+      onPrimary: onPrimary ?? this.onPrimary,
+      onDanger: onDanger ?? this.onDanger,
+      focusRing: focusRing ?? this.focusRing,
+      glassBg: glassBg ?? this.glassBg,
+      glassBorder: glassBorder ?? this.glassBorder,
+      shadow: shadow ?? this.shadow,
+      glassBlur: glassBlur ?? this.glassBlur,
       accent: accent ?? this.accent,
       accentDeep: accentDeep ?? this.accentDeep,
       surface: surface ?? this.surface,
@@ -129,8 +183,17 @@ class AppColors extends ThemeExtension<AppColors> {
     return AppColors(
       bg: Color.lerp(bg, other.bg, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
+      primaryHover: Color.lerp(primaryHover, other.primaryHover, t)!,
       primaryLight: Color.lerp(primaryLight, other.primaryLight, t)!,
       primaryPale: Color.lerp(primaryPale, other.primaryPale, t)!,
+      surface2: Color.lerp(surface2, other.surface2, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
+      onDanger: Color.lerp(onDanger, other.onDanger, t)!,
+      focusRing: Color.lerp(focusRing, other.focusRing, t)!,
+      glassBg: Color.lerp(glassBg, other.glassBg, t)!,
+      glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
+      shadow: Color.lerp(shadow, other.shadow, t)!,
+      glassBlur: glassBlur + (other.glassBlur - glassBlur) * t,
       accent: Color.lerp(accent, other.accent, t)!,
       accentDeep: Color.lerp(accentDeep, other.accentDeep, t)!,
       surface: Color.lerp(surface, other.surface, t)!,

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final appSettingsControllerProvider =
-    NotifierProvider<AppSettingsController, AppSettingsState>(AppSettingsController.new);
+    NotifierProvider<AppSettingsController, AppSettingsState>(
+        AppSettingsController.new);
 
 enum AppLanguage { system, english, amharic }
 
@@ -13,7 +14,7 @@ class AppSettingsState {
 
   const AppSettingsState({
     this.displayName = 'የኔ ቤት user',
-    this.themeMode = ThemeMode.light,
+    this.themeMode = ThemeMode.system,
     this.language = AppLanguage.system,
   });
 

@@ -278,6 +278,24 @@ abstract class AppLocalizations {
   /// **'Villas'**
   String get homeCategoryVillas;
 
+  /// No description provided for @homeCategoryStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Studio'**
+  String get homeCategoryStudio;
+
+  /// No description provided for @homeFilterAllTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'All types'**
+  String get homeFilterAllTypes;
+
+  /// No description provided for @homeFiltersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get homeFiltersLabel;
+
   /// No description provided for @homeSectionNearby.
   ///
   /// In en, this message translates to:
@@ -313,6 +331,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'/mo'**
   String get homePricePeriodMonth;
+
+  /// No description provided for @homePropertyForRent.
+  ///
+  /// In en, this message translates to:
+  /// **'For rent'**
+  String get homePropertyForRent;
+
+  /// No description provided for @homePropertyForSale.
+  ///
+  /// In en, this message translates to:
+  /// **'For sale'**
+  String get homePropertyForSale;
+
+  /// No description provided for @homeNoPhotoYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo yet'**
+  String get homeNoPhotoYet;
+
+  /// No description provided for @homeNoListings.
+  ///
+  /// In en, this message translates to:
+  /// **'No homes found'**
+  String get homeNoListings;
+
+  /// No description provided for @homeNoListingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a different purpose or property type.'**
+  String get homeNoListingsSubtitle;
 
   /// No description provided for @homeFeatureComingSoon.
   ///
@@ -523,6 +571,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account'**
   String get profileAccountTitle;
+
+  /// No description provided for @profileRenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Renter'**
+  String get profileRenter;
+
+  /// No description provided for @profileLandlord.
+  ///
+  /// In en, this message translates to:
+  /// **'Landlord'**
+  String get profileLandlord;
+
+  /// No description provided for @profileEditButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get profileEditButton;
+
+  /// No description provided for @profileSavedHomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved homes: {count}'**
+  String profileSavedHomes(int count);
+
+  /// No description provided for @profileActiveListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Active listings: {count}'**
+  String profileActiveListings(int count);
+
+  /// No description provided for @profileDangerZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Danger zone'**
+  String get profileDangerZone;
+
+  /// No description provided for @profileDeleteTypeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Type DELETE to confirm'**
+  String get profileDeleteTypeConfirm;
 
   /// No description provided for @profileDefaultName.
   ///

@@ -33,23 +33,14 @@ class GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final panelColor = color ??
-        (isDark
-            ? context.colors.surface.withValues(alpha: 0.68)
-            : context.colors.surface.withValues(alpha: 0.74));
-    final panelBorder = border ??
-        Border.all(
-          color: isDark
-              ? Colors.white.withValues(alpha: 0.10)
-              : Colors.white.withValues(alpha: 0.82),
-        );
+    final panelColor = color ?? context.colors.glassBg;
+    final panelBorder = border ?? Border.all(color: context.colors.glassBorder);
     final panelShadow = boxShadow ??
         [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.34 : 0.10),
-            blurRadius: isDark ? 28 : 24,
-            offset: const Offset(0, 14),
+            color: context.colors.shadow,
+            blurRadius: 20,
+            offset: const Offset(0, 4),
           ),
         ];
 
@@ -57,7 +48,10 @@ class GlassPanel extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       clipBehavior: clipBehavior,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        filter: ImageFilter.blur(
+          sigmaX: context.colors.glassBlur,
+          sigmaY: context.colors.glassBlur,
+        ),
         child: Container(
           width: width,
           height: height,

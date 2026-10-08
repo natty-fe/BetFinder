@@ -109,6 +109,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeCategoryVillas => 'Villas';
 
   @override
+  String get homeCategoryStudio => 'Studio';
+
+  @override
+  String get homeFilterAllTypes => 'All types';
+
+  @override
+  String get homeFiltersLabel => 'Filters';
+
+  @override
   String get homeSectionNearby => 'Nearby properties';
 
   @override
@@ -125,6 +134,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homePricePeriodMonth => '/mo';
+
+  @override
+  String get homePropertyForRent => 'For rent';
+
+  @override
+  String get homePropertyForSale => 'For sale';
+
+  @override
+  String get homeNoPhotoYet => 'No photo yet';
+
+  @override
+  String get homeNoListings => 'No homes found';
+
+  @override
+  String get homeNoListingsSubtitle =>
+      'Try a different purpose or property type.';
 
   @override
   String get homeFeatureComingSoon =>
@@ -241,6 +266,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileAccountTitle => 'Account';
+
+  @override
+  String get profileRenter => 'Renter';
+
+  @override
+  String get profileLandlord => 'Landlord';
+
+  @override
+  String get profileEditButton => 'Edit profile';
+
+  @override
+  String profileSavedHomes(int count) {
+    return 'Saved homes: $count';
+  }
+
+  @override
+  String profileActiveListings(int count) {
+    return 'Active listings: $count';
+  }
+
+  @override
+  String get profileDangerZone => 'Danger zone';
+
+  @override
+  String get profileDeleteTypeConfirm => 'Type DELETE to confirm';
 
   @override
   String get profileDefaultName => 'የኔ ቤት user';
