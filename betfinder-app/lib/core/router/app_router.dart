@@ -8,6 +8,8 @@ import '../../features/about/presentation/screens/about_screen.dart';
 import '../../features/auth/application/auth_providers.dart';
 import '../../features/auth/presentation/auth_screen.dart';
 import '../../features/auth/presentation/screens/reset_password_screen.dart';
+import '../../features/design_preview/presentation/yenebet_preview.dart'
+    hide HomeScreen;
 import '../../features/home/presentation/screens/home_screen.dart';
 import '../../features/location/application/location_providers.dart';
 import '../../features/location/presentation/screens/location_map_picker_screen.dart';
@@ -43,6 +45,7 @@ class AppRoutePaths {
   static const myListings = '/my-listings';
   static const inquiries = '/inquiries';
   static const about = '/about';
+  static const yenebetPreview = '/yenebet-preview';
 
   static String propertyDetail(String id) => '$property/$id';
   static String ownerProfileDetail(String id) => '$ownerProfile/$id';
@@ -152,6 +155,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.about,
         builder: (context, state) => const AboutScreen(),
+      ),
+      GoRoute(
+        path: AppRoutePaths.yenebetPreview,
+        builder: (context, state) => const YenebetPreviewScreen(),
       ),
       GoRoute(
         path: '${AppRoutePaths.ownerProfile}/:id',
@@ -320,6 +327,7 @@ bool _isPublicPath(String path) {
 bool _isPublicBrowsePath(String path) {
   return path == AppRoutePaths.home ||
       path == AppRoutePaths.about ||
+      path == AppRoutePaths.yenebetPreview ||
       path.startsWith('${AppRoutePaths.ownerProfile}/') ||
       path.startsWith('${AppRoutePaths.property}/');
 }
