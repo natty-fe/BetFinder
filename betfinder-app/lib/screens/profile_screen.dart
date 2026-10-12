@@ -488,7 +488,10 @@ class _ProfS extends State<ProfileScreen> {
     );
 
     return Shell(
-      active: 'profile', maxW: 1040, over: [scrim, drawer, modal],
+      active: 'profile',
+      notif: true,
+      maxW: 1040,
+      over: [scrim, drawer, modal],
       child: Column(children: [
         cover, gap(16),
         brow(context, [(1, owner), (1, saved)]), gap(16),

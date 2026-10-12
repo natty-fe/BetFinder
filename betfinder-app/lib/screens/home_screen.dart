@@ -17,7 +17,7 @@ class HomeScreen extends StatefulWidget {
   final bool favoritesOnly;
   final Set<String> favoriteIds;
   final String initialQuery, initialLocation, initialPropertyType;
-  final bool initialRent;
+  final bool initialRent, focusSearch;
   final int? initialMaxBudget;
   final ValueChanged<PropertyListing>? onOpenListing,
       onFavorite,
@@ -37,6 +37,7 @@ class HomeScreen extends StatefulWidget {
     this.initialLocation = '',
     this.initialPropertyType = 'All property types',
     this.initialRent = true,
+    this.focusSearch = false,
     this.initialMaxBudget,
     this.onOpenListing,
     this.onFavorite,
@@ -52,16 +53,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeS extends State<HomeScreen> {
   final GlobalKey _filterOptionsKey = GlobalKey();
+  final FocusNode _searchFocusNode = FocusNode();
   bool rent = true;
   int type = 0;
   String query = '';
   String? area;
-  bool showAllListings = false;
+  bool showAllNearbyListings = false;
+  bool showAllRecentListings = false;
 
   @override
   void initState() {
     super.initState();
     _applyInitialFilters();
+    if (widget.focusSearch) _focusSearchAfterBuild();
   }
 
   @override
@@ -70,9 +74,25 @@ class _HomeS extends State<HomeScreen> {
     if (oldWidget.initialQuery != widget.initialQuery ||
         oldWidget.initialLocation != widget.initialLocation ||
         oldWidget.initialPropertyType != widget.initialPropertyType ||
-        oldWidget.initialRent != widget.initialRent) {
+        oldWidget.initialRent != widget.initialRent ||
+        oldWidget.initialMaxBudget != widget.initialMaxBudget) {
       _applyInitialFilters();
     }
+    if (!oldWidget.focusSearch && widget.focusSearch) {
+      _focusSearchAfterBuild();
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _focusSearchAfterBuild() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
   }
 
   void _applyInitialFilters() {
@@ -119,10 +139,14 @@ class _HomeS extends State<HomeScreen> {
         return false;
       }
       final normalizedQuery = query.trim().toLowerCase();
+      final normalizedPriceQuery =
+          normalizedQuery.replaceAll(RegExp(r'[^0-9]'), '');
       return normalizedQuery.isEmpty ||
           listing.title.toLowerCase().contains(normalizedQuery) ||
           listing.locationLabel.toLowerCase().contains(normalizedQuery) ||
-          listing.type.name.toLowerCase().contains(normalizedQuery);
+          listing.type.name.toLowerCase().contains(normalizedQuery) ||
+          (normalizedPriceQuery.isNotEmpty &&
+              listing.priceEtb.toString().contains(normalizedPriceQuery));
     }).toList();
   }
 
@@ -166,8 +190,13 @@ class _HomeS extends State<HomeScreen> {
         gB = [Color(0xFF4A98DD), Color(0xFF173F6C)],
         gC = [Color(0xFF5AAEE8), Color(0xFF1B4E80)];
     return Shell(
-      active: 'home',
+      active: widget.favoritesOnly
+          ? 'favorites'
+          : widget.focusSearch
+              ? 'search'
+              : 'home',
       user: true,
+      notif: true,
       userName: widget.userName,
       userRole: widget.userRole,
       userInitial: widget.userName.isEmpty
@@ -176,7 +205,9 @@ class _HomeS extends State<HomeScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           glassPill(widget.location,
-              lead: Icons.place_outlined, trail: Icons.expand_more),
+              lead: Icons.place_outlined,
+              trail: Icons.expand_more,
+              on: () => go('location')),
           Bell(on: () => go('notif')),
         ]),
         gap(24),
@@ -196,6 +227,7 @@ class _HomeS extends State<HomeScreen> {
               gw(12),
               Expanded(
                   child: TextField(
+                      focusNode: _searchFocusNode,
                       onChanged: (value) => setState(() => query = value),
                       style: mn(15, w: w4, c: C.tx),
                       decoration: InputDecoration(
@@ -275,7 +307,7 @@ class _HomeS extends State<HomeScreen> {
           ),
         gap(24),
         sectionHead(widget.favoritesOnly ? 'Saved homes' : 'Nearby properties',
-            onSeeAll: () => setState(() => showAllListings = true)),
+            onSeeAll: () => setState(() => showAllNearbyListings = true)),
         gap(24),
         gridN(
             context,
@@ -311,60 +343,63 @@ class _HomeS extends State<HomeScreen> {
                         flip: true),
                   ]
                 : [
-                    for (final entry in (showAllListings
+                    for (final entry in (showAllNearbyListings
                             ? filteredListings
                             : filteredListings.take(3).toList())
                         .asMap()
                         .entries)
                       propertyCard(entry.value, entry.key),
                   ]),
-        gap(24),
-        sectionHead(widget.favoritesOnly ? 'More saved homes' : 'Recently added',
-            onSeeAll: () => setState(() => showAllListings = true)),
-        gap(24),
-        gridN(
-            context,
-            3,
-            widget.listings == null
-                ? [
-                    const Prop(
-                        'ETB 4,940,000',
-                        '',
-                        '3-bedroom residential building',
-                        'CMC, Addis Ababa',
-                        ['3 bd', '2 ba', '140 m²'],
-                        'For sale',
-                        gB,
-                        acts: true),
-                    const Prop(
-                        'ETB 12,300',
-                        '/ month',
-                        'Garden apartment with balcony',
-                        'Ayat Zone 2, Addis Ababa',
-                        ['2 bd', '1 ba', '68 m²'],
-                        'New',
-                        gA,
-                        acts: true),
-                    const Prop(
-                        'ETB 21,000',
-                        '/ month',
-                        'Classic villa with courtyard',
-                        'CMC, Addis Ababa',
-                        ['4 bd', '3 ba', '180 m²'],
-                        'Reserved',
-                        gC,
-                        acts: true,
-                        flip: true),
-                  ]
-                : [
-                    for (final entry in (showAllListings
-                            ? filteredListings.skip(3).toList()
-                            : filteredListings.skip(3).take(3).toList())
-                        .asMap()
-                        .entries)
-                      propertyCard(entry.value, entry.key + 3),
-                  ]),
-        gap(24),
+        if (!showAllNearbyListings) ...[
+          gap(24),
+          sectionHead(
+              widget.favoritesOnly ? 'More saved homes' : 'Recently added',
+              onSeeAll: () => setState(() => showAllRecentListings = true)),
+          gap(24),
+          gridN(
+              context,
+              3,
+              widget.listings == null
+                  ? [
+                      const Prop(
+                          'ETB 4,940,000',
+                          '',
+                          '3-bedroom residential building',
+                          'CMC, Addis Ababa',
+                          ['3 bd', '2 ba', '140 m²'],
+                          'For sale',
+                          gB,
+                          acts: true),
+                      const Prop(
+                          'ETB 12,300',
+                          '/ month',
+                          'Garden apartment with balcony',
+                          'Ayat Zone 2, Addis Ababa',
+                          ['2 bd', '1 ba', '68 m²'],
+                          'New',
+                          gA,
+                          acts: true),
+                      const Prop(
+                          'ETB 21,000',
+                          '/ month',
+                          'Classic villa with courtyard',
+                          'CMC, Addis Ababa',
+                          ['4 bd', '3 ba', '180 m²'],
+                          'Reserved',
+                          gC,
+                          acts: true,
+                          flip: true),
+                    ]
+                  : [
+                      for (final entry in (showAllRecentListings
+                              ? filteredListings.skip(3).toList()
+                              : filteredListings.skip(3).take(3).toList())
+                          .asMap()
+                          .entries)
+                        propertyCard(entry.value, entry.key + 3),
+                    ]),
+          gap(24),
+        ],
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
           decoration: BoxDecoration(

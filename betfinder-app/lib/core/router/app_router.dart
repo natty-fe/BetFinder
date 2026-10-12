@@ -55,6 +55,7 @@ class AppRoutePaths {
   static const listing = '/listing';
   static const profile = '/profile';
   static const notifications = '/notif';
+  static const chat = '/chat';
   static const property = '/property';
   static const ownerProfile = '/owner';
   static const postProperty = '/post-property';
@@ -158,6 +159,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           initialPropertyType: state.uri.queryParameters['type'] ??
               'All property types',
           initialRent: state.uri.queryParameters['rent'] != 'false',
+          focusSearch: state.uri.queryParameters['focusSearch'] == 'true',
           initialMaxBudget:
               int.tryParse(state.uri.queryParameters['maxBudget'] ?? ''),
         ),
@@ -165,6 +167,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutePaths.myListings,
         builder: (context, state) => const HomeScreen(initialTabIndex: 6),
+      ),
+      GoRoute(
+        path: AppRoutePaths.chat,
+        builder: (context, state) => HomeScreen(
+          initialTabIndex: 3,
+          initialChatConversationId:
+              state.uri.queryParameters['conversation'],
+        ),
       ),
       GoRoute(
         path: AppRoutePaths.inquiries,
@@ -200,12 +210,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 
   void navigateToYenebetRoute(String route) {
+    if (route == 'location') {
+      router.push(AppRoutePaths.locationMap);
+      return;
+    }
+    if (route == 'search') {
+      router.go('${AppRoutePaths.home}?focusSearch=true');
+      return;
+    }
+    if (route == 'favorites') {
+      router.go('${AppRoutePaths.home}?favorites=true');
+      return;
+    }
     final location = switch (route) {
       'landing' => AppRoutePaths.landing,
       'home' => AppRoutePaths.home,
       'listing' => AppRoutePaths.listing,
       'profile' => AppRoutePaths.profile,
       'notif' => AppRoutePaths.notifications,
+      'chat' => AppRoutePaths.chat,
       _ => null,
     };
     if (location != null) router.go(location);
@@ -228,6 +251,7 @@ class _YenebetHomeRoute extends ConsumerWidget {
   final String initialLocation;
   final String initialPropertyType;
   final bool initialRent;
+  final bool focusSearch;
   final int? initialMaxBudget;
 
   const _YenebetHomeRoute({
@@ -236,6 +260,7 @@ class _YenebetHomeRoute extends ConsumerWidget {
     this.initialLocation = '',
     this.initialPropertyType = 'All property types',
     this.initialRent = true,
+    this.focusSearch = false,
     this.initialMaxBudget,
   });
 
@@ -272,12 +297,20 @@ class _YenebetHomeRoute extends ConsumerWidget {
       initialLocation: initialLocation,
       initialPropertyType: initialPropertyType,
       initialRent: initialRent,
+      focusSearch: focusSearch,
       initialMaxBudget: initialMaxBudget,
       onOpenListing: (listing) {
         ref.read(selectedPropertyProvider.notifier).select(listing);
         context.go(AppRoutePaths.listing);
       },
       onFavorite: (listing) async {
+        if (!_requireYenebetAuth(
+          context,
+          ref,
+          'Sign in to save favorite properties.',
+        )) {
+          return;
+        }
         try {
           await ref.read(favoriteIdsProvider.notifier).toggle(listing.id);
         } catch (error) {
@@ -289,16 +322,18 @@ class _YenebetHomeRoute extends ConsumerWidget {
       },
       onMessage: (listing) async {
         try {
-          await ref.read(chatRepositoryProvider).startConversation(
-                propertyId: listing.id,
-                ownerId: listing.ownerId,
-                propertyTitle: listing.title,
-              );
+          final conversationId =
+              await ref.read(chatRepositoryProvider).startConversation(
+                    propertyId: listing.id,
+                    ownerId: listing.ownerId,
+                    propertyTitle: listing.title,
+                  );
+          ref.invalidate(chatConversationsProvider);
           if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-                content: Text('Conversation started with the owner.')),
-          );
+          context.go(Uri(
+            path: AppRoutePaths.chat,
+            queryParameters: {'conversation': conversationId},
+          ).toString());
         } catch (error) {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -497,6 +532,10 @@ class _YenebetListingRoute extends ConsumerWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Viewing request sent to the owner.')),
           );
+          context.go(Uri(
+            path: AppRoutePaths.chat,
+            queryParameters: {'conversation': conversationId},
+          ).toString());
         } on ChatUnavailableException catch (error) {
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -807,16 +846,18 @@ Future<void> _startYenebetConversation(
     return;
   }
   try {
-    await ref.read(chatRepositoryProvider).startConversation(
+    final conversationId =
+        await ref.read(chatRepositoryProvider).startConversation(
           propertyId: listing.id,
           ownerId: listing.ownerId,
           propertyTitle: listing.title,
         );
     ref.invalidate(chatConversationsProvider);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Conversation started with the owner.')),
-    );
+    context.go(Uri(
+      path: AppRoutePaths.chat,
+      queryParameters: {'conversation': conversationId},
+    ).toString());
   } on ChatUnavailableException catch (error) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

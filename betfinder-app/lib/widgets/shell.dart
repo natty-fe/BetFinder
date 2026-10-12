@@ -91,9 +91,9 @@ class Shell extends StatelessWidget {
   Widget sidebar() {
     final items = [
       ('Home', Icons.home_outlined, 'home'),
-      ('Search', Icons.search, 'x'),
-      ('Favorites', Icons.favorite_border, 'x'),
-      ('Chat', Icons.chat_bubble_outline, 'x'),
+      ('Search', Icons.search, 'search'),
+      ('Favorites', Icons.favorite_border, 'favorites'),
+      ('Chat', Icons.chat_bubble_outline, 'chat'),
       if (notif) ('Notifications', Icons.notifications_none, 'notif'),
       ('Profile', Icons.person_outline, 'profile'),
     ];
@@ -160,7 +160,7 @@ class Shell extends StatelessWidget {
           dx: 6,
           ms: 380,
           glow: false,
-          onTap: r == 'x' ? null : () => go(r),
+          onTap: () => go(r),
           b: (h) {
             final col = on ? C.mint : (h ? C.tx : C.t2);
             return Container(
