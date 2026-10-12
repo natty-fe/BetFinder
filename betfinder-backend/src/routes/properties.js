@@ -195,8 +195,10 @@ router.post('/:id/submit', authenticate, async (req, res, next) => {
     const { data, error } = await supabaseAdmin
       .from('properties')
       .update({
-        status: 'pending_review',
+        status: 'approved',
         submitted_at: new Date().toISOString(),
+        approved_at: new Date().toISOString(),
+        approved_by: req.user.id,
       })
       .eq('id', req.params.id)
       .eq('owner_id', req.user.id)
@@ -276,6 +278,10 @@ function applyListFilters(request, query) {
 function toPropertyInsert(body, ownerId) {
   return {
     owner_id: ownerId,
+    status: 'approved',
+    submitted_at: new Date().toISOString(),
+    approved_at: new Date().toISOString(),
+    approved_by: ownerId,
     purpose: body.purpose,
     type: body.type,
     title: body.title,
