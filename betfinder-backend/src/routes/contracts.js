@@ -30,24 +30,24 @@ const channelsSchema = z
   })
   .default({});
 
-const contractSchema = z
-  .object({
-    propertyId: uuidSchema.optional().nullable(),
-    tenantId: uuidSchema.optional().nullable(),
-    startDate: dateOnlySchema,
-    endDate: dateOnlySchema,
-    rentAmount: z.number().int().positive(),
-    currency: z.literal('ETB').default('ETB'),
-    billingCycle: billingCycleSchema.default('monthly'),
-    billingDay: z.number().int().min(1).max(31),
-    status: contractStatusSchema.default('draft'),
-  })
-  .refine((value) => value.endDate >= value.startDate, {
-    message: 'Contract end date must be on or after start date.',
-    path: ['endDate'],
-  });
+const contractBaseSchema = z.object({
+  propertyId: uuidSchema.optional().nullable(),
+  tenantId: uuidSchema.optional().nullable(),
+  startDate: dateOnlySchema,
+  endDate: dateOnlySchema,
+  rentAmount: z.number().int().positive(),
+  currency: z.literal('ETB').default('ETB'),
+  billingCycle: billingCycleSchema.default('monthly'),
+  billingDay: z.number().int().min(1).max(31),
+  status: contractStatusSchema.default('draft'),
+});
 
-const contractUpdateSchema = contractSchema.partial().refine(
+const contractSchema = contractBaseSchema.refine((value) => value.endDate >= value.startDate, {
+  message: 'Contract end date must be on or after start date.',
+  path: ['endDate'],
+});
+
+const contractUpdateSchema = contractBaseSchema.partial().refine(
   (value) => {
     if (!value.startDate || !value.endDate) return true;
     return value.endDate >= value.startDate;
