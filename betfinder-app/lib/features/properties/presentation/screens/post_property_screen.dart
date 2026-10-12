@@ -475,8 +475,7 @@ class _PostPropertyScreenState extends ConsumerState<PostPropertyScreen> {
       ref.invalidate(propertyListingsProvider);
 
       setState(() {
-        _successMessage =
-            'Property submitted for review. It will appear publicly after approval.';
+        _successMessage = 'Property published. It is now visible in listings.';
         _photos.clear();
         _titleController.clear();
         _descriptionController.clear();
