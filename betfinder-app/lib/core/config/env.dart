@@ -17,6 +17,7 @@ class Env {
 
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
+  static const backendUrl = String.fromEnvironment('BACKEND_URL');
 
   /// Call once at startup (see main.dart) to fail fast with a clear
   /// message instead of a confusing Supabase SDK error two layers down.

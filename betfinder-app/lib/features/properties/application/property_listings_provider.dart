@@ -5,7 +5,22 @@ import '../../auth/application/auth_providers.dart';
 import '../data/mock_property_listings.dart';
 import '../domain/entities/property_listing.dart';
 
-final propertyListingsProvider = FutureProvider<List<PropertyListing>>((ref) async {
+final selectedPropertyProvider =
+    NotifierProvider<SelectedPropertyController, PropertyListing?>(
+  SelectedPropertyController.new,
+);
+
+class SelectedPropertyController extends Notifier<PropertyListing?> {
+  @override
+  PropertyListing? build() => null;
+
+  void select(PropertyListing listing) {
+    state = listing;
+  }
+}
+
+final propertyListingsProvider =
+    FutureProvider<List<PropertyListing>>((ref) async {
   final client = ref.watch(supabaseClientProvider);
   final remoteListings = await _fetchRemoteListings(client);
   if (remoteListings.isEmpty) return mockPropertyListings;
@@ -17,11 +32,10 @@ final propertyListingsProvider = FutureProvider<List<PropertyListing>>((ref) asy
   return byId.values.toList(growable: false);
 });
 
-Future<List<PropertyListing>> _fetchRemoteListings(SupabaseClient client) async {
+Future<List<PropertyListing>> _fetchRemoteListings(
+    SupabaseClient client) async {
   try {
-    final rows = await client
-        .from('properties')
-        .select('''
+    final rows = await client.from('properties').select('''
           id,
           owner_id,
           purpose,
@@ -42,10 +56,9 @@ Future<List<PropertyListing>> _fetchRemoteListings(SupabaseClient client) async 
           woreda,
           contact_name,
           contact_email,
+          contact_phone,
           property_photos(url, sort_order)
-        ''')
-        .eq('is_available', true)
-        .order('created_at', ascending: false);
+        ''').eq('is_available', true).order('created_at', ascending: false);
 
     return rows
         .map((row) => _listingFromRow(Map<String, dynamic>.from(row as Map)))
@@ -81,13 +94,17 @@ PropertyListing _listingFromRow(Map<String, dynamic> row) {
     floorLevel: _int(row['floor_level']),
     descriptionEn: _text(
       row['description_en'],
-      fallback: _text(row['description'], fallback: 'Verified property listing.'),
+      fallback:
+          _text(row['description'], fallback: 'Verified property listing.'),
     ),
     descriptionAm: _text(
       row['description_am'],
-      fallback: _text(row['description'], fallback: 'Verified property listing.'),
+      fallback:
+          _text(row['description'], fallback: 'Verified property listing.'),
     ),
-    sellerName: _text(row['contact_name'], fallback: _text(row['contact_email'], fallback: 'Property owner')),
+    sellerName: _text(row['contact_name'],
+        fallback: _text(row['contact_email'], fallback: 'Property owner')),
+    ownerPhoneNumber: _text(row['contact_phone']),
     ownerId: _text(row['owner_id']),
     isVerified: true,
     qualityScore: 82,

@@ -112,7 +112,8 @@ flutter pub get
 flutter gen-l10n
 flutter run \
   --dart-define=SUPABASE_URL=https://your-project-ref.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=your-anon-key
+  --dart-define=SUPABASE_ANON_KEY=your-anon-key \
+  --dart-define=BACKEND_URL=https://your-backend.vercel.app
 ```
 
 ## 5. Run the backend
@@ -178,6 +179,12 @@ After deploy, verify:
 ```text
 https://your-vercel-project.vercel.app/health
 ```
+
+Set `BACKEND_URL` in the Flutter app's `env/dev.json` (or as a
+`--dart-define`) to the deployed backend origin. The app sends the signed-in
+Supabase access token to this API; never put the backend service-role key in
+the Flutter configuration. For Flutter web builds on Vercel, also set
+`BACKEND_URL` in the frontend Vercel project's build environment.
 
 Expected response:
 

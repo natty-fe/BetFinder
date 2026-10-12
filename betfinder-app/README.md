@@ -49,7 +49,8 @@ Create `env/dev.json` with your local public app configuration:
 ```json
 {
   "SUPABASE_URL": "https://your-project-ref.supabase.co",
-  "SUPABASE_ANON_KEY": "your-anon-public-key"
+  "SUPABASE_ANON_KEY": "your-anon-public-key",
+  "BACKEND_URL": "https://your-backend.vercel.app"
 }
 ```
 

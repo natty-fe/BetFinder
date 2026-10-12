@@ -7,6 +7,7 @@ import {
   buildBillReminderRows,
   buildContractReminderRows,
   canStopFinalReminders,
+  DEFAULT_BILL_OFFSETS,
   DEFAULT_EARLY_OFFSETS,
   DEFAULT_PREFERRED_TIME,
 } from '../services/reminderSchedule.js';
@@ -20,6 +21,17 @@ const billingCycleSchema = z.enum(['monthly', 'quarterly', 'yearly']);
 const contractStatusSchema = z.enum(['draft', 'active', 'ended', 'cancelled']);
 const billStatusSchema = z.enum(['pending', 'paid', 'overdue']);
 const offsetSchema = z.enum(['3m', '2m', '1m', '15d', '7d']);
+const billOffsetSchema = z.enum([
+  '3d',
+  '1d',
+  'due',
+  'overdue_1',
+  'overdue_2',
+  'overdue_3',
+  'overdue_4',
+  'overdue_5',
+]);
+const customDaysSchema = z.number().int().min(1).max(365).nullable().default(null);
 
 const channelsSchema = z
   .object({
@@ -67,6 +79,10 @@ const billSchema = z.object({
 const preferencesSchema = z.object({
   contractId: uuidSchema.optional().nullable(),
   enabledOffsets: z.array(offsetSchema).default(DEFAULT_EARLY_OFFSETS),
+  enabledBillOffsets: z.array(billOffsetSchema).default(DEFAULT_BILL_OFFSETS),
+  customBillDaysBefore: customDaysSchema,
+  customContractDaysBefore: customDaysSchema,
+  contractFinalEnabled: z.boolean().default(true),
   preferredTime: z.string().regex(/^\d{2}:\d{2}$/, 'Expected HH:mm.').default(DEFAULT_PREFERRED_TIME),
   channels: channelsSchema,
   language: z.enum(['en', 'am']).default('en'),
@@ -136,9 +152,11 @@ router.put('/preferences', async (req, res, next) => {
     if (body.contractId) await loadParticipantContract(body.contractId, req.user.id);
 
     const data = await savePreferences(req.user.id, body);
-    if (body.contractId) {
-      const contract = await loadParticipantContract(body.contractId, req.user.id);
-      await regenerateContractSchedule(contract);
+    const contracts = body.contractId
+      ? [await loadParticipantContract(body.contractId, req.user.id)]
+      : await loadActiveParticipantContracts(req.user.id);
+    for (const contract of contracts) {
+      if (contract.status === 'active') await regenerateContractSchedule(contract);
     }
 
     res.json({ data });
@@ -370,7 +388,12 @@ router.post('/:id/bills', async (req, res, next) => {
       .single();
 
     if (error) throw error;
-    await insertReminderRows(buildBillReminderRows(data, contract));
+    if (data.status !== 'paid') {
+      const preferencesByUser = await loadPreferencesForContract(contract);
+      await insertReminderRows(
+        buildBillReminderRows(data, contract, preferencesByUser)
+      );
+    }
 
     res.status(201).json({ data });
   } catch (err) {
@@ -411,7 +434,43 @@ async function regenerateContractSchedule(contract) {
     .eq('status', 'pending');
 
   if (cancelError) throw cancelError;
+  const { error: deleteError } = await supabaseAdmin
+    .from('reminder_schedule')
+    .delete()
+    .eq('contract_id', contract.id)
+    .eq('kind', 'contract_end')
+    .eq('status', 'skipped');
+  if (deleteError) throw deleteError;
   await insertReminderRows(rows);
+
+  const { data: bills, error: billsError } = await supabaseAdmin
+    .from('bills')
+    .select('*')
+    .eq('contract_id', contract.id)
+    .in('status', ['pending', 'overdue']);
+  if (billsError) throw billsError;
+
+  for (const bill of bills ?? []) {
+    const { error: cancelBillError } = await supabaseAdmin
+      .from('reminder_schedule')
+      .update({ status: 'skipped' })
+      .eq('bill_id', bill.id)
+      .eq('kind', 'bill')
+      .eq('status', 'pending');
+    if (cancelBillError) throw cancelBillError;
+
+    const { error: deleteBillError } = await supabaseAdmin
+      .from('reminder_schedule')
+      .delete()
+      .eq('bill_id', bill.id)
+      .eq('kind', 'bill')
+      .eq('status', 'skipped');
+    if (deleteBillError) throw deleteBillError;
+
+    await insertReminderRows(
+      buildBillReminderRows(bill, contract, preferencesByUser)
+    );
+  }
 }
 
 async function insertReminderRows(rows) {
@@ -439,6 +498,10 @@ async function savePreferences(userId, body) {
     user_id: userId,
     contract_id: body.contractId ?? null,
     enabled_offsets: body.enabledOffsets,
+    enabled_bill_offsets: body.enabledBillOffsets,
+    custom_bill_days_before: body.customBillDaysBefore,
+    custom_contract_days_before: body.customContractDaysBefore,
+    contract_final_enabled: body.contractFinalEnabled,
     preferred_time: body.preferredTime,
     channels: body.channels,
     language: body.language,
@@ -495,6 +558,17 @@ async function loadPreferencesForContract(contract) {
     if (!existing || row.contract_id === contract.id) byUser.set(row.user_id, row);
   }
   return byUser;
+}
+
+async function loadActiveParticipantContracts(userId) {
+  const { data, error } = await supabaseAdmin
+    .from('contracts')
+    .select(contractSelect())
+    .or(`owner_id.eq.${userId},tenant_id.eq.${userId}`)
+    .eq('status', 'active')
+    .order('end_date', { ascending: true });
+  if (error) throw error;
+  return data ?? [];
 }
 
 async function loadParticipantContract(contractId, userId) {

@@ -21,6 +21,7 @@ dependencies:
 
   # -- Backend --
   supabase_flutter: ^2.5.6
+  http: ^1.6.0
 
   # -- Localization --
   # flutter_localizations ships with the SDK; intl is required alongside
@@ -70,6 +71,8 @@ flutter:
   uses-material-design: true
   generate: true # enables flutter gen-l10n from lib/l10n/*.arb
   assets:
+    - assets/bg.jpg
+    - assets/logo/
     - assets/data/ethiopia_admin_hierarchy.json
     - assets/logo.png
     - assets/branding/

@@ -27,6 +27,7 @@ const BILL_OFFSETS = [
 ];
 
 const DEFAULT_EARLY_OFFSETS = CONTRACT_EARLY_OFFSETS.map((offset) => offset.label);
+const DEFAULT_BILL_OFFSETS = BILL_OFFSETS.map((offset) => offset.label);
 const DEFAULT_PREFERRED_TIME = '09:00';
 
 function buildContractReminderRows(contract, preferencesByUser = new Map(), now = new Date()) {
@@ -46,38 +47,61 @@ function buildContractReminderRows(contract, preferencesByUser = new Map(), now 
       rows.push(contractReminderRow(contract.id, recipientId, offset.label, 'early', scheduledFor));
     }
 
-    for (const offset of CONTRACT_FINAL_OFFSETS) {
-      const localDate = subtractOffset(parseDateOnly(contract.end_date), offset);
-      const time = offset.time ?? preferredTime;
-      const scheduledFor = addisDateTimeToUtc(localDate, time);
+    for (const days of customDays(preferences.custom_contract_days_before)) {
+      if (CONTRACT_EARLY_OFFSETS.some((offset) => offset.days === days)) continue;
+      const localDate = subtractOffset(parseDateOnly(contract.end_date), { days });
+      const scheduledFor = addisDateTimeToUtc(localDate, preferredTime);
       if (scheduledFor <= now) continue;
-      rows.push(contractReminderRow(contract.id, recipientId, offset.label, 'final', scheduledFor));
+      const label = `custom_${days}d`;
+      rows.push(contractReminderRow(contract.id, recipientId, label, 'early', scheduledFor));
+    }
+
+    if (preferences.contract_final_enabled !== false) {
+      for (const offset of CONTRACT_FINAL_OFFSETS) {
+        const localDate = subtractOffset(parseDateOnly(contract.end_date), offset);
+        const time = offset.time ?? preferredTime;
+        const scheduledFor = addisDateTimeToUtc(localDate, time);
+        if (scheduledFor <= now) continue;
+        rows.push(contractReminderRow(contract.id, recipientId, offset.label, 'final', scheduledFor));
+      }
     }
   }
 
   return rows;
 }
 
-function buildBillReminderRows(bill, contract, now = new Date()) {
+function buildBillReminderRows(bill, contract, preferencesByUser = new Map(), now = new Date()) {
+  if (preferencesByUser instanceof Date) {
+    now = preferencesByUser;
+    preferencesByUser = new Map();
+  }
   const rows = [];
   const recipients = [contract.tenant_id, contract.owner_id].filter(Boolean);
   const dueDate = parseDateOnly(bill.due_date);
 
   for (const recipientId of recipients) {
+    const preferences = preferencesByUser.get(recipientId) ?? {};
+    const enabledOffsets = preferences.enabled_bill_offsets ?? DEFAULT_BILL_OFFSETS;
     for (const offset of BILL_OFFSETS) {
+      if (!enabledOffsets.includes(offset.label)) continue;
       const localDate = subtractOffset(dueDate, offset);
       const scheduledFor = addisDateTimeToUtc(localDate, DEFAULT_PREFERRED_TIME);
       if (scheduledFor <= now) continue;
-      rows.push({
-        bill_id: bill.id,
-        contract_id: contract.id,
-        recipient_id: recipientId,
-        kind: 'bill',
-        offset_label: offset.label,
-        phase: 'bill',
-        scheduled_for: scheduledFor.toISOString(),
-        dedupe_key: ['bill', bill.id, recipientId, offset.label].join(':'),
-      });
+      rows.push(billReminderRow(bill, contract, recipientId, offset.label, scheduledFor));
+    }
+
+    for (const days of customDays(preferences.custom_bill_days_before)) {
+      if (BILL_OFFSETS.some((offset) => offset.days === days)) continue;
+      const localDate = subtractOffset(dueDate, { days });
+      const scheduledFor = addisDateTimeToUtc(localDate, DEFAULT_PREFERRED_TIME);
+      if (scheduledFor <= now) continue;
+      rows.push(billReminderRow(
+        bill,
+        contract,
+        recipientId,
+        `custom_${days}d`,
+        scheduledFor
+      ));
     }
   }
 
@@ -101,6 +125,26 @@ function contractReminderRow(contractId, recipientId, offsetLabel, phase, schedu
     scheduled_for: scheduledFor.toISOString(),
     dedupe_key: ['contract_end', contractId, recipientId, offsetLabel].join(':'),
   };
+}
+
+function billReminderRow(bill, contract, recipientId, offsetLabel, scheduledFor) {
+  return {
+    bill_id: bill.id,
+    contract_id: contract.id,
+    recipient_id: recipientId,
+    kind: 'bill',
+    offset_label: offsetLabel,
+    phase: 'bill',
+    scheduled_for: scheduledFor.toISOString(),
+    dedupe_key: ['bill', bill.id, recipientId, offsetLabel].join(':'),
+  };
+}
+
+function customDays(value) {
+  const values = Array.isArray(value) ? value : [value];
+  return [...new Set(values.filter((days) =>
+    Number.isInteger(days) && days > 0 && days <= 365
+  ))];
 }
 
 function parseDateOnly(value) {
@@ -162,6 +206,7 @@ export {
   BILL_OFFSETS,
   CONTRACT_EARLY_OFFSETS,
   CONTRACT_FINAL_OFFSETS,
+  DEFAULT_BILL_OFFSETS,
   DEFAULT_EARLY_OFFSETS,
   DEFAULT_PREFERRED_TIME,
   buildBillReminderRows,
