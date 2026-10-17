@@ -1206,7 +1206,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  /* ---------- verification code step ---------- */
  var vq=null, rsT=0;
  var VHIDE=['rt','sgRole','roleDesc','fgNote','gName','gId','gPhone','gEmail','gLoc','gPw','gPw2','pwMatch','pwRules','gForgot'];
- function liveOn(){ try{ return !!(P.YB_API&&P.YB_API.live); }catch(e){ return false; } }
+ function liveOn(){ try{ return !!(P.YB_CONFIG&&P.YB_CONFIG.apiBase); }catch(e){ return false; } }
  function busy(on){ var b=$('#mGo'); if(b){ b.disabled=!!on; b.style.opacity=on?'.6':''; } }
  function realCodes(){ return typeof P.YB_SEND_CODE==='function' && typeof P.YB_CHECK_CODE==='function'; }
  function tr(s){ try{ return P.trText?P.trText(s):s; }catch(e){ return s; } }
@@ -1325,6 +1325,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   if(!pw){ fail('Enter your password.','#fPw'); return; }
   if(Date.now()<lockUntil){ fail('Too many attempts. Please wait a moment and try again.','#fPw'); return; }
   if(liveOn()){
+   if(!(P.YB_API&&P.YB_API.signIn)){ fail('The sign-in service is still loading. Please try again in a moment.','#fId'); return; }
    busy(true);
    P.YB_API.signIn({id:isMail?em2:ph2,password:pw}).then(function(r){
     busy(false); bad=0; user=P.ybMapUser(r.user,role); enterApp(false);
