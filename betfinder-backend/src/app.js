@@ -7,13 +7,14 @@ import { authenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { contractsRouter } from './routes/contracts.js';
 import { propertiesRouter } from './routes/properties.js';
+import { yenebetRouter } from './routes/yenebet.js';
 import { NotFoundError } from './utils/AppError.js';
 
 export function createApp() {
   const app = express();
 
   app.use(helmet());
-  app.use(cors()); // TODO: restrict to the Flutter app's known origins once web/embedded views are in scope; mobile clients aren't origin-restricted the same way, so this is deliberately open for now.
+  app.use(cors({ exposedHeaders: ['ETag', 'Retry-After'] })); // TODO: restrict to known production origins before launch.
   app.use(express.json());
 
   // Applies to every route below. 100 requests / 15 min per IP is a
@@ -43,6 +44,7 @@ export function createApp() {
 
   app.use('/api/properties', propertiesRouter);
   app.use('/api/contracts', contractsRouter);
+  app.use('/v1', yenebetRouter);
 
   app.use((req, res, next) => {
     next(new NotFoundError(`No route for ${req.method} ${req.originalUrl}`));

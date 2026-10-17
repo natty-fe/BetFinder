@@ -24,6 +24,12 @@ const envSchema = z.object({
   // actually came from our Supabase project, before we trust anything
   // in it (see middleware/authenticate.js).
   SUPABASE_JWT_SECRET: z.string().min(1),
+
+  // Optional integrations. They remain server-only and are intentionally
+  // unavailable to browser code.
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  YENEBET_DEV_VERIFICATION_CODE: z.string().regex(/^\d{6}$/).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -10,7 +10,7 @@ import { env } from '../config/env.js';
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
   if (err.isOperational) {
-    return res.status(err.statusCode).json({ error: err.message });
+    return res.status(err.statusCode).json({ error: err.message, message: err.message });
   }
 
   // Unexpected error — a bug, not a client mistake. Log full detail
@@ -19,5 +19,5 @@ export function errorHandler(err, req, res, next) {
   console.error(err);
   const message =
     env.NODE_ENV === 'development' ? err.message : 'Something went wrong. Please try again.';
-  res.status(500).json({ error: message });
+  res.status(500).json({ error: message, message });
 }
