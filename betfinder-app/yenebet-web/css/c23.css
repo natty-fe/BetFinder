@@ -1,0 +1,14 @@
+(function(){
+ /* hover / focus does the unfolding in CSS. This only adds tap support for touch screens (wide tablets). */
+ var side=document.querySelector('.side'); if(!side) return;
+ var brand=side.querySelector('.yb-brand');
+ function wide(){return window.innerWidth>1000}
+ if(brand){
+  brand.setAttribute('aria-expanded','false'); brand.setAttribute('title','Menu');
+  brand.addEventListener('click',function(e){ if(!wide()) return; e.preventDefault(); e.stopPropagation(); side.classList.toggle('yb-open'); brand.setAttribute('aria-expanded',side.classList.contains('yb-open')?'true':'false'); });
+  brand.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); brand.click(); } });
+ }
+ document.addEventListener('pointerdown',function(e){ if(e.pointerType==='mouse') return; if(!side.contains(e.target)) side.classList.remove('yb-open'); });
+ side.addEventListener('mouseleave',function(){ side.classList.remove('yb-open'); });
+ window.ybSideSync=function(){ side.classList.remove('yb-open'); };
+})();

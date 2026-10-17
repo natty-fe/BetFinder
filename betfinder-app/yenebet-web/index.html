@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yenebet | Find a home in Ethiopia</title><meta name="description" content="Rent or buy homes across Ethiopia, and manage your listings, contacts and tenants in one place."><meta name="theme-color" content="#101218"><link rel="icon" type="image/png" href="assets/img/42ca959b79.png"><link rel="apple-touch-icon" href="assets/img/c761a87461.png"><meta name="theme-color" content="#EAF4FC">
+<style>:root{--bg:#101218}:root[data-theme=light]{--bg:#F8F9FB}:root[data-theme=royal]{--bg:#0D0620}html,body{margin:0;height:100%;background:var(--bg);overflow:hidden}iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:none;background:var(--bg)}iframe.ovl{display:block;background:transparent;animation:none}iframe.on{display:block;animation:pf .4s ease both}@keyframes pf{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){iframe.on{animation:none}}</style>
+<style>@media (max-width:1000px){#ybAiFab{bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important}#ybAi{bottom:calc(160px + env(safe-area-inset-bottom,0px)) !important;height:min(600px,calc(100vh - 190px)) !important}}
+@media (max-width:520px){#ybAi{bottom:calc(8px + env(safe-area-inset-bottom,0px)) !important;height:min(78vh,620px) !important}}</style>
+<style id="yb-a11y">.yb-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><script id="yb-a11y-lib">window.ybA11y=function(d,S){
+var N=0,T=0;
+var MAP=[[/\bai\b|ybai|gemini|assistant/,'Ask Gemini'],[/heart|fav\b|favorite|\bsave\b/,'Save to favorites'],[/close|dismiss|cancel-x|\bx\b/,'Close'],[/\bback\b|go-back/,'Back'],[/send/,'Send message'],[/attach|paperclip|\bclip\b/,'Attach a file'],[/menu|burger|hamb|toggle-nav|rail/,'Open menu'],[/share/,'Share'],[/theme|moon|\bsun\b|dark/,'Switch light or dark theme'],[/search/,'Search'],[/filter/,'Filters'],[/notif|bell/,'Notifications'],[/chat|message|\bmsg\b/,'Chat'],[/profile|avatar|account/,'Profile'],[/photo|camera|upload/,'Add a photo'],[/\bedit\b|pencil/,'Edit'],[/trash|delete|remove|\bdel\b/,'Delete'],[/\bnext\b|forward/,'Next'],[/\bprev\b|previous/,'Previous'],[/\bplus\b|\badd\b/,'Add'],[/more|dots|ellipsis/,'More options'],[/\bcall\b|phone/,'Call'],[/locat|\bpin\b|\bmap\b/,'Location'],[/\beye\b|reveal/,'Show or hide password'],[/clear|reset/,'Clear'],[/zoom/,'Zoom'],[/\blang\b/,'Language'],[/help|tour/,'Take the tour']];
+var SYM=/^[\s\u00d7\u2715\u2716\u2717x\u2190\u2192\u2039\u203a\u00ab\u00bb+\-\u2013\u2014\u00b7\u2022\u2026\u22ef\u2630\u2261\u2661\u2665\u2764\u2606\u2605?]+$/i;
+var REQ={onew:['title','sub','area','size','price']};
+function hasText(el){var t=(el.textContent||'').replace(/\s+/g,'');if(t&&!SYM.test(t))return true;var i=el.querySelector('img[alt]');return !!(i&&i.getAttribute('alt'));}
+function named(el){return !!(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')||el.getAttribute('title')||hasText(el));}
+function sig(el){var s=(el.className&&el.className.baseVal===undefined?el.className:'')+' '+(el.id||'');['data-go','data-a','data-yb','data-act','data-lang','name'].forEach(function(a){s+=' '+(el.getAttribute(a)||'');});return s.toLowerCase();}
+function guessBtn(el){if(named(el))return;var s=sig(el),i,g=el.getAttribute('data-go');for(i=0;i<MAP.length;i++){if(MAP[i][0].test(s)){el.setAttribute('aria-label',MAP[i][1]);return;}}if(g)el.setAttribute('aria-label','Go to '+g.replace(/[-_]/g,' '));}
+function okCand(p){if(!p||/^(INPUT|SELECT|TEXTAREA|BUTTON|SCRIPT|STYLE)$/.test(p.tagName))return false;var s=(p.textContent||'').trim();return s.length>0&&s.length<60&&!p.querySelector('input,select,textarea,button');}
+function labelCtl(el){
+ var t=(el.type||'').toLowerCase();if(t==='hidden'||t==='file'||t==='checkbox'&&el.closest('label'))return;
+ if(!(el.getAttribute('aria-label')||el.getAttribute('aria-labelledby')||el.getAttribute('title')||(el.id&&d.querySelector('label[for="'+el.id+'"]'))||el.closest('label'))){
+  var node=el,k,h=null;for(k=0;k<2&&!h&&node;k++){var p=node.previousElementSibling;if(okCand(p))h=p;node=node.parentElement;}
+  if(h){if(!h.id)h.id='ybl'+(++N);el.setAttribute('aria-labelledby',h.id);}
+  else if(el.getAttribute('placeholder'))el.setAttribute('aria-label',el.getAttribute('placeholder'));
+  else if(el.id)el.setAttribute('aria-label',el.id.replace(/^[a-z]-/,'').replace(/[-_]/g,' '));
+ }
+ if(el.id){var e=d.getElementById('e-'+el.id);if(e&&!el.getAttribute('aria-describedby'))el.setAttribute('aria-describedby',e.id);}
+}
+function run(){
+ [].forEach.call(d.querySelectorAll('input,select,textarea'),labelCtl);
+ (REQ[S]||[]).forEach(function(id){var e=d.getElementById(id);if(e)e.setAttribute('aria-required','true');});
+ [].forEach.call(d.querySelectorAll('button,[role=button],a[href="#"]'),function(el){if(el.tagName==='A'&&el.getAttribute('href')==='#'&&!el.getAttribute('role'))el.setAttribute('role','button');guessBtn(el);});
+ [].forEach.call(d.querySelectorAll('button.heart'),function(b){var sv=b.querySelector('svg');if(sv)b.setAttribute('aria-pressed',sv.getAttribute('fill')==='currentColor'?'true':'false');});
+ [].forEach.call(d.querySelectorAll('button svg:not([aria-hidden]),a svg:not([aria-hidden])'),function(sv){if(!sv.querySelector('title'))sv.setAttribute('aria-hidden','true');});
+ if(!d.querySelector('main,[role=main]')){var c=d.querySelector('body > header ~ div');if(c)c.setAttribute('role','main');}
+}
+function sched(){clearTimeout(T);T=setTimeout(run,150);}
+d.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href="#"]');if(a)e.preventDefault();},true);
+function init(){run();try{new (d.defaultView.MutationObserver)(sched).observe(d.body,{childList:true,subtree:true,attributes:true,attributeFilter:['fill']});}catch(x){}}
+if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else init();
+};</script><style id="yb-sk-css">#ybSk{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:hidden;pointer-events:none;opacity:1;transition:opacity .22s ease;padding-top:env(safe-area-inset-top,0px);--sk1:rgba(255,255,255,.06);--sk2:rgba(255,255,255,.14)}
+:root[data-theme=light] #ybSk{--sk1:rgba(12,40,30,.07);--sk2:rgba(12,40,30,.14)}
+#ybSk.off{opacity:0}
+#ybSk .b{display:block;background:linear-gradient(90deg,var(--sk1) 25%,var(--sk2) 37%,var(--sk1) 63%);background-size:400% 100%;animation:ybsk 1.3s ease infinite;border-radius:10px;max-width:100%}
+#ybSk .w{max-width:1200px;margin:0 auto;padding:14px 16px}
+#ybSk .h{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+#ybSk .g{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+#ybSk .r{display:flex;align-items:center;gap:14px;padding:12px 0}
+#ybSk .c2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+#ybSk .s{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+#ybSk .m{display:grid;gap:22px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+@media (max-width:720px){#ybSk .m{grid-template-columns:1fr}}
+@keyframes ybsk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+@media (prefers-reduced-motion:reduce){#ybSk .b{animation:none}}</style><script id="yb-sk-js">(function(){
+var K={home:'grid',search:'grid',favs:'grid',listing:'detail',chat:'list',notif:'list',olist:'list',oleads:'list',onotif:'list',profile:'form',oprof:'form',onew:'form',odash:'dash',landing:'hero'};
+function b(w,h,r,x){return '<i class="b" style="width:'+w+';height:'+h+(r?';border-radius:'+r:'')+(x||'')+'"></i>';}
+function top(){return '<div class="h">'+b('40px','40px','12px')+b('110px','18px')+'<span style="flex:1"></span>'+b('34px','34px','50%')+b('34px','34px','50%')+'</div>';}
+function rep(n,f){var o='',i;for(i=0;i<n;i++)o+=f(i);return o;}
+function card(){return '<div>'+b('100%','0','16px',';padding-bottom:72%')+'<div style="height:10px"></div>'+b('75%','14px')+'<div style="height:8px"></div>'+b('48%','12px')+'<div style="height:10px"></div>'+b('34%','16px')+'</div>';}
+function row(){return '<div class="r">'+b('44px','44px','50%',';flex:none')+'<div style="flex:1;min-width:0">'+b('55%','14px')+'<div style="height:8px"></div>'+b('85%','12px')+'</div>'+b('42px','12px')+'</div>';}
+function field(){return '<div>'+b('38%','12px')+'<div style="height:8px"></div>'+b('100%','46px','14px')+'</div>';}
+var T={
+ grid:function(){return top()+b('100%','56px','18px')+'<div style="height:14px"></div><div style="display:flex;gap:10px;margin-bottom:18px">'+rep(5,function(){return b('84px','34px','99px');})+'</div><div class="g">'+rep(6,card)+'</div>';},
+ detail:function(){return top()+b('100%','0','20px',';padding-bottom:38%;min-height:200px')+'<div style="height:20px"></div><div class="m"><div>'+b('70%','26px')+'<div style="height:12px"></div>'+b('40%','16px')+'<div style="height:18px"></div><div style="display:flex;gap:10px">'+rep(4,function(){return b('88px','32px','99px');})+'</div><div style="height:22px"></div>'+rep(5,function(i){return b(i%2?'92%':'100%','13px','','margin-bottom:10px;');})+'</div>'+b('100%','260px','20px')+'</div>';},
+ list:function(){return top()+b('42%','26px')+'<div style="height:16px"></div>'+rep(8,row);},
+ form:function(){return top()+b('38%','26px')+'<div style="height:18px"></div><div class="c2">'+rep(8,field)+'</div><div style="height:22px"></div>'+b('180px','46px','14px');},
+ dash:function(){return top()+b('46%','28px')+'<div style="height:18px"></div><div class="s">'+rep(4,function(){return b('100%','96px','18px');})+'</div><div style="height:18px"></div>'+b('100%','220px','18px')+'<div style="height:10px"></div>'+rep(3,row);},
+ hero:function(){return '<div class="h">'+b('40px','40px','12px')+b('110px','18px')+'<span style="flex:1"></span>'+b('90px','34px','99px')+b('90px','34px','99px')+'</div><div style="height:36px"></div>'+b('62%','40px')+'<div style="height:14px"></div>'+b('44%','40px')+'<div style="height:18px"></div>'+b('58%','16px')+'<div style="height:26px"></div>'+b('min(640px,100%)','58px','99px')+'<div style="height:34px"></div><div class="g">'+rep(3,card)+'</div>';}
+};
+var el=null,hideT=0;
+window.ybSkHide=function(next){
+ if(!el||el.style.display==='none')return;
+ if(next&&el.getAttribute('data-for')===next)return;
+ el.classList.add('off');clearTimeout(hideT);var e=el;hideT=setTimeout(function(){if(e.classList.contains('off'))e.style.display='none';},260);
+};
+window.ybSk=function(f){
+ var name=f.id.slice(2);
+ if(typeof CUR==='undefined'||name!==CUR)return;
+ if(!el){el=document.createElement('div');el.id='ybSk';el.setAttribute('role','status');el.setAttribute('aria-label','Loading');document.body.appendChild(el);}
+ clearTimeout(hideT);
+ el.setAttribute('data-for',name);el.className='';el.style.display='block';
+ el.innerHTML='<div class="w">'+(T[K[name]]||T.list)()+'</div>';
+ var mine=el,done=false;
+ function hide(){if(done)return;done=true;if(el!==mine||mine.getAttribute('data-for')!==name)return;requestAnimationFrame(function(){setTimeout(function(){ybSkHide();},90);});}
+ f.addEventListener('load',hide,{once:true});
+ setTimeout(hide,7000);
+};
+})();</script><link rel="stylesheet" href="css/fonts.css?v=125"></head><body>
+<noscript>Yenebet needs JavaScript to run. Please enable it and reload the page.</noscript>
+<div id="ybRoute" class="yb-sr" role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="js/config.js?v=125"></script>
+<script src="js/app.js?v=125"></script>
+</script><script id="yb-a11y-js">ybA11y(document,"shell");</script><script id="yb-pwa">(function(){try{
+ if(!/^https?:$/.test(location.protocol))return;
+ var h=document.head;
+ if(!h.querySelector('link[rel=manifest]')){
+  var ic=document.querySelector('link[rel=apple-touch-icon]');
+  var m={name:'Yenebet',short_name:'Yenebet',description:'Find a home in Ethiopia',start_url:location.origin+location.pathname,scope:new URL('./',location.href).href,display:'standalone',background_color:'#101218',theme_color:'#101218',icons:ic?[{src:ic.href,sizes:'180x180',type:'image/png'}]:[]};
+  var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));h.appendChild(l);
+ }
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('yenebet-sw.js?v=125').catch(function(){});
+}catch(e){}})();</script></body></html>

@@ -1,0 +1,1 @@
+html .side{position:sticky !important;top:24px !important;align-self:flex-start !important;max-height:calc(100vh - 48px);overflow-y:auto;scrollbar-width:none}html .side::-webkit-scrollbar{display:none}

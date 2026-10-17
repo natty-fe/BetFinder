@@ -1,0 +1,5 @@
+
+/* side panels (edit profile / notification schedule) and dialogs must sit above the bottom nav bar (z-index 60) */
+#ed:checked ~ .layout .scrim,#mg:checked ~ .layout .scrim{z-index:190 !important}
+#ed:checked ~ .layout .drawer,#mg:checked ~ .layout .drawer{z-index:200 !important;height:100vh;height:100dvh;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px)) !important}
+#sw:checked ~ .layout .modal{z-index:200 !important}

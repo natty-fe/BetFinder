@@ -1,0 +1,17 @@
+
+/* v71: avatar gradient follows the chosen accent (an existing rule forced it blue for every accent except mint) */
+html:root:root:root:root body [style*="#3FAE86"]{background:linear-gradient(160deg,color-mix(in srgb,var(--acd,var(--ac)) 78%,#000),color-mix(in srgb,var(--acd,var(--ac)) 38%,#000)) !important}
+/* v69 fix: bottom tab bar no longer covers the end of the page (footer / last card) */
+@media (max-width:1000px){
+ html body:has(aside.side) #ybF{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important}
+ html body:has(aside.side):not(:has(#ybF)){padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important}
+}
+
+/* v70: footer - help column, legal row, copyright */
+html body #ybF .yfr{display:flex !important;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 28px}
+html body #ybF .yfl{display:flex;flex-wrap:wrap;gap:8px 22px}
+html body #ybF .yfl a{color:inherit;text-decoration:none;cursor:pointer}
+html body #ybF .yfl a:hover,html body #ybF .yfl a:focus-visible{color:var(--tx);text-decoration:underline}
+html body #ybF a[data-footer]{cursor:pointer}
+@media (min-width:1001px){html body #ybF .yfgrid{grid-template-columns:1.5fr 1fr 1fr 1fr !important}}
+@media (min-width:601px) and (max-width:1000px){html body #ybF .yfs{grid-column:1/-1}}

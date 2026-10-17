@@ -1,0 +1,132 @@
+/* v122: calmer, more professional type scale. Loaded last on every page. */
+html:root:root body #ybH .hb{min-height:56px !important;gap:18px !important;padding:0 16px !important}
+html:root:root body #ybH .brand{font-size:1.12rem !important;gap:8px !important}
+html:root:root body #ybH .brand img{height:34px !important}
+html:root:root body #ybH .links{font-size:.84rem !important;gap:22px !important}
+html:root:root body #ybH .btn{min-height:34px !important;font-size:.84rem !important;padding:0 14px !important;border-radius:10px !important}
+html:root:root body #ybH .seg button{font-size:.74rem !important;padding:6px 9px !important}
+html:root:root body #ybH .ib{width:34px !important;height:34px !important;font-size:.95rem !important}
+html:root:root body #ybH .who,html:root:root body #ybH .me{font-size:.84rem !important}
+html:root:root body #ybH .av{width:30px !important;height:30px !important;font-size:.85rem !important}
+html:root:root body #ybF{font-size:.88rem}
+html:root:root body #ybF h4{font-size:.9rem !important}
+
+/* page titles (renter + owner screens) */
+html:root:root body main > header h1,html:root:root body main h1{font-size:clamp(24px,2.3vw,30px) !important;line-height:1.15 !important}
+html:root:root body main h1 + *{font-size:inherit}
+html:root:root body .card h2{font-size:1.05rem !important}
+html:root:root body main .sub{font-size:.85rem !important}
+
+/* chips and buttons inside the renter / owner screens */
+html:root:root body .chip{font-size:13px !important}
+html:root:root body main.own .tabs button{min-height:34px !important;font-size:13px !important;padding:0 13px !important}
+html:root:root body #c-mode .chip{min-height:34px !important;padding:0 14px !important;font-size:13px !important}
+html:root:root body .fsel{font-size:12px !important}
+html:root:root body .fsel select,html:root:root body .bud{height:38px !important;font-size:13px !important;border-radius:10px !important}
+html:root:root body .fsel select{min-width:190px !important}
+
+/* filters panel: one tidy block, three columns */
+html:root:root body #fp{padding:16px 20px !important;gap:12px !important}
+html:root:root body #fp .fp-h{font-size:15px !important}
+html:root:root body #fp .chip{min-height:32px !important;padding:0 12px !important;font-size:12.5px !important}
+html:root:root body #fp .fl2{font-size:12px !important;font-weight:700 !important}
+html:root:root body #fp .fgt{font-size:13px !important;font-weight:800 !important;letter-spacing:.04em;text-transform:uppercase;color:var(--mu) !important}
+html:root:root body #fp #c-max{gap:8px 10px !important}
+html:root:root body #fp #c-max .fgt{flex:0 0 auto !important;margin:0 !important}
+html:root:root body #fp #bud-l{flex:1 1 0 !important;margin:0 !important;font-size:12.5px !important;font-weight:600 !important}
+html:root:root body #fp #bud-p{flex:1 0 100%;gap:6px !important}
+html:root:root body #fp .bud{height:34px !important;width:150px !important}
+html:root:root body #fp #c-more{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:16px 28px !important;padding-top:14px;border-top:1px solid var(--bd)}
+html:root:root body #fp .fg{gap:8px !important}
+html:root:root body #fp .fc{gap:6px !important}
+html:root:root body #fp .fp-reset,html:root:root body #fp .fp-done{height:38px !important;font-size:13px !important;padding:0 18px !important}
+html:root:root body .fbtn,html:root:root body #clr{height:38px !important;font-size:13px !important}
+html:root:root body #q{font-size:14px !important}
+@media (max-width:760px){html:root:root body #fp #c-more{grid-template-columns:1fr !important}html:root:root body #fp #bud-l{flex:1 0 100% !important}}
+
+/* landing page */
+html:root:root body .hero h1{font-size:clamp(32px,3.8vw,48px) !important;line-height:1.1 !important}
+html:root:root body .hero .lede{font-size:clamp(15px,1.25vw,17px) !important}
+html:root:root body .hero .eyebrow{font-size:12.5px !important}
+html:root:root body .hero .cta-row .btn{font-size:15px !important;min-height:48px !important}
+html:root:root body .hero .checks li{font-size:14.5px !important}
+html:root:root body h2.t{font-size:clamp(1.35rem,2.1vw,1.8rem) !important}
+html:root:root body .final h2{font-size:clamp(1.4rem,2.3vw,1.9rem) !important}
+html:root:root body .btn-lg{min-height:48px !important;font-size:.95rem !important}
+html:root:root body .brand{font-size:1.2rem !important}
+html:root:root body :is(.lede,.sub){font-size:.95rem !important}
+
+/* sign in / create account dialog */
+html:root:root body .dlg h2,html:root:root body .sg h2{font-size:1.35rem !important;line-height:1.2 !important}
+html:root:root body .dlg :is(p,.sub,.hint,small){font-size:13px !important}
+html:root:root body .dlg :is(label,.lb){font-size:12px !important}
+html:root:root body .dlg :is(input,select,textarea){font-size:14px !important;min-height:42px !important}
+html:root:root body .dlg .btn{font-size:14px !important;min-height:44px !important}
+html:root:root body .cin input{font-size:1.1rem !important}
+
+/* v123: unread chats show a number badge instead of a dot */
+html body .cv .ud{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--ac);box-shadow:none;color:#fff;font:800 12px/1 'Manrope',sans-serif;font-style:normal;font-variant-numeric:tabular-nums;flex:none;align-self:center}
+html body .cv .r1{align-items:center}
+
+/* v123: My listings - tidy filter bar + listing rows */
+html body main.own .row.olbar{display:flex;flex-direction:column;align-items:stretch;gap:12px;box-shadow:none !important;border:0 !important;background:transparent !important;padding:0 !important;overflow:visible}
+html body main.own .olbar .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html body main.own .olbar .tabs button{width:100%;padding:0 8px;white-space:nowrap;display:flex;align-items:center;justify-content:center}
+html body main.own .olf{display:flex;flex-direction:column;gap:10px}
+html body main.own .olf input,html body main.own .olf select{width:100%;max-width:none;min-height:44px;box-sizing:border-box}
+html body main.own .olf select:focus:not(:focus-visible){outline:none;box-shadow:none}
+@media (min-width:700px){
+ html body main.own .row.olbar{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ html body main.own .olbar .tabs{display:flex;flex-wrap:wrap}
+ html body main.own .olbar .tabs button{width:auto;padding:0 15px}
+ html body main.own .olf{flex-direction:row;align-items:center}
+ html body main.own .olf input{width:240px}
+ html body main.own .olf select{width:170px}
+}
+html body main.own .olx{flex:1 1 220px;min-width:0}
+html body main.own .olst{display:flex;gap:18px;font-size:12.5px;color:var(--mu);font-weight:700;text-align:center}
+@media (max-width:600px){
+ html body main.own .item{margin:0 -10px;padding:14px 10px}
+ html body main.own .olx{flex:1 1 0}
+ html body main.own .olst{flex-basis:100%;justify-content:space-around;padding:10px 0;border-top:1px dashed var(--bd);border-bottom:1px dashed var(--bd)}
+ html body main.own .item .acts{justify-content:flex-start !important;gap:8px}
+ html body main.own .item .acts .b{flex:1 1 auto}
+}
+
+/* v123: nothing may be cut off on the right on phones */
+html,body{max-width:100%;overflow-x:clip}
+html body main.own{min-width:0;max-width:100%;box-sizing:border-box}
+html body main.own .card,html body main.own .grid2>*{min-width:0;max-width:100%;box-sizing:border-box}
+html body main.own label.f{min-width:0}
+html body main.own :is(input,select,textarea){max-width:100%;min-width:0;box-sizing:border-box}
+/* two-column pages (List a property, Profile) must stack on tablets and phones - the inline column sizes were beating the stylesheet */
+@media (max-width:1000px){
+ html body main.own .grid2{grid-template-columns:minmax(0,1fr) !important}
+}
+/* inline 2- and 3-column form grids: stack / tighten on phones */
+@media (max-width:560px){
+ html body main.own [style*="grid-template-columns:1fr 1fr"]{grid-template-columns:minmax(0,1fr) !important}
+ html body main.own [style*="grid-template-columns:repeat(3,1fr)"]{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+ html body main.own [style*="grid-column:1/-1"]{grid-column:1/-1 !important}
+}
+/* header: never let the language pill be sliced off */
+html body #ybH .hb,html body #ybH .acts{min-width:0}
+html body #ybH .acts .seg{overflow:visible !important;flex:none !important}
+
+/* v123: small stat tiles (3 across) stay in one row on phones */
+@media (max-width:560px){
+ html body main.own [style*="repeat(3,1fr)"][style*="text-align:center"]{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important}
+ html body main.own .tile{min-width:0;padding-left:6px;padding-right:6px}
+}
+html body main.own .row.olbar{margin-bottom:14px}
+
+/* v123: listing title is a full-width, auto-growing 2-line box so people can see what they type */
+html body main.own textarea#title{display:block;width:100%;min-height:68px;max-height:150px;resize:none;overflow:auto;line-height:1.35;font-size:16px;padding:12px 14px;box-sizing:border-box}
+html body main.own .tcnt{display:block;text-align:right;color:var(--mu);font-size:12px;font-weight:700;margin-top:4px}
+
+/* v123: property details - every box the same size, in tidy equal columns */
+html body main.own .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:stretch}
+html body main.own .dgrid label.f{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0}
+html body main.own .dgrid :is(input,select){width:100%;height:46px;min-height:46px;box-sizing:border-box;font-size:16px}
+@media (max-width:560px){html body main.own .dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html body main.own .dgrid .em:empty{display:none}

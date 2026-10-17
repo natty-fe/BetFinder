@@ -1,0 +1,36 @@
+
+/* ===== Side panel: transparent glass rail. Folded = logo only. Hover/focus = unfolds OVER the page. =====
+   Only the panel itself animates (--fp 1 -> 0). The page underneath never moves, resizes or re-centres. */
+@media (min-width:1001px){
+ html[data-theme] body aside.side{
+  position:fixed !important;left:24px !important;top:24px !important;z-index:300 !important;
+  margin:0 !important;align-self:auto !important;max-height:none !important;box-sizing:border-box !important;
+  --fp:1;
+  width:calc(236px - var(--fp)*164px) !important;height:calc((100vh - 110px)*(1 - var(--fp)) + 72px*var(--fp)) !important;padding:calc(20px - var(--fp)*8px) 14px !important;
+  overflow:hidden !important;
+  background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05)) !important;
+  background-color:transparent !important;
+  backdrop-filter:blur(22px) saturate(170%) !important;-webkit-backdrop-filter:blur(22px) saturate(170%) !important;
+  border:1px solid rgba(255,255,255,.34) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 24px rgba(255,255,255,.05),0 18px 44px -22px rgba(var(--sh),.55) !important;
+  transition:--fp .6s cubic-bezier(.4,0,.2,1) !important}
+ html[data-theme=light] body aside.side{background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.12)) !important}
+ html[data-theme] body aside.side:hover,
+ html[data-theme] body aside.side:focus-within,
+ html[data-theme] body aside.side.yb-open{--fp:0;overflow-x:hidden !important;overflow-y:auto !important}
+ html[data-theme] body aside.side .yb-tile{width:calc(58px - var(--fp)*18px) !important;height:calc(58px - var(--fp)*18px) !important}
+ /* folded: nothing inside the rail can be clicked by accident */
+ html[data-theme] body aside.side:not(:hover):not(:focus-within):not(.yb-open)>*:not(.yb-brand){pointer-events:none !important}
+ /* inside the panel only the fold/unfold moves: no hover slide or icon pop */
+ html[data-theme] body aside.side>.nav:hover{--hx:0px}
+ html[data-theme] body aside.side .nav:hover svg{transform:none !important}
+ html[data-theme] body aside.side .yb-brand:hover .yb-tile,
+ html[data-theme] body aside.side .yb-brand:hover .yb-plate,
+ html[data-theme] body aside.side .yb-brand:hover .yb-word{transform:none !important}
+ /* the page: out of the panel's way, fixed in place, never reflows */
+ html[data-theme] body :has(>main:not(.chm)){padding-left:112px !important;padding-right:112px !important}
+ html[data-theme] body .layout:has(>main:not(.chm)){padding-left:88px !important;padding-right:88px !important}
+ html[data-theme] body main:not(.chm){margin-left:auto !important;margin-right:auto !important}
+ html[data-theme] body main>*{--pi:0 !important;translate:none !important}
+}
+@media (prefers-reduced-motion:reduce){html body aside.side{transition-duration:.01ms !important}}

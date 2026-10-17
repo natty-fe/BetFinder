@@ -1,0 +1,13 @@
+
+/* fold progress --yfold (0 open .. 1 folded) follows the scroll position 1:1. Everything below is a pure function of --yfold. */
+:root{--yfold:0}
+html .side,html .side.yb-closed{--fp:calc(var(--yfold,0)*(1 - var(--yh,0)))}
+html .side{z-index:40}
+html .side.yb-closed.yb-hover>.nav,html .side.yb-closed.yb-hover>div:not(.yb-brand){pointer-events:auto}
+html .side{transition:background .6s ease,border-color .6s ease,box-shadow .6s ease !important}
+@media (min-width:1001px){
+main>*{--pi:clamp(0,calc(var(--yfold)*1.4 - var(--i,0)*.04),1);translate:calc(var(--dx,0px)*var(--pi)) 0}
+main>:nth-child(1){--i:0}main>:nth-child(2){--i:1}main>:nth-child(3){--i:2}main>:nth-child(4){--i:3}main>:nth-child(5){--i:4}main>:nth-child(6){--i:5}main>:nth-child(7){--i:6}main>:nth-child(8){--i:7}main>:nth-child(9){--i:8}main>:nth-child(10){--i:9}main>:nth-child(11){--i:10}main>:nth-child(12){--i:11}
+html main .fc>.fv{margin-left:calc(-18px - var(--g,72px)*var(--pi,0));margin-right:calc(-18px - var(--g,72px)*var(--pi,0))}
+html main>section.in:first-child{margin-left:calc(-1*var(--g,72px)*var(--pi,0));margin-right:calc(-1*var(--g,72px)*var(--pi,0))}
+}

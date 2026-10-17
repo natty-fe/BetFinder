@@ -1,0 +1,13 @@
+
+.fx i,.fx u,.blob{display:none!important}
+.fx::before{animation:none!important}
+.w,.yb-tw,.yb-gl,.yb-sw,.yb-br,.yb-st,.yb-lf,.ybglow,.ybst,.float{animation:none!important}
+.ph[style*=gradient],.g[style*=gradient]{animation:none!important}
+html .yb-wall svg{filter:none!important}
+html .card::after,html .g::after,html .row::after,html .btn.p::after{display:none!important}
+html .glowb::before{animation:none!important}
+html .card,html .g,html .row{will-change:auto!important;transform-style:flat!important}
+html .card:hover,html .g:hover,html .card:nth-child(3n):hover{transform:translateY(-4px)!important}
+html .row:hover,html .btn:hover,html .chip:hover,html .area:hover{transform:none!important}
+html .card,html .bt,html .am,html .g,html .side,html [style*="backdrop-filter"]{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}
+@media (max-width:1000px),(pointer:coarse){html .card,html .bt,html .am,html .g,html .side,html [style*="backdrop-filter"]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html .card:hover,html .g:hover{transform:none!important}html .yb-wall{display:none!important}}

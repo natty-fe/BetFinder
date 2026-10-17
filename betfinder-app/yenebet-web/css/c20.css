@@ -1,0 +1,52 @@
+
+(function(){
+ var S="home";
+ function go(r){ try{ parent.go(r) }catch(e){} }
+ /* Buttons are recognised by their ORIGINAL English text, so they keep working after the language is switched */
+ function EN(el){ try{ return parent.ybEn(el); }catch(e){ return el.textContent||''; } }
+ function ENA(el,a){ try{ return parent.ybEnAttr(el,a); }catch(e){ return el.getAttribute(a)||''; } }
+ /* profile photo: show it on the sidebar chip, wherever one exists */
+ function ybPhotoApply(){
+  var u=null; try{ u=parent.YB_PHOTO; }catch(e){}
+  var sd=document.querySelector('.side'); if(!sd) return;
+  var ds=sd.querySelectorAll(':scope > div:not(.yb-brand)'); var c=ds.length&&ds[ds.length-1]; c=c&&c.firstElementChild; if(!c) return;
+  if(u){ c.style.backgroundImage='url("'+u+'")'; c.style.backgroundSize='cover'; c.style.backgroundPosition='center'; c.style.color='transparent'; c.__ph=1; }
+  else if(c.__ph){ c.style.backgroundImage=''; c.style.backgroundSize=''; c.style.backgroundPosition=''; c.style.color=''; c.__ph=0; }
+ }
+ window.ybPhoto=ybPhotoApply; ybPhotoApply();
+ document.addEventListener('click',function(e){
+  var t=e.target;
+  var hb=t.closest('.heart'); 
+  if(hb && S==='home' && !hb.hasAttribute('data-heart')){ e.stopPropagation(); if(parent.ybGuestFav&&parent.ybGuestFav()) return; var a=hb.closest('article'); var ttl=a&&a.querySelector('.ttl'); 
+    var h=parent.HOMES.filter(function(x){return x.title===(ttl&&EN(ttl).trim())})[0];
+    var on=hb.getAttribute('data-on')==='1' || hb.style.color; 
+    if(h){ var i=parent.FAVS.indexOf(h.id); if(i>-1){parent.FAVS.splice(i,1); hb.style.color=''; hb.style.background=''; hb.removeAttribute('data-on');} else {parent.FAVS.push(h.id); hb.style.color='#FF8A80'; hb.style.background='rgba(58,27,25,.85)'; hb.setAttribute('data-on','1');} }
+    return; }
+  var b=t.closest('button,a,article,label');
+  var bar=t.closest('[style*="min-height:56px"]');
+  if(S==='home' && bar && !b) return go('search');
+  if(!b) return;
+  var tx=EN(b).replace(/\s+/g,' ').trim();
+  var al=ENA(b,'aria-label');
+  if(b.classList.contains('nav')){
+    if(/^Home/.test(tx)) return go('home');
+    if(/^Search/.test(tx)) return go('search');
+    if(/^Favorites/.test(tx)) return go('favs');
+    if(/^Chat/.test(tx)) return go('chat');
+    if(/^Notifications/.test(tx)) return go('notif');
+    if(/^Profile/.test(tx)) return go('profile');
+    return;
+  }
+  if(al==='Notifications'){ if(b.__r) return; b.__r=1; b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); setTimeout(function(){ b.__r=0; b.classList.remove('ring'); go('notif'); },650); return; }
+  if(/Back to results/.test(tx)){ e.preventDefault(); return go('home'); }
+  if(tx==='Message owner/seller'||(S==='listing'&&tx==='Message')){ e.stopPropagation(); parent.CHAT_OPEN=0; return go('chat'); }
+  if(S==='home'){
+    if(b.classList.contains('area')){ parent.SEARCH_PRESET=(parent.ybPreset?parent.ybPreset(tx):{q:tx}); return go('search'); }
+    if(tx==='See all'){ e.preventDefault(); return go('search'); }
+    if(tx==='Filters'){ return go('search'); }
+    if(b.tagName==='ARTICLE'||tx==='View details'||tx==='Book a viewing'||tx==='Book viewing') return go('listing');
+  }
+  if(S==='profile' && tx==='View favorites'){ e.preventDefault(); return go('favs'); }
+ });
+ if(S==='profile'){ document.querySelectorAll('div').forEach(function(d){ if(!d.children.length && d.textContent==='3' && /56px/.test(d.getAttribute('style')||'')) d.textContent=parent.FAVS.length; }); }
+})();

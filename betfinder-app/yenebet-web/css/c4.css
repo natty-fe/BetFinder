@@ -1,0 +1,51 @@
+(function(){
+ var P=window.parent, doc=document, root=doc.documentElement;
+ function $(s){return doc.querySelector(s)} function $$(s){return Array.prototype.slice.call(doc.querySelectorAll(s))}
+ var H=$('#ybH'); if(!H) return;
+ try{ var lg=P.YB_LOGO||''; $$('#ybH img.lg,#ybF img.lg').forEach(function(i){ if(lg) i.src=lg; else i.style.display='none'; }); }catch(e){ $$('#ybH img.lg,#ybF img.lg').forEach(function(i){ i.style.display='none'; }); }
+ $('#ybYr').textContent=new Date().getFullYear();
+ function go(r,preset){ try{ if(preset) P.SEARCH_PRESET=preset; P.go(r); }catch(e){} }
+ $$('#ybF [data-go]').forEach(function(a){ a.addEventListener('click',function(e){ e.preventDefault(); var m=a.getAttribute('data-mode'); go(a.getAttribute('data-go'), m?{mode:m}:null); $('#ybMM').classList.remove('open'); }); });
+ $('#ybMenu').addEventListener('click',function(){ var o=$('#ybMM').classList.toggle('open'); this.setAttribute('aria-expanded',o); });
+ /* theme + language are owned by the app shell, so every page stays in sync */
+ var ORDER=['light','dark'], ICON={dark:'☾',light:'☀'};
+ $('#ybTheme').addEventListener('click',function(){ var cur=root.getAttribute('data-theme')||'light'; try{ P.setTheme(ORDER[(ORDER.indexOf(cur)+1)%ORDER.length]); }catch(e){} });
+ $$('#ybH [data-lang]').forEach(function(b){ b.addEventListener('click',function(){ try{ P.setLang(b.getAttribute('data-lang')); }catch(e){} }); });
+ function user(){ try{ var u=P.YB_USER; if(!u){ var j=sessionStorage.getItem('yb_user'); u=j&&JSON.parse(j); } return u&&u.name?u:(u||null); }catch(e){ return null; } }
+ var NAVS={
+  guest:[['search','Rent','rent'],['search','Buy','sale'],['landing','How it works']],
+  Renter:[['home','Home'],['search','Search'],['favs','Favorites'],['chat','Chat'],['notif','Notifications']],
+  Owner:[['odash','Dashboard'],['olist','My listings'],['onew','List a property'],['oleads','Contacts & tenants'],['chat','Chat'],['onotif','Notifications']]
+ };
+ function roleOf(u){ var r=(u&&u.role)||'Renter'; return r==='Owner'?'Owner':'Renter'; }
+ function buildNav(key,cur){
+  var h=''; NAVS[key].forEach(function(n){ h+='<a href="#'+n[0]+'" data-go="'+n[0]+'"'+(n[2]?' data-mode="'+n[2]+'"':'')+(key!=='guest'&&n[0]===cur?' class="on"':'')+'>'+n[1]+'</a>'; });
+  return h;
+ }
+ function bind(scope){ $$(scope+' [data-go]').forEach(function(a){ if(a.__b) return; a.__b=1; a.addEventListener('click',function(e){ e.preventDefault(); var m=a.getAttribute('data-mode'); go(a.getAttribute('data-go'), m?{mode:m}:null); $('#ybMM').classList.remove('open'); }); }); }
+ function refresh(){
+  var u=user(), g=!u, key=g?'guest':roleOf(u), cur=''; try{ cur=P.CUR; }catch(e){}
+  var sig=key+'|'+cur+'|'+((P&&P.LANG)||'en');
+  var nav=$('#ybNav'), mm=$('#ybMM');
+  if(nav.__sig!==sig){ nav.__sig=sig; nav.innerHTML=buildNav(key,cur);
+   mm.innerHTML=buildNav(key,cur)+(g?'<a href="#signin" id="ybIn2">Sign in</a>':'<a href="#profile" data-go="profile">Profile</a>');
+   bind('#ybNav'); bind('#ybMM');
+   var i2=$('#ybIn2'),u2=$('#ybUp2'); if(i2) i2.addEventListener('click',function(e){ e.preventDefault(); $('#ybMM').classList.remove('open'); ask('Sign in'); }); if(u2) u2.addEventListener('click',function(e){ e.preventDefault(); $('#ybMM').classList.remove('open'); ask('Create your account'); });
+  }
+  $('#ybIn').hidden=!g; $('#ybMe').hidden=g; var hs=!!doc.querySelector('aside.side'); H.classList.toggle('nolinks',hs&&!g); H.classList.toggle('hasside',hs);
+  if(u){ var n=(u.name||'Friend'); $('#ybName').textContent=n; $('#ybAv').textContent=n.charAt(0).toUpperCase(); }
+  var th=root.getAttribute('data-theme')||'light', l=(P&&P.LANG)||'en';
+  $('#ybTheme').textContent=ICON[th]||'☾';
+  $$('#ybH [data-lang]').forEach(function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-lang')===l)); });
+ }
+ function ask(why){ try{ P.askLogin(null,why,function(){ try{ P.go(P.CUR); }catch(e){} }); }catch(e){} }
+ ['ybIn'].forEach(function(id){ $('#'+id).addEventListener('click',function(e){ e.preventDefault(); $('#ybMM').classList.remove('open'); ask('Sign in'); }); });
+ $('#ybWho').addEventListener('click',function(){ go('profile'); });
+ $('#ybOut').addEventListener('click',function(){ try{ P.YB_USER=null; sessionStorage.removeItem('yb_user'); }catch(e){} refresh(); go('landing'); });
+ /* keep in sync when the shell switches theme/language or re-shows this page */
+ var om=window.markTheme; window.markTheme=function(){ var r; if(om){ try{ r=om.apply(this,arguments); }catch(e){} } refresh(); return r; };
+ var oh=window.ybHello; window.ybHello=function(){ var r; if(oh){ try{ r=oh.apply(this,arguments); }catch(e){} } refresh(); return r; };
+ window.addEventListener('focus',refresh); doc.addEventListener('visibilitychange',refresh);
+ try{ new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['data-theme']}); }catch(e){}
+ refresh();
+})();

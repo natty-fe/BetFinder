@@ -1,0 +1,8 @@
+
+@media (max-width:1000px){html body aside.side>.nav.yb-landing:has(svg):before{content:none !important}}
+@media (max-width:720px){
+ html body aside.side>.nav:has(svg){font-size:0 !important;gap:0 !important;position:relative}
+ html body aside.side>.nav:has(svg) svg{width:22px !important;height:22px !important}
+ html body aside.side>.nav:has(svg)>span{position:absolute;top:2px;right:calc(50% - 22px);font-size:12px !important;min-width:16px !important;height:16px !important}
+ html body aside.side>.nav.yb-landing{flex:0 0 44px !important}
+}

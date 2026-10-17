@@ -1,0 +1,32 @@
+
+/* ===== COFFEE & GOLD: Ethiopian coffee browns, amber gold, terracotta ===== */
+html[data-theme=royal]{--bg:#140C07;--bg2:#1B100A;--sky:#26160D;--s1:#1E120B;--s2:#2B1A10;--bd:#4A3020;--bd2:#7A5236;--tx:#F6EBDD;--tx2:#E2D3BF;--mu:#B5A18B;--ac:#D9A857;--acl:#EBC783;--acd:#BF8A36;--act:#E6BC73;--acr:217,168,87;--acn:217,168,87;--pn:30,18,11;--dk:20,12,7;--wh:255,255,255;--sh:0,0,0;--vg:12,6,3;--onac:#2A1500;color-scheme:dark}
+html[data-theme=royal] body>div:first-of-type{background:radial-gradient(900px 520px at 8% -4%,rgba(191,101,81,.16),transparent 62%),radial-gradient(760px 520px at 100% 4%,rgba(217,168,87,.12),transparent 60%),radial-gradient(800px 600px at 70% 110%,rgba(110,150,100,.14),transparent 62%),#140C07 !important}
+html[data-theme=royal] .fx::before{filter:grayscale(1) sepia(.7) saturate(.95) hue-rotate(-8deg) brightness(.7)}
+html[data-theme=royal] .fx i:nth-of-type(1){background:rgba(191,101,81,.16) !important}
+html[data-theme=royal] .fx i:nth-of-type(2){background:rgba(217,168,87,.12) !important}
+html[data-theme=royal] .fx i:nth-of-type(3){background:rgba(110,150,100,.10) !important}
+html[data-theme=royal] .fx [fill="#0B1D16"]{fill:#2A170D}
+html[data-theme=royal] .fx [fill="#08130E"]{fill:#38200F}
+html[data-theme=royal] .fx u{background:#D9A857;box-shadow:0 0 8px rgba(217,168,87,.6)}
+html[data-theme=royal] ::selection{background:rgba(217,168,87,.4);color:#fff}
+html[data-theme=royal]{scrollbar-color:#7A5236 #140C07}
+html[data-theme=royal]::-webkit-scrollbar-thumb{background:#7A5236;border-color:#140C07}
+html[data-theme=royal] .side{background:linear-gradient(165deg,rgba(191,101,81,.18),rgba(217,168,87,.05) 60%,rgba(30,18,11,.3)) !important;border:1px solid rgba(255,255,255,.16) !important}
+html[data-theme=royal] .nav.on{background:linear-gradient(135deg,rgba(217,168,87,.24),rgba(191,101,81,.12));color:#E6BC73;box-shadow:inset 3px 0 0 #D9A857,0 0 28px rgba(217,168,87,.18)}
+html[data-theme=royal] .btn.p,html[data-theme=royal] .chip.sel,html[data-theme=royal] .day.sel,html[data-theme=royal] .act button.p,html[data-theme=royal] [style*="background:var(--ac)"]{background-image:linear-gradient(135deg,#EBC783,#D9A857 55%,#C48A3F) !important;border-color:#D9A857;color:#2A1500;box-shadow:0 8px 18px -10px rgba(217,168,87,.4)}
+html[data-theme=royal] .bt:hover,html[data-theme=royal] .card:hover{border-color:rgba(217,168,87,.7) !important;box-shadow:0 30px 50px -16px rgba(0,0,0,.7),0 0 40px rgba(191,101,81,.22) !important}
+html[data-theme=royal] .ic{background:linear-gradient(145deg,rgba(217,168,87,.26),rgba(191,101,81,.14));color:#E6BC73}
+html[data-theme=royal] .ring{background:conic-gradient(#D9A857 0,#BF6551 var(--p),var(--bd) 0)}
+html[data-theme=royal] .tl>div::before{background:linear-gradient(135deg,#D9A857,#BF6551);box-shadow:0 0 0 4px rgba(191,101,81,.2)}
+html[data-theme=royal] [style*="height:170px"]{background:radial-gradient(420px 220px at 15% 10%,rgba(191,101,81,.5),transparent 70%),radial-gradient(380px 220px at 90% 95%,rgba(217,168,87,.5),transparent 70%),linear-gradient(135deg,#8F4F31,#4A2A1A 60%,#26160D) !important;filter:none !important}
+html[data-theme=royal] [style*="#2F8F6B"]{background:linear-gradient(160deg,#C98A4B,#4A2A1A 85%) !important}
+html[data-theme=royal] [style*="#27775A"]{background:linear-gradient(160deg,#BF6551,#3E2218 85%) !important}
+html[data-theme=royal] [style*="#1F6A50"]{background:linear-gradient(160deg,#D8AE6E,#54401C 85%) !important}
+html[data-theme=royal] [style*="#3FAE86"]{filter:none !important;background:linear-gradient(160deg,#D8AE6E,#5E3A1E 80%) !important}
+html[data-theme=royal] [style*="#12271F"]{background:#2B1A10 !important;color:#B5A18B !important}
+html[data-theme=royal] [fill="#2FD9B0"]{fill:#D9A857}
+html[data-theme=royal] [stroke="#2FD9B0"]{stroke:#D9A857}
+html[data-theme=royal] [style*="#2FD9B0"]{color:#E6BC73 !important}
+html[data-theme=royal] .lsg button[aria-checked=true],html[data-theme=royal] .tp[aria-checked=true]::after{background:linear-gradient(135deg,#EBC783,#D9A857);color:#2A1500}
+html[data-theme=royal] [style*="#04201A"]{color:#2A1500 !important}

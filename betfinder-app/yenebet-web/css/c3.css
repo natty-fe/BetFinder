@@ -1,0 +1,54 @@
+
+/* ===== SKY PHOTO THEME: photo background + palette drawn from the photo ===== */
+:root{--sky-photo:url(__BG__)}
+@keyframes skypan{from{transform:scale(1.03) translate(0,0)}to{transform:scale(1.10) translate(-1.2%,-.8%)}}
+html .fx::before{display:block !important;content:"";position:fixed;inset:0;z-index:0;background:var(--sky-photo) 62% 72%/cover no-repeat !important;animation:skypan 90s ease-in-out infinite alternate;filter:none}
+html .fx::after{content:"";position:fixed;inset:0;z-index:1;pointer-events:none}
+html .fx>svg,html .fx i,html .fx u{display:none !important}
+@media (prefers-reduced-motion:reduce){html .fx::before{animation:none}}
+
+/* ---- light (default): bright sky, navy ink ---- */
+html[data-theme=light]{--bg:#EAF4FC;--bg2:#DCEBF8;--sky:#CFE3F5;--s1:rgba(255,255,255,.88);--s2:rgba(247,251,255,.95);--bd:rgba(20,70,120,.14);--bd2:rgba(20,70,120,.30);--tx:#0C2540;--tx2:#26425F;--mu:#46647F;--pn:255,255,255;--dk:255,255,255;--wh:20,70,120;--sh:25,80,140;--shd:25,80,140;--vg:226,240,252;color-scheme:light}
+html[data-theme=light] .fx::before{background-image:var(--sky-photo) !important;opacity:1;filter:blur(6px) !important}
+html[data-theme=light] .fx::after{background:linear-gradient(180deg,rgba(255,255,255,0) 0%,rgba(232,244,255,.10) 40%,rgba(232,244,255,.28) 100%) !important}
+html[data-theme=light] .nav.on{color:var(--act)}
+html[data-theme=light] ::selection{background:rgba(var(--acr),.25);color:var(--tx)}
+html[data-theme=light]::-webkit-scrollbar-thumb{background:#B5D3EC}
+html[data-theme=light]{scrollbar-color:#B5D3EC var(--bg)}
+
+/* ---- dark: the same photo at twilight ---- */
+html[data-theme=dark]{--bg:#06101C;--bg2:#0A1626;--sky:#0E2036;--s1:#0D1B2E;--s2:#13263D;--bd:#203A58;--bd2:#31547C;--tx:#EAF3FB;--tx2:#C5D8EA;--mu:#9DB5CC;--pn:13,27,46;--dk:6,15,28;--wh:255,255,255;--sh:0,0,0;--vg:3,8,16}
+html[data-theme=dark] .fx::before{filter:blur(7px) brightness(.9) !important}
+html[data-theme=dark] .fx::after{background:linear-gradient(180deg,rgba(5,15,28,.10) 0%,rgba(5,15,28,.20) 50%,rgba(5,15,28,.42) 100%) !important}
+html[data-theme=dark]::-webkit-scrollbar-thumb{background:#203A58;border-color:var(--bg)}
+html[data-theme=dark]{scrollbar-color:#203A58 var(--bg)}
+html[data-theme=dark] .tag,html[data-theme=dark] .heart{background:rgba(8,22,40,.72)}
+
+/* ---- coffee & gold: warm, sepia-toned photo ---- */
+html[data-theme=royal] .fx::before{filter:blur(6px) sepia(.65) saturate(.95) brightness(.5) contrast(1.05) !important}
+html[data-theme=royal] .fx::after{background:linear-gradient(180deg,rgba(20,12,7,.45) 0%,rgba(20,12,7,.62) 50%,rgba(20,12,7,.82) 100%) !important}
+
+/* ---- small details ---- */
+html .hg{background-color:rgba(8,26,48,.34) !important}
+html:not([data-theme=royal]) .tag,html:not([data-theme=royal]) .heart{background:rgba(8,26,48,.72)}
+html[data-theme=light] .act button{color:#0C2540}
+
+/* ---- photo-less listing tiles and icons: green -> sky blue (kept for Mint accent and the coffee theme) ---- */
+html[data-theme=light]:not([data-accent=mint]) [style*="#2F8F6B"]{background:linear-gradient(160deg,#5AAEE8,#1B4E80) !important}
+html[data-theme=light]:not([data-accent=mint]) [style*="#27775A"]{background:linear-gradient(160deg,#4A98DD,#173F6C) !important}
+html[data-theme=light]:not([data-accent=mint]) [style*="#1F6A50"]{background:linear-gradient(160deg,#3F86CC,#12365E) !important}
+html[data-theme=light]:not([data-accent=mint]) [style*="#3FAE86"]{background:linear-gradient(160deg,#6BBBEF,#1E5A92) !important}
+html[data-theme=dark]:not([data-accent=mint]) [style*="#2F8F6B"]{background:linear-gradient(160deg,#5AAEE8,#1B4E80) !important}
+html[data-theme=dark]:not([data-accent=mint]) [style*="#27775A"]{background:linear-gradient(160deg,#4A98DD,#173F6C) !important}
+html[data-theme=dark]:not([data-accent=mint]) [style*="#1F6A50"]{background:linear-gradient(160deg,#3F86CC,#12365E) !important}
+html[data-theme=dark]:not([data-accent=mint]) [style*="#3FAE86"]{background:linear-gradient(160deg,#6BBBEF,#1E5A92) !important}
+html[data-theme=light]:not([data-accent=mint]) [style*="#12271F"]{background:#E6F0FA !important;color:#52708C !important}
+html[data-theme=dark]:not([data-accent=mint]) [style*="#12271F"]{background:#13263D !important;color:#9DB5CC !important}
+html:not([data-accent=mint]):not([data-theme=royal]) [stroke="#2FD9B0"]{stroke:var(--act)}
+html:not([data-accent=mint]):not([data-theme=royal]) [fill="#2FD9B0"]{fill:var(--ac)}
+html:not([data-accent=mint]):not([data-theme=royal]) [style*="#04201A"]{color:var(--onac) !important}
+html:not([data-theme=royal]) [style*="rgba(18,39,31"]{background:rgba(10,32,58,.74) !important}
+html:not([data-accent=mint]):not([data-theme=royal]) .av{background:linear-gradient(160deg,#5AAEE8,#1B4E80)}
+html:not([data-accent=mint]):not([data-theme=royal]) [style*="#0F2A20"][style*="#0C1B15"]{background:linear-gradient(160deg,#10304F,#0A1C32 65%) !important}
+html[data-theme=royal] [style*="#0F2A20"][style*="#0C1B15"]{background:linear-gradient(160deg,#2B1A10,#1B100A 65%) !important}
+

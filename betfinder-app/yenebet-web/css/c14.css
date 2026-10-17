@@ -1,0 +1,13 @@
+
+/* accent palette refresh: Emerald, Ocean, Coral, Indigo, Teal */
+html[data-theme=light][data-accent=mint]{--ac:#22C58B;--acl:#5FE0B4;--acd:#12A072;--act:#0B7A57;--acr:11,140,98;--acn:34,197,139;--onac:#03241A}
+html[data-theme=dark][data-accent=mint]{--ac:#4ADEAA;--acl:#4ADEAA;--act:#4ADEAA;--acr:74,222,170;--onac:#03241A}
+html[data-theme=light][data-accent=sunset]{--ac:#FF7A6B;--acl:#FFA091;--acd:#EA5244;--act:#B83226;--acr:214,70,56;--acn:255,122,107;--onac:#2E0A05}
+html[data-theme=dark][data-accent=sunset]{--ac:#FF9A8C;--acl:#FF9A8C;--act:#FF9A8C;--acr:255,122,107;--onac:#2E0A05}
+html[data-theme=light][data-accent=violet]{--ac:#7B86FF;--acl:#A2AAFF;--acd:#5A64E8;--act:#3F49C9;--acr:72,84,214;--acn:123,134,255;--onac:#0C1038}
+html[data-theme=dark][data-accent=violet]{--ac:#A2AAFF;--acl:#A2AAFF;--act:#A2AAFF;--acr:123,134,255;--onac:#0C1038}
+html[data-theme=light][data-accent=rose]{--ac:#18C3C3;--acl:#5EDDDD;--acd:#0EA0A5;--act:#0A7479;--acr:10,150,155;--acn:24,195,195;--onac:#032A2C}
+html[data-theme=dark][data-accent=rose]{--ac:#5EDDDD;--acl:#5EDDDD;--act:#5EDDDD;--acr:24,195,195;--onac:#032A2C}
+/* the sofa illustration belongs to the navigation sidebar only; it covered the Book / Message / Call buttons */
+aside:not(.side) .ybroom,.stick .ybroom{display:none !important}
+.tpk{grid-template-columns:repeat(2,1fr) !important}

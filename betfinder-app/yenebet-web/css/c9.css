@@ -1,0 +1,46 @@
+
+/* ===== side panel folds into the logo; --fp (0..1) is locked 1:1 to the scroll position ===== */
+@property --hx{syntax:'<length>';inherits:false;initial-value:0px}
+:root{--fp:0}
+@property --fp{syntax:'<number>';inherits:true;initial-value:0}
+html{overflow-anchor:none}
+/* The fold is a time-based transition of --fp (0 open .. 1 folded). Scrolling only flips a class at a threshold,
+   so nothing is resized while the page scrolls. The panel's footprint (width + margin) stays 236px, so the page never reflows. */
+html .side{--fp:0;margin-right:calc(var(--fp)*164px) !important;width:calc(236px - var(--fp)*164px) !important;height:calc((100vh - 110px)*(1 - var(--fp)) + 72px*var(--fp)) !important;padding:calc(20px - var(--fp)*8px) 14px !important;overflow:hidden !important;contain:layout style;transition:--fp 1.8s cubic-bezier(.45,.05,.2,1),background .6s ease,border-color .6s ease,box-shadow .6s ease !important}
+html .side.yb-closed{--fp:1;--ft:1}
+html .side.yb-noanim,html .side.yb-noanim *{transition:none !important}
+@media (prefers-reduced-motion:reduce){html .side{transition-duration:.01ms !important}}
+html .side.yb-rest-open{overflow-x:hidden !important;overflow-y:auto !important}
+html .side.yb-rest-closed{overflow:visible !important}
+html .side>.nav,html .side>.nav:hover,html .side>div:not(.yb-brand){--m:2;transform:translate3d(var(--hx),calc(var(--fp)*-26px),0) scale(calc(1 - var(--fp)*.06)) !important;opacity:max(0,calc(1 - var(--fp)*var(--m))) !important;transition:--hx .4s cubic-bezier(.25,.6,.25,1),background .35s ease,color .35s ease,box-shadow .4s ease !important}
+html .side>.nav:hover{--hx:6px}
+html .side.yb-closed>.nav,html .side.yb-closed>div:not(.yb-brand){pointer-events:none}
+html .side>:nth-child(2){--m:1.60}
+html .side>:nth-child(3){--m:1.95}
+html .side>:nth-child(4){--m:2.30}
+html .side>:nth-child(5){--m:2.65}
+html .side>:nth-child(6){--m:3.00}
+html .side>:nth-child(7){--m:3.35}
+html .side>:nth-child(8){--m:3.70}
+html .side>svg{opacity:max(0,calc(1 - var(--fp)*3)) !important}
+/* the scroll position itself drives --sp, on the browser's own scroll timeline (no JS in the loop) */
+html .side .yb-brand{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:center;flex:none;position:relative;isolation:isolate;padding:calc(4px - var(--fp)*2px) 0 calc(18px - var(--fp)*18px) calc(4px - var(--fp)*1px);cursor:pointer;outline:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+/* logo: straight and still at rest, comes alive when touched */
+.yb-tile{position:relative;z-index:2;flex:none;display:block;width:calc(58px - var(--fp)*18px);height:calc(58px - var(--fp)*18px);transform:none;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.9,.25,1.2)}
+.yb-tile::before{content:"";position:absolute;inset:3px;border-radius:13px;background:#fffaf0;transform:translateY(6px);box-shadow:0 10px 16px -6px rgba(var(--sh),.65),0 0 0 1px rgba(0,0,0,.28);transition:transform .35s ease,box-shadow .35s ease}
+.yb-tile img{position:relative;z-index:1;display:block;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 1px 0 rgba(255,255,255,.45))}
+.yb-tile::after{content:"";position:absolute;inset:3px;z-index:2;border-radius:13px;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.6) 48%,transparent 64%) 100% 0/300% 100% no-repeat;transition:background-position .9s ease;pointer-events:none}
+.yb-plate{position:relative;z-index:1;display:inline-flex;align-items:center;flex:none;height:36px;margin-left:calc(-14px*(1 - var(--fp)));padding:0 20px 0 24px;max-width:max(0px,calc(150px*(1 - var(--fp)*1.5)));opacity:max(0,calc(1 - var(--fp)*2));overflow:hidden;white-space:nowrap;border-radius:10px;transform:none;background:linear-gradient(135deg,rgba(var(--acr),.34),rgba(var(--acr),.1));border:1px solid rgba(var(--acr),.5);box-shadow:0 4px 0 rgba(var(--acr),.22),0 12px 18px -12px rgba(var(--sh),.9),inset 0 1px 0 rgba(255,255,255,.26);transition:transform .45s cubic-bezier(.2,.9,.25,1.2),box-shadow .35s ease}
+.yb-word{display:block;transform:none;font-family:'Fraunces',serif;font-weight:600;font-size:21px;line-height:1;letter-spacing:.2px;color:var(--tx);transition:transform .45s cubic-bezier(.2,.9,.25,1.2)}
+.yb-brand:hover .yb-tile{transform:perspective(420px) rotateX(10deg) rotateY(-15deg) rotateZ(-7deg) translateY(-3px) scale(1.08)}
+.yb-brand:hover .yb-tile::before{transform:translateY(10px);box-shadow:0 18px 24px -8px rgba(var(--sh),.75),0 0 28px rgba(var(--acr),.38)}
+.yb-brand:hover .yb-tile::after{background-position:0% 0}
+.yb-brand:hover .yb-plate{transform:skewX(-13deg) translateY(-2px);box-shadow:0 6px 0 rgba(var(--acr),.26),0 16px 22px -12px rgba(var(--sh),.9),0 0 22px rgba(var(--acr),.25),inset 0 1px 0 rgba(255,255,255,.3)}
+.yb-brand:hover .yb-word{transform:skewX(13deg)}
+.yb-brand:active .yb-tile{transform:perspective(420px) rotateX(8deg) rotateY(-10deg) rotateZ(-4deg) translateY(6px) scale(.96);transition-duration:.12s}
+.yb-brand:active .yb-tile::before{transform:translateY(1px);box-shadow:0 2px 4px rgba(var(--sh),.6);transition-duration:.12s}
+.yb-brand:active .yb-plate{transform:skewX(-13deg) translateY(4px);box-shadow:0 1px 0 rgba(var(--acr),.22),0 3px 6px -4px rgba(var(--sh),.9),inset 0 1px 0 rgba(255,255,255,.2);transition-duration:.12s}
+@keyframes ybpop{0%{transform:scale(.9) rotate(0)}30%{transform:scale(1.14) rotate(-10deg)}58%{transform:scale(.97) rotate(6deg)}80%{transform:scale(1.03) rotate(-2deg)}100%{transform:none}}
+.yb-brand.yb-pop .yb-tile{animation:ybpop .75s cubic-bezier(.3,1.3,.5,1)}
+.yb-brand:focus-visible .yb-tile{outline:2px solid var(--ac);outline-offset:6px;border-radius:14px}
+@media (prefers-reduced-motion:reduce){.yb-tile,.yb-tile::before,.yb-tile::after,.yb-plate,.yb-word{transition-duration:.01ms !important}.yb-brand.yb-pop .yb-tile{animation:none}}
