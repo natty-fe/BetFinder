@@ -2633,8 +2633,9 @@ window.YB_LIVE=(function(){
  return {on:on,boot:boot,afterAuth:afterAuth,start:start,stop:stop,has:has,fetchOne:fetchOne,openFor:openFor,bookViewing:bookViewing,send:send,opened:opened,view:view,refreshChat:loadThreads,reloadPages:reloadPages,map:mapListing,loadListings:loadListings};
 })();
 window.addEventListener('yb:unauthorized',function(){
+ var wasOnPublicPage=(CUR==='landing'||CUR==='home'||CUR==='search'||CUR==='listing');
  if(!ybUserNow()) return;
- ybNote('Your session has ended. Please sign in again.');
+ if(!wasOnPublicPage) ybNote('Your session has ended. Please sign in again.');
  ybSignOut({skipServer:true});
 });
 window.addEventListener('yb:savefailed',function(e){
