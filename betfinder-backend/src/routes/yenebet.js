@@ -404,13 +404,25 @@ yenebetRouter.post('/auth/signup', async (req, res, next) => {
     if (!verified) return fail(res, 422, 'Verify your email before creating an account.', 'code_not_verified');
     const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
       email: body.email, password: body.password, email_confirm: true,
-      user_metadata: { full_name: body.fullName, phone: body.phone, loc: body.loc ?? null },
+      user_metadata: {
+        full_name: body.fullName,
+        phone: body.phone,
+        phone_number: body.phone,
+        contact_email: body.email.toLowerCase(),
+        loc: body.loc ?? null,
+      },
     });
     if (createError || !created.user) {
       if (createError?.message?.toLowerCase().includes('already')) return fail(res, 409, 'An account with this email already exists.', 'email_taken');
       throw createError;
     }
-    const { error: profileError } = await supabaseAdmin.from('profiles').upsert({ id: created.user.id, full_name: body.fullName, role: roleToDb(body.role), phone_number: body.phone });
+    const { error: profileError } = await supabaseAdmin.from('profiles').upsert({
+      id: created.user.id,
+      full_name: body.fullName,
+      role: roleToDb(body.role),
+      phone_number: body.phone,
+      contact_email: body.email.toLowerCase(),
+    });
     if (profileError) throw profileError;
     const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({ email: body.email, password: body.password });
     if (sessionError || !sessionData.session) throw sessionError ?? new Error('Account was created but could not sign in.');
@@ -487,7 +499,25 @@ async function updateRenterData(req, res, next, column, wrapper) { try { const v
 async function threadForUser(id, userId) { const { data, error } = await supabaseAdmin.from('yenebet_chat_threads').select('*').eq('id', id).or(`renter_id.eq.${userId},owner_id.eq.${userId}`).maybeSingle(); if (error) throw error; return data; }
 async function insertMessage(threadId, senderId, text) { const now = new Date().toISOString(); const { data, error } = await supabaseAdmin.from('yenebet_chat_messages').insert({ thread_id: threadId, sender_id: senderId, body: text }).select().single(); if (error) throw error; const update = await supabaseAdmin.from('yenebet_chat_threads').update({ last_message: text, last_message_at: now }).eq('id', threadId); if (update.error) throw update.error; return { id: data.id, from: senderId, text: data.body, ts: ms(data.created_at) }; }
 async function passwordMatches(userId, password) { const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId); if (error || !data.user?.email) return false; const login = await supabaseAdmin.auth.signInWithPassword({ email: data.user.email, password }); return !login.error && !!login.data.session; }
-async function emailForPhone(phone) { const normalized = phone.replace(/[\s()-]/g, ''); let result = await supabaseAdmin.from('profiles').select('contact_email').eq('phone_number', normalized).maybeSingle(); if (result.error) throw result.error; if (!result.data && normalized !== phone) { result = await supabaseAdmin.from('profiles').select('contact_email').eq('phone_number', phone).maybeSingle(); if (result.error) throw result.error; } return result.data?.contact_email?.toLowerCase() || null; }
+function normalizedPhone(phone) {
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.startsWith('251') && digits.length === 12) return `0${digits.slice(3)}`;
+  if (digits.length === 9 && digits.startsWith('9')) return `0${digits}`;
+  return digits;
+}
+async function emailForPhone(phone) {
+  const normalized = normalizedPhone(phone);
+  const candidates = [...new Set([String(phone ?? '').trim(), normalized, normalized ? `+251${normalized.slice(1)}` : ''].filter(Boolean))];
+  const { data: profile, error } = await supabaseAdmin
+    .from('profiles')
+    .select('contact_email')
+    .in('phone_number', candidates)
+    .not('contact_email', 'is', null)
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return profile?.contact_email?.toLowerCase() || null;
+}
 function codeHash(channel, destination, code) { return crypto.createHash('sha256').update(`${channel}:${destination}:${code}`).digest('hex'); }
 async function sendBrevoEmail(email, subject, htmlContent) { const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', 'api-key': env.BREVO_API_KEY }, body: JSON.stringify({ sender: { name: env.BREVO_SENDER_NAME, email: env.BREVO_SENDER_EMAIL }, to: [{ email }], subject, htmlContent }) }); if (!response.ok) throw new Error(`Brevo delivery failed (${response.status}).`); }
 function verificationHtml(code) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Verify your email</h2><p>Your Yene Bet verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${code}</p><p>This code expires in 10 minutes.</p></div>`; }
