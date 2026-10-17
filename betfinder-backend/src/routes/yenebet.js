@@ -36,7 +36,7 @@ function parse(schema, value, res) {
   return result.data;
 }
 function requireOwner(req, res) {
-  if (!['owner', 'admin'].includes(req.user.role)) {
+  if (!['owner', 'admin'].includes(req.user.role) || req.user.activeRole !== 'seller') {
     fail(res, 403, 'Owner mode is required.', 'forbidden');
     return false;
   }
@@ -63,7 +63,9 @@ async function webUser(id) {
     fullName: profile.full_name || metadata.full_name || '',
     email: authResult.user?.email || metadata.email || '',
     phone: profile.phone_number || authResult.user?.phone || metadata.phone || '',
-    role: roleToWeb(profile.role),
+    role: profile.active_role
+      ? (profile.active_role === 'seller' ? 'Owner' : 'Renter')
+      : roleToWeb(profile.role),
     loc: metadata.loc || null,
     avatarUrl: profile.avatar_url || null,
   };
@@ -236,7 +238,14 @@ yenebetRouter.patch('/me', async (req, res, next) => {
     if (!body) return;
     const update = {};
     if (body.fullName) update.full_name = body.fullName;
-    if (body.role) update.role = roleToDb(body.role);
+    if (body.role === 'Owner') {
+      update.role = 'owner';
+      update.roles = ['renter', 'seller'];
+      update.active_role = 'seller';
+      update.seller_terms_accepted_at = new Date().toISOString();
+    } else if (body.role === 'Renter') {
+      update.active_role = 'renter';
+    }
     if (Object.keys(update).length) {
       const { error } = await supabaseAdmin.from('profiles').update(update).eq('id', req.user.id);
       if (error) throw error;

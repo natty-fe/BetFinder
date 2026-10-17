@@ -23,7 +23,7 @@ export async function authenticate(req, res, next) {
 
     const { data: profile, error } = await supabaseAdmin
       .from('profiles')
-      .select('role')
+      .select('role, active_role')
       .eq('id', authData.user.id)
       .single();
 
@@ -31,7 +31,11 @@ export async function authenticate(req, res, next) {
       throw new UnauthorizedError('No profile found for this user.');
     }
 
-    req.user = { id: authData.user.id, role: profile.role };
+    req.user = {
+      id: authData.user.id,
+      role: profile.role,
+      activeRole: profile.active_role ?? (profile.role === 'owner' ? 'seller' : 'renter'),
+    };
     next();
   } catch (err) {
     next(err);
