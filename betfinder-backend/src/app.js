@@ -3,6 +3,7 @@ import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
 
+import { env } from './config/env.js';
 import { authenticate } from './middleware/authenticate.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { contractsRouter } from './routes/contracts.js';
@@ -12,9 +13,25 @@ import { NotFoundError } from './utils/AppError.js';
 
 export function createApp() {
   const app = express();
+  const allowedOrigins = new Set(
+    [env.YENEBET_WEB_ORIGIN, 'https://yenebet.vercel.app'].filter(Boolean)
+  );
 
   app.use(helmet());
-  app.use(cors({ exposedHeaders: ['ETag', 'Retry-After'] })); // TODO: restrict to known production origins before launch.
+  app.use(
+    cors({
+      origin(origin, callback) {
+        // Mobile apps and server-to-server calls have no Origin header.
+        if (!origin || env.NODE_ENV !== 'production' || allowedOrigins.has(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error('Origin is not allowed by CORS.'));
+      },
+      credentials: true,
+      exposedHeaders: ['ETag', 'Retry-After'],
+      allowedHeaders: ['Authorization', 'Content-Type', 'If-Match', 'Accept-Language'],
+    })
+  );
   app.use(express.json());
 
   // Applies to every route below. 100 requests / 15 min per IP is a
