@@ -224,6 +224,8 @@ yenebetRouter.post('/listings/:id/view', optionalUser, async (req, res, next) =>
 });
 
 yenebetRouter.use('/me', authenticate);
+yenebetRouter.use('/owner', authenticate);
+yenebetRouter.use('/chat', authenticate);
 
 yenebetRouter.get('/me', async (req, res, next) => {
   try { res.json(await webUser(req.user.id)); } catch (error) { next(error); }
