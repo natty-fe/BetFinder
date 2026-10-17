@@ -462,7 +462,7 @@ window.YB_API=(function(){
  var A={
   get live(){ return live(); }, request:req, requestFull:full, human:human,
   setToken:function(t){ tok=t||null; }, hasSession:function(){ return !!(tok||getRT()); }, clearSession:function(){ tok=null; setRT(''); etag=null; pending=null; clearTimeout(saveT); },
-  restore:function(){ if(!getRT()&&!tok) return Promise.resolve(null); return refresh().then(function(){ return A.me(); }).catch(function(er){ if(er&&er.network) throw er; A.clearSession(); return null; }); },
+  restore:function(){ if(!getRT()&&!tok) return Promise.resolve(null); return refresh().then(function(){ return A.me(); }).catch(function(er){ if(er&&er.network) throw er; A.clearSession(); try{ window.YB_USER=null; sessionStorage.removeItem('yb_user'); }catch(e){} return null; }); },
   /* auth */
   signUp:function(p){ return req('POST','/auth/signup',p).then(sess); },
   signIn:function(p){ return req('POST','/auth/signin',p).then(sess); },
