@@ -1249,7 +1249,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
     enterApp(true);
    },function(e){
     busy(false);
-    if(e.code==='code_not_verified'||e.status===422){ vq.idx=0; startVerify(); setTimeout(function(){ fail('Please verify your email and phone again to finish.','#fCode'); },80); return; }
+    if(e.code==='code_not_verified'||e.status===422){ vq.idx=0; startVerify(); setTimeout(function(){ fail('Please verify your email to finish.','#fCode'); },80); return; }
     if(e.status===409||/taken/.test(e.code||'')){ var d2=vq.d; vq=null; clearInterval(rsT); setMode('up'); fail(e.message||'An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
     fail(e.message||'We could not create your account. Try again.','#fCode');
    });
@@ -1311,7 +1311,8 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
    if(!pc.own){ fail("Password can't contain your email or phone number.",'#fPw'); return; }
    if(pw!==$('#fPw2').value){ fail("Passwords don't match.",'#fPw2'); return; }
    if(!liveOn()&&acctExists(email,phone)){ fail('An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
-   vq={queue:['email','phone'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal}};
+   /* Email is the single verification channel. The phone number remains contact information. */
+   vq={queue:['email'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal}};
    /* verification: required whenever a backend is set (the server rejects an unverified sign-up with 422 code_not_verified); in demo mode only when demoMode is on */
    if(liveOn()||(demoOn()&&!(P.YB_CONFIG&&P.YB_CONFIG.requireVerification===false))){ startVerify(); } else { finishSignup(); }
    return;

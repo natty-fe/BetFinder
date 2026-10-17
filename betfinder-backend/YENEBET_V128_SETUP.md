@@ -13,7 +13,8 @@ cd C:\Users\natha\Desktop\BetFinder\betfinder-app
 supabase db push
 ```
 
-This applies `supabase/migrations/20261017120000_create_yenebet_web_tables.sql`.
+This applies `supabase/migrations/20261017120000_create_yenebet_web_tables.sql`
+and `20261017120100_backfill_existing_properties_for_yenebet_web.sql`.
 It adds isolated `yenebet_*` tables for the supplied web client and does not
 alter or delete the existing Flutter properties, favorites, chat, contracts, or
 notification data.
@@ -46,12 +47,21 @@ YENEBET_API_BASE=https://<your-backend-domain>/v1
 Redeploy the frontend. `scripts/vercel-build.sh` injects only that endpoint into
 the built copy of `js/config.js`; the source UI files are not edited.
 
-## 4. Verification and AI integrations
+## 4. Brevo email verification and AI integrations
 
-The API never returns verification codes in production. Before enabling public
-signup, configure a real Brevo email sender and SMS provider. Until those
-providers are installed, `/v1/auth/code/send` correctly returns a configuration
-error instead of pretending a code was delivered.
+The API never returns verification codes in production. Signup verifies the
+email address only; the phone number is stored as contact information and does
+not use SMS. Configure these backend Vercel environment variables:
+
+```text
+BREVO_API_KEY=<Brevo API key>
+BREVO_SENDER_EMAIL=<Brevo verified sender address>
+BREVO_SENDER_NAME=Yene Bet
+YENEBET_WEB_ORIGIN=https://<your-frontend-domain>
+```
+
+Until Brevo is configured, `/v1/auth/code/send` correctly returns a
+configuration error instead of pretending an email was delivered.
 
 For local-only UI testing, set this value in `betfinder-backend/.env`:
 
