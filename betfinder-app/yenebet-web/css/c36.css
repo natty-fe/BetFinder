@@ -130,3 +130,76 @@ html body main.own .dgrid label.f{display:flex;flex-direction:column;justify-con
 html body main.own .dgrid :is(input,select){width:100%;height:46px;min-height:46px;box-sizing:border-box;font-size:16px}
 @media (max-width:560px){html body main.own .dgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 html body main.own .dgrid .em:empty{display:none}
+
+/* v129: header = transparent glass. Only the surface changes; size, spacing and contents are untouched. */
+html:root:root body #ybH{
+  background:linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.14)) !important;
+  -webkit-backdrop-filter:blur(18px) saturate(180%);
+  backdrop-filter:blur(18px) saturate(180%);
+  border:1px solid rgba(255,255,255,.55) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 10px 30px -16px rgba(0,0,0,.35) !important;
+}
+html[data-theme=dark]:root body #ybH,html[data-theme=royal]:root body #ybH{
+  background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.03)) !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 12px 32px -16px rgba(0,0,0,.7) !important;
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  html:root:root body #ybH{background:rgba(222,234,248,.92) !important}
+  html[data-theme=dark]:root body #ybH,html[data-theme=royal]:root body #ybH{background:rgba(18,22,31,.92) !important}
+}
+
+/* v129: SEARCH (phones) - Location row stacks, so Region / Subcity dropdowns stay inside the screen */
+@media (max-width:760px){
+  html:root:root body #c-area{display:flex !important;flex-direction:column !important;align-items:stretch !important;flex-wrap:nowrap !important;gap:10px !important;min-width:0 !important;max-width:100% !important}
+  html:root:root body #c-area > .gl,html:root:root body #c-area > .gl-loc{width:auto !important;flex:none !important}
+  html:root:root body #c-area .fsel{width:100% !important;min-width:0 !important;max-width:100% !important;flex:none !important;box-sizing:border-box}
+  html:root:root body #c-area .fsel select{width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box}
+}
+
+/* v129: HOME (phones + tablets) - "Browse by region" becomes one swipeable row instead of five stacked rows */
+@media (max-width:1000px){
+  html:root:root body div:has(> button.area){
+    flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;gap:8px !important;
+    margin-left:-16px;margin-right:-16px;padding:2px 16px 10px;
+    scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 28px),transparent 100%);
+    mask-image:linear-gradient(90deg,transparent 0,#000 16px,#000 calc(100% - 28px),transparent 100%);
+  }
+  html:root:root body div:has(> button.area)::-webkit-scrollbar{display:none}
+  html:root:root body div:has(> button.area) > span{flex:none !important;white-space:nowrap}
+  html:root:root body div:has(> button.area) > button.area{flex:none !important;white-space:nowrap;scroll-snap-align:start}
+}
+
+/* v129: LISTING - bottom "price + Book a viewing" bar on phones (shown while the booking panel is off screen) */
+.ybbar{display:none}
+@media (max-width:1000px){
+  .ybbar{position:fixed;left:0;right:0;bottom:0;z-index:55;display:flex;align-items:center;gap:14px;box-sizing:border-box;
+    padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));
+    background:linear-gradient(135deg,rgba(var(--pn),.82),rgba(var(--pn),.66));
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    border-top:1px solid var(--bd);box-shadow:0 -10px 30px -18px rgba(0,0,0,.45);
+    transform:translateY(110%);transition:transform .3s ease;font-family:'Manrope',system-ui,sans-serif}
+  .ybbar.on{transform:none}
+  .ybbar .ybp{flex:1 1 auto;min-width:0;font-weight:800;font-size:17px;line-height:1.15;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ybbar .ybp small{display:block;font-size:12px;font-weight:600;color:var(--mu)}
+  .ybbar button{flex:none;height:48px;padding:0 22px;border-radius:14px;border:0;background:var(--ac);color:var(--onac,#04201A);font:800 15px 'Manrope',system-ui,sans-serif;cursor:pointer}
+  html body.ybhasbar{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px)) !important}
+}
+@media (prefers-reduced-motion:reduce){.ybbar{transition:none}}
+
+/* v129: SEARCH (desktop/tablet) - Rent/Buy, property type, region and subcity in ONE compact row that stays under the header while scrolling */
+@media (min-width:761px){
+  html:root:root body .ybfbar{position:sticky;top:78px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:10px 14px;border-radius:16px;
+    background:linear-gradient(135deg,rgba(var(--pn),.74),rgba(var(--pn),.5));
+    -webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
+    border:1px solid var(--bd);box-shadow:0 10px 26px -18px rgba(0,0,0,.4)}
+  html:root:root body .ybfbar #c-mode,html:root:root body .ybfbar #c-area{display:contents !important}
+  html:root:root body .ybfbar #c-mode .gp{display:flex;align-items:center;gap:8px;min-width:0}
+  html:root:root body .ybfbar #c-mode .gp + .gp{padding-left:16px;border-left:1px solid var(--bd)}
+  html:root:root body .ybfbar .gl,html:root:root body .ybfbar .fsel > span{position:absolute !important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  html:root:root body .ybfbar .fsel{flex-direction:row !important;gap:0 !important;width:auto !important}
+  html:root:root body .ybfbar .fsel select{min-width:170px !important;height:38px !important;font-size:13px !important}
+  html:root:root body .ybfbar #c-area .fsel:first-of-type{padding-left:16px;border-left:1px solid var(--bd)}
+  html:root:root body .ybfbar .chip{min-height:34px !important;padding:0 13px !important;font-size:13px !important}
+}

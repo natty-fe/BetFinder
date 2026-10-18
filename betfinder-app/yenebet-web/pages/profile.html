@@ -217,7 +217,7 @@ html main{max-width:calc(1040px + var(--fp)*1500px) !important}
 .sw-custom[aria-checked=true]::before{display:none}
 .sw-custom input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 .sw-custom:focus-within{outline:2px solid var(--act,var(--ac));outline-offset:4px}
-</style><link rel="stylesheet" href="css/c2.css?v=111"><link rel="stylesheet" href="css/c34.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=123"></head><body>
+</style><link rel="stylesheet" href="css/c2.css?v=111"><link rel="stylesheet" href="css/c34.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -903,7 +903,7 @@ html[data-theme=dark] #ybDel .dbox{background:#1a1f2b}
   if(pct!==last){ last=pct; paintRing(pct); }
   var missing=c.filter(function(x){ return !x[1]; }).map(function(x){ return x[0]; });
   var tip=pct===100?'Profile complete':'Still missing: '+missing.join(', ');
-  var box=ring.parentNode; if(box&&box.getAttribute('title')!==tip) box.setAttribute('title',tip);
+  var box=ring.parentNode; var cur=box&&(box.__en_title!==undefined?box.__en_title:box.getAttribute('title')); if(box&&cur!==tip) box.setAttribute('title',tip);
  }
 
  /* ---- small toast (re-uses the page's own .yb-toast look) ---- */

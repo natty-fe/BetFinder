@@ -152,7 +152,7 @@ html [aria-label="Notifications"].ring::after{animation:ringwave .55s ease-out .
 html .al.wavy{animation:watermorph 6s ease-in-out infinite;border-color:rgba(248,113,113,.85) !important;box-shadow:0 0 36px rgba(248,113,113,.28),0 24px 40px -16px rgba(var(--sh),.7) !important}
 </style><link rel="stylesheet" href="css/c35.css?v=111"><link rel="stylesheet" href="css/c18.css?v=111"><style>
 html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-child{margin-top:auto !important}
-</style><link rel="stylesheet" href="css/c24.css?v=111"><link rel="stylesheet" href="css/c33.css?v=111"><link rel="stylesheet" href="css/c31.css?v=111"><link rel="stylesheet" href="css/c7.css?v=111"><link rel="stylesheet" href="css/c0.css?v=111"><link rel="stylesheet" href="css/c10.css?v=111"><link rel="stylesheet" href="css/c19.css?v=111"><link rel="stylesheet" href="css/c9.css?v=111"><link rel="stylesheet" href="css/c6.css?v=111"><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=111"><link rel="stylesheet" href="css/c2.css?v=111"><link rel="stylesheet" href="css/c34.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=123"></head><body>
+</style><link rel="stylesheet" href="css/c24.css?v=111"><link rel="stylesheet" href="css/c33.css?v=111"><link rel="stylesheet" href="css/c31.css?v=111"><link rel="stylesheet" href="css/c7.css?v=111"><link rel="stylesheet" href="css/c0.css?v=111"><link rel="stylesheet" href="css/c10.css?v=111"><link rel="stylesheet" href="css/c19.css?v=111"><link rel="stylesheet" href="css/c9.css?v=111"><link rel="stylesheet" href="css/c6.css?v=111"><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=111"><link rel="stylesheet" href="css/c2.css?v=111"><link rel="stylesheet" href="css/c34.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -489,7 +489,7 @@ html[data-theme=light] .cew-lg.sent{color:#fff}
 .nt .nt-section-empty{padding:30px 6px;color:var(--mu);font-size:15px;line-height:1.6}
 .nt .nt-section-empty b{display:block;font-family:'Fraunces',serif;font-size:26px;font-weight:600;color:var(--tx);margin-bottom:6px}
 .nt .nt-section-empty .btn{margin-top:14px}
-.nt .nt-sample{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px;border-radius:999px;border:1px dashed var(--bd);font-size:12.5px;font-weight:700;color:var(--mu)}
+.nt .nt-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 9px;border-radius:999px;font-size:11.5px;font-weight:800;letter-spacing:.08em}.nt .nt-tag.con{background:rgba(63,111,168,.15);color:#4F82BF}.nt .nt-tag.rent{background:rgba(166,106,53,.17);color:#B8733A}.nt .nt-sub{margin:6px 0 0;font-size:13px;font-weight:700;color:var(--mu)}.nt .nt-top .lbl{margin-bottom:8px} .nt .nt-sample{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px;border-radius:999px;border:1px dashed var(--bd);font-size:12.5px;font-weight:700;color:var(--mu)}
 .nt .nt-sample button{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--act);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .nt .nt-btn.on{cursor:pointer;opacity:1;border-style:solid;color:var(--tx)}
 .nt .nt-btn.on:hover{border-color:#F87171}
@@ -542,8 +542,7 @@ html[data-theme=light] .cew-lg.sent{color:#fff}
  /* ---- where the dates come from: the renter's saved dates, or a sample until they set their own ---- */
  function getDates(){
   var D={}; try{ D=parent.ybDatesGet()||{}; }catch(e){}
-  var t0=today(), end=parse(D.end), pay=parse(D.pay), sample=!end&&!pay;
-  if(sample){ end=addD(t0,44); pay=addD(t0,3); }
+  var t0=today(), end=parse(D.end), pay=parse(D.pay), sample=false;
   return {t0:t0,end:end,pay:pay,sample:sample};
  }
  /* position of "today" along the arc (0 = first warning, 1 = last), from the days that are left */
@@ -586,10 +585,13 @@ html[data-theme=light] .cew-lg.sent{color:#fff}
   return s;
  }
 
- function contractHtml(d){
+ function TAG(k){ var a='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">';
+   return '<span class="nt-tag '+k+'">'+(k==='con'?a+'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6"/></svg>CONTRACT ENDS':a+'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.7 2.5 1.7c0 2.3-5 1.3-5 3.6 0 1 1 1.7 2.5 1.7s2.5-.5 2.5-1.5"/></svg>RENT DUE')+'</span>'; }
+  function cdText(l){ return l>1?l+' days until your contract ends':(l===1?'1 day until your contract ends':(l===0?'Your contract ends today':'Your contract ended '+(-l)+(l===-1?' day':' days')+' ago')); }
+  function contractHtml(d){
   var h='<section class="nt-main" role="group">';
   if(!d.end){
-   return h+'<div class="nt-top"><div><div class="lbl">CONTRACT-END WARNINGS</div><h2>Set your contract end date</h2></div></div><div class="nt-section-empty">Add the day your contract ends and we will warn you ahead of it, on the schedule you choose.<br><button type="button" class="btn p" data-setdates>Set my dates</button></div></section>';
+   return h+'<div class="nt-top"><div><div class="lbl">'+TAG('con')+'</div><h2>Set your contract end date</h2></div></div><div class="nt-section-empty">Add the day your contract ends and we will warn you ahead of it, on the schedule you choose.<br><button type="button" class="btn p" data-setdates>Set my dates</button></div></section>';
   }
   var ds=P.list('con','r').filter(function(x){ return x>0; }), N=ds.length, left=diff(d.t0,d.end), items=[], nextI=-1, sent=0;
   ds.forEach(function(x,i){
@@ -599,7 +601,7 @@ html[data-theme=light] .cew-lg.sent{color:#fff}
   });
   var f=prog(left,ds), sevNow=P.sev(left<=0?0:left), fd=f;
   if(N>1){ if(left>ds[0]) fd=-.05; else if(left<ds[N-1]) fd=1.05; }
-  h+='<div class="nt-top"><div><div class="lbl">CONTRACT-END WARNINGS</div><h2>'+(N?sent+' of '+N+' sent':'No warnings turned on')+'</h2></div><span class="nt-end">Contract ends '+esc(fmtY(d.end))+'</span></div>';
+  h+='<div class="nt-top"><div><div class="lbl">'+TAG('con')+'</div><h2>'+cdText(left)+'</h2><p class="nt-sub">'+(N?sent+' of '+N+' warnings sent':'No warnings turned on')+'</p></div><span class="nt-end">Ends '+esc(fmtY(d.end))+'</span></div>';
   if(d.sample) h+='<div class="nt-sample">Sample dates <button type="button" data-setdates>Set your own</button></div>';
   h+=arcSvg(items,left,f,sevNow,N<=7,fd);
   if(!N){
@@ -613,16 +615,16 @@ html[data-theme=light] .cew-lg.sent{color:#fff}
    });
    h+='</div><div class="nt-legend"><span><i class="lg sent">'+CHK+'</i>Sent</span><span><i class="lg next">'+BELL+'</i>Next</span><span><i class="lg later"></i>Upcoming</span></div>';
   }
-  return h+'</section>';
+  return h+lockHtml(d)+'</section>';
  }
 
  function rentHtml(d){
   var h='<section class="nt-rent">';
-  if(!d.pay) return h+'<div class="nt-top"><div class="lbl">RENT DUE</div></div><div class="nt-section-empty"><b>No rent date yet</b>Add your next rent due date to get payment reminders.<br><button type="button" class="btn p" data-setdates>Set my dates</button></div></section>';
+  if(!d.pay) return h+'<div class="nt-top"><div class="lbl">'+TAG('rent')+'</div></div><div class="nt-section-empty"><b>No rent date yet</b>Add your next rent due date to get payment reminders.<br><button type="button" class="btn p" data-setdates>Set my dates</button></div></section>';
   var left=diff(d.t0,d.pay), ds=P.list('pay','r'), col=left<0||left===0?COL.CRITICAL:(left<=1?COL.URGENT:(left<=3?COL.CAUTION:COL.SAFE));
-  h+='<div class="nt-top"><div class="lbl">RENT DUE</div><span class="nt-end">'+esc(fmtL(d.pay))+'</span></div>';
-  if(left>0) h+='<div class="nt-due"><span class="nt-d3" style="color:'+col+'">'+left+'</span><span>'+(left===1?'day to pay':'days to pay')+'</span></div>';
-  else if(left===0) h+='<div class="nt-due"><span class="nt-d3" style="color:'+col+';font-size:64px">Today</span><span>is rent day</span></div>';
+  h+='<div class="nt-top"><div class="lbl">'+TAG('rent')+'</div><span class="nt-end">'+esc(fmtL(d.pay))+'</span></div>';
+  if(left>0) h+='<div class="nt-due"><span class="nt-d3" style="color:'+col+'">'+left+'</span><span>'+(left===1?'day until rent is due':'days until rent is due')+'</span></div>';
+  else if(left===0) h+='<div class="nt-due"><span class="nt-d3" style="color:'+col+';font-size:64px">Today</span><span>rent is due</span></div>';
   else h+='<div class="nt-due"><span class="nt-d3" style="color:'+col+'">'+(-left)+'</span><span>'+(left===-1?'day overdue':'days overdue')+'</span></div>';
   h+='<div class="nt-eur">ETB 14,400 <span>/ month</span></div>';
   if(!ds.length) h+='<div class="nt-none">You have no payment reminders turned on. <label for="mg" style="color:var(--act);font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer">Manage schedule</label></div>';
@@ -672,13 +674,13 @@ html[data-theme=light] .cew-lg.sent{color:#fff}
  function render(){
   var d=getDates(), root=$('#ntRoot'), ap=$('#apRoot'); if(!root) return;
   var ds=P.list('con','r').filter(function(x){ return x>0; }), left=d.end?diff(d.t0,d.end):0, sent=ds.filter(function(x){ return left<=x; }).length;
-  root.innerHTML=contractHtml(d)+'<aside class="nt-side">'+rentHtml(d)+lockHtml(d)+'</aside>';
+  root.innerHTML=contractHtml(d)+'<aside class="nt-side">'+rentHtml(d)+'</aside>';
   var sec=$('.nt-main',root);
   if(sec&&d.end) sec.setAttribute('aria-label','Contract warning timeline. '+sent+' of '+ds.length+' warnings sent. '+plural(Math.abs(left),'day')+(left>=0?' left.':' since the contract ended.'));
   if(ap){ ap.innerHTML=apHtml(d); ap.style.display=ap.innerHTML?'':'none'; }
   setTimeout(updAp,30);
  }
- window.ybNtRender=render;
+ window.ybNtRender=render;  var _day=today().getTime(); setInterval(function(){ var n=today().getTime(); if(n!==_day){ _day=n; render(); } },60000);
 
  /* ---- the "Manage schedule" panel: edit a draft, keep it only when Save is pressed ---- */
  var DR=null;

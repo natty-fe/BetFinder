@@ -21,50 +21,59 @@ window.ybEC=(function(){
  /* ---- calendar choice ----
     The person picks which calendar to TYPE dates in (Gregorian or Ethiopian). The real <input type="date"> always holds the
     Gregorian ISO date (yyyy-mm-dd), so every page, the stored data and the backend only ever see Gregorian. Conversion happens here, in the picker. */
- var KC='yb-cal', MEMP=null, reg=[];
+ var KC='yb-cal', MEMP=null, reg=[], sws=[];
  function pref(){ if(MEMP) return MEMP; try{ var v=localStorage.getItem(KC); if(v==='ec'||v==='gc') return v; }catch(e){} return (typeof LANG!=='undefined'&&LANG==='am')?'ec':'gc'; }
- function setPref(v){ if(v!=='ec'&&v!=='gc') return; MEMP=v; try{ localStorage.setItem(KC,v); }catch(e){} reg=reg.filter(function(r){ return r.inp.isConnected; }); reg.forEach(function(r){ try{ r.apply(); }catch(e){} }); }
+ function setPref(v){ if(v!=='ec'&&v!=='gc') return; MEMP=v; try{ localStorage.setItem(KC,v); }catch(e){} reg=reg.filter(function(r){ return r.inp.isConnected; }); reg.forEach(function(r){ try{ r.apply(); }catch(e){} }); sws=sws.filter(function(w){ return w.el.isConnected; }); sws.forEach(function(w){ try{ w.update(); }catch(e){} }); }
  function gcText(d){ try{ return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return iso(d); } }
  /* adds a calendar switch (Gregorian | Ethiopian) and an Ethiopian day / month / year picker under a date input, and keeps the two in sync */
- function attach(inp){
+ function attach(inp,opts){
   try{
    if(!inp||inp.__ec) return; inp.__ec=1;
    var doc=inp.ownerDocument, box=doc.createElement('div');
    var fld='font:inherit;font-size:16px;font-weight:700;box-sizing:border-box;height:46px;padding:0 10px;border-radius:12px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;min-width:0;width:100%;text-transform:none;letter-spacing:0;text-align:center';
-   var seg='font:inherit;font-size:13px;font-weight:800;padding:8px 14px;min-height:38px;cursor:pointer;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;text-transform:none;letter-spacing:0;-webkit-tap-highlight-color:transparent';
+   var seg='position:relative;z-index:1;font:inherit;font-size:13px;font-weight:800;padding:8px 14px;min-height:34px;cursor:pointer;border:0;border-radius:999px;background:transparent;color:inherit;text-transform:none;letter-spacing:0;-webkit-tap-highlight-color:transparent;transition:color .3s ease';
    box.className='yb-ec'; box.style.cssText='margin-top:6px;text-transform:none;letter-spacing:0;font-weight:700;display:block';
    box.innerHTML='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px"><span style="font-size:12px;font-weight:800;letter-spacing:.05em;opacity:.75;text-transform:uppercase">'+T('Calendar')+'</span>'
-    +'<span role="group" aria-label="'+T('Calendar')+'" style="display:inline-flex"><button type="button" data-cal="gc" style="'+seg+';border-radius:10px 0 0 10px">'+T('Gregorian')+'</button><button type="button" data-cal="ec" style="'+seg+';border-radius:0 10px 10px 0;margin-left:-1px">'+T('Ethiopian')+'</button></span></div>'
+    +'<button type="button" data-cal-toggle aria-label="'+T('Calendar')+'" style="'+seg+';display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:150px;padding:8px 16px 8px 12px;background:var(--ac,#8b5a2b);color:var(--onac,#fff);box-shadow:0 4px 12px -2px rgba(0,0,0,.35);transition:transform .15s ease,box-shadow .2s ease">'
+    +'<svg data-ic width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .4s cubic-bezier(.65,0,.25,1)"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>'
+    +'<span data-lbl style="display:inline-block;transition:opacity .15s ease,transform .15s ease"></span></button></div>'
     +'<div style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr) minmax(0,1.1fr);gap:8px">'
-    +'<input data-d type="text" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="'+T('Day')+'" aria-label="'+T('Day')+'" style="'+fld+'">'
-    +'<select data-m aria-label="'+T('Month')+'" style="'+fld+';padding:0 6px"></select>'
-    +'<input data-y type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="'+T('Year')+'" aria-label="'+T('Year')+'" style="'+fld+'"></div>'
+    +'<select data-d aria-label="'+T('Day')+'" style="'+fld+'"></select>'
+    +'<select data-m aria-label="'+T('Month')+'" style="'+fld+'"></select>'
+    +'<select data-y aria-label="'+T('Year')+'" style="'+fld+'"></select></div>'
     +'<div data-hint aria-live="polite" style="font-size:12px;font-weight:700;opacity:.8;margin-top:6px;min-height:1em"></div>';
+   if(opts&&opts.shared){ box.removeChild(box.firstChild); } /* one shared switch (see ybEC.switcher) controls this field */
    inp.parentNode.appendChild(box);
    inp.style.display='none'; /* the real <input type=date> only holds the Gregorian ISO value (yyyy-mm-dd) for the rest of the app */
-   var ed=box.querySelector('[data-d]'), em=box.querySelector('[data-m]'), ey=box.querySelector('[data-y]'), hint=box.querySelector('[data-hint]'), btns=box.querySelectorAll('[data-cal]'), busy=0;
+   var ed=box.querySelector('[data-d]'), em=box.querySelector('[data-m]'), ey=box.querySelector('[data-y]'), hint=box.querySelector('[data-hint]'), tg=box.querySelector('[data-cal-toggle]'), ic=box.querySelector('[data-ic]'), lbl=box.querySelector('[data-lbl]'), btns=[], busy=0;
    var GM=['January','February','March','April','May','June','July','August','September','October','November','December'];
    function opt(v,t){ return '<option value="'+v+'" style="color:#111;background:#fff">'+t+'</option>'; }
+   var CHEV="url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%277%27%20viewBox=%270%200%2012%207%27%3E%3Cpath%20d=%27M1%201l5%205%205-5%27%20fill=%27none%27%20stroke=%27%23888%27%20stroke-width=%271.8%27%20stroke-linecap=%27round%27/%3E%3C/svg%3E)";
+   [ed,em,ey].forEach(function(x){ x.style.webkitAppearance='none'; x.style.appearance='none'; x.style.backgroundImage=CHEV; x.style.backgroundRepeat='no-repeat'; x.style.backgroundPosition='right 10px center'; x.style.paddingRight='26px'; x.style.paddingLeft='10px'; x.style.textAlignLast='center'; x.style.cursor='pointer'; });
+   function maxDay(){ var ec=pref()==='ec', m=+em.value, y=+ey.value; if(!m) return ec?30:31; if(ec) return (m===13&&!y)?6:dim(y,m); return gcDim(y||2024,m); }
+   function fillDays(){ var keep=+ed.value, max=maxDay(), h=opt('',T('Day')), i; for(i=1;i<=max;i++) h+=opt(i,i); ed.innerHTML=h; ed.value=(keep&&keep<=max)?keep:''; }
+   function fillYears(extra){ var ec=pref()==='ec', keep=ey.value, base=ec?fromDate(new Date()).y:new Date().getFullYear(), lo=base-1, hi=base+15, h=opt('',T('Year')), i; if(extra&&extra<lo) lo=extra; if(extra&&extra>hi) hi=extra; for(i=lo;i<=hi;i++) h+=opt(i,i); ey.innerHTML=h; ey.value=keep; }
    function fillMonths(){ var ec=pref()==='ec', h=opt('',T('Month')), i, n=ec?13:12; for(i=1;i<=n;i++) h+=opt(i,ec?T(EN[i-1]):T(GM[i-1])); em.innerHTML=h; }
    function gcDim(y,m){ return new Date(y,m,0).getDate(); }
    function paintHint(msg){
     if(msg){ hint.textContent=msg; hint.style.color='#c0392b'; return; }
     hint.style.color=''; var d=parseIso(inp.value);
-    hint.textContent=!d?'':(pref()==='ec'?T('Gregorian date')+': '+gcText(d):T('Ethiopian date')+': '+str(d,true));
+    hint.textContent=!d?((pref()==='ec'&&+em.value===13)?T('Pagume has 5 days (6 in a leap year)'):''):(pref()==='ec'?T('Gregorian date')+': '+gcText(d):T('Ethiopian date')+': '+str(d,true));
    }
    /* hidden ISO value -> the three boxes, in whichever calendar is chosen */
    function fromInput(){
     if(busy) return;
-    var d=parseIso(inp.value);
-    if(!d){ ed.value=''; em.value=''; ey.value=''; paintHint(); return; }
-    if(pref()==='ec'){ var e=fromDate(d); ed.value=e.d; em.value=e.m; ey.value=e.y; }
-    else { ed.value=d.getDate(); em.value=d.getMonth()+1; ey.value=d.getFullYear(); }
+    var d=parseIso(inp.value), ec=pref()==='ec', p=null;
+    if(d){ if(ec){ var e=fromDate(d); p={d:e.d,m:e.m,y:e.y}; } else p={d:d.getDate(),m:d.getMonth()+1,y:d.getFullYear()}; }
+    fillYears(p?p.y:0);
+    em.value=p?p.m:''; ey.value=p?p.y:'';
+    fillDays(); ed.value=p?p.d:'';
     paintHint();
    }
    /* the three boxes -> hidden ISO value (Gregorian), only when they make a real date */
    function toInput(){
     var d=+ed.value, m=+em.value, y=+ey.value, ec=pref()==='ec', v='', bad='';
-    if(d&&m&&String(ey.value).length===4){
+    if(d&&m&&y){
      var max=ec?dim(y,m):gcDim(y,m);
      if(d<1||d>max||y<1000) bad=T('Check the date')+(d>max?' ('+max+')':'');
      else v=iso(ec?toDate(y,m,d):new Date(y,m-1,d));
@@ -74,19 +83,38 @@ window.ybEC=(function(){
    }
    function apply(){
     var ec=pref()==='ec';
-    [].forEach.call(btns,function(b){ var on=b.getAttribute('data-cal')===pref(); b.setAttribute('aria-pressed',on?'true':'false'); b.style.background=on?'var(--ac,#8b5a2b)':'transparent'; b.style.color=on?'var(--onac,#fff)':'inherit'; b.style.borderColor=on?'var(--ac,#8b5a2b)':'rgba(128,128,128,.45)'; });
+    var nx=ec?T('Ethiopian'):T('Gregorian');
+    if(lbl&&tg&&ic){
+    if(lbl.textContent!==nx){ if(lbl.textContent){ lbl.style.opacity='0'; lbl.style.transform='translateY(6px)'; setTimeout(function(){ lbl.textContent=nx; lbl.style.transform='translateY(-6px)'; void lbl.offsetWidth; lbl.style.opacity='1'; lbl.style.transform='none'; },150); } else lbl.textContent=nx; }
+    tg.setAttribute('aria-label',T('Calendar')+': '+nx); ic.style.transform=ec?'rotate(180deg)':'none';
+    }
     fillMonths(); fromInput();
    }
-   [].forEach.call(btns,function(b){ b.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); setPref(b.getAttribute('data-cal')); }; });
-   ed.addEventListener('input',function(){ ed.value=ed.value.replace(/\D/g,'').slice(0,2); toInput(); });
-   ey.addEventListener('input',function(){ ey.value=ey.value.replace(/\D/g,'').slice(0,4); toInput(); });
-   em.addEventListener('change',toInput);
+   if(tg){
+   tg.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); setPref(pref()==='ec'?'gc':'ec'); };
+   tg.onmousedown=function(){ tg.style.transform='scale(.96)'; }; tg.onmouseup=tg.onmouseleave=function(){ tg.style.transform=''; };
+   }
+   ed.addEventListener('change',toInput);
+   ey.addEventListener('change',function(){ fillDays(); toInput(); });
+   em.addEventListener('change',function(){ fillDays(); toInput(); });
    inp.addEventListener('input',fromInput); inp.addEventListener('change',fromInput);
    reg.push({inp:inp,apply:apply});
    apply();
   }catch(e){}
  }
- return {str:str,attach:attach,fromDate:fromDate,toDate:toDate,names:EN,pref:pref,setPref:setPref};
+
+ /* one Gregorian | Ethiopian switch for several date fields (the pop-up with two dates uses this instead of one switch per field) */
+ function switcher(doc){
+  var el=doc.createElement('div'); el.className='yb-ec-sw'; el.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 16px;padding:10px 12px;border:1px solid rgba(128,128,128,.35);border-radius:14px;text-transform:none;letter-spacing:0';
+  el.innerHTML='<span style="font-size:12px;font-weight:800;letter-spacing:.05em;opacity:.75;text-transform:uppercase">'+T('Calendar')+'</span>'
+   +'<button type="button" data-cal-toggle style="font:inherit;font-size:13px;font-weight:800;min-height:34px;cursor:pointer;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:150px;padding:8px 16px 8px 12px;background:var(--ac,#8b5a2b);color:var(--onac,#fff);box-shadow:0 4px 12px -2px rgba(0,0,0,.35);text-transform:none;letter-spacing:0;-webkit-tap-highlight-color:transparent">'
+   +'<svg data-ic width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .4s cubic-bezier(.65,0,.25,1)"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span data-lbl></span></button>';
+  var b=el.querySelector('button'), ic=el.querySelector('[data-ic]'), lb=el.querySelector('[data-lbl]');
+  function update(){ var ec=pref()==='ec', nx=ec?T('Ethiopian'):T('Gregorian'); lb.textContent=nx; b.setAttribute('aria-label',T('Calendar')+': '+nx); ic.style.transform=ec?'rotate(180deg)':'none'; }
+  b.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); setPref(pref()==='ec'?'gc':'ec'); };
+  sws.push({el:el,update:update}); update(); return el;
+ }
+ return {str:str,attach:attach,switcher:switcher,fromDate:fromDate,toDate:toDate,names:EN,pref:pref,setPref:setPref};
 })();
 
 
@@ -108,9 +136,9 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){I18N.dict["Rent out"]="አከራይ";I18N.dict["Sell"]="ሽጥ";clearInterval(t)}}catch(e){}},50)})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Attach a file":"ፋይል ያያይዑ","Record a voice message":"የድምጽ መልዕክት ቅረጽ","Cancel recording":"ቀረጻውን ሰርዝ","Recording\u2026":"ይቃካል\u2026","Microphone access was blocked. Allow it in your browser settings.":"የማይክሮፎን ፈቃድ ታግዷል። በአሳሽዎ ቅንብር ውስጥ ይፍቀዱ።"};for(var k in a)if(!I18N.dict[k])I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50)})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Get it on":"በዚህ ያግኙ","Download on the":"ያውርዱ በ","Coming soon":"በቅርቡ"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-(function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
+(function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="128";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="135";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -207,13 +235,16 @@ window.ybGuestFav=function(){
 /* stand-in home image for listing placeholders; replace this one value with any photo URL or data URI */
 var YB_HERO_PHOTO='assets/img/8198f3cdc9.jpg';
 var YB_HOME_PHOTO='assets/img/ba73e5294d.jpg';
+/* v129: quiet, theme-aware placeholder for homes without photos (replaces the large hut picture) */
+var YB_PH_BG='linear-gradient(160deg,color-mix(in srgb,var(--ac) 20%,var(--s2)) 0%,var(--s2) 100%)';
+var YB_PH_ICON='<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="opacity:.55" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/><circle cx="12" cy="14.5" r="2.2"/></svg>';
 var HOUSE='<svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(243,238,232,.35)" stroke-width="1.2" stroke-linejoin="round"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"></path></svg>';
 var HEART='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z"></path></svg>';
 function cardHTML(h){
   var fav=FAVS.indexOf(h.id)>-1, g=GR[h.g];
-  var pbg='background:url('+YB_HOME_PHOTO+') center/cover no-repeat #cfd8dc';
+  var pbg='background:'+YB_PH_BG;
   if(h.thumb) pbg='background:url("'+String(h.thumb).replace(/["\\()]/g,'')+'") center/cover no-repeat #cfd8dc';
-  var ph='<div class="ph" style="'+pbg+'">'+(h.thumb?'':'<span class="yb-phn" style="position:absolute;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.32);color:#fff;font:700 15px/1.2 Manrope,sans-serif;letter-spacing:.03em;text-shadow:0 1px 6px rgba(0,0,0,.5);pointer-events:none">Photo coming soon</span>')+(h.nophoto?'':'<span class="tag">'+ybEsc(h.tag)+'</span>');
+  var ph='<div class="ph" style="'+pbg+'">'+(h.thumb?'':'<span class="yb-phn" style="position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);font:700 12px/1.2 Manrope,sans-serif;letter-spacing:.04em;pointer-events:none">'+YB_PH_ICON+'Photo coming soon</span>')+(h.nophoto?'':'<span class="tag">'+ybEsc(h.tag)+'</span>');
   var hs=fav?' style="color:#FF8A80;background:rgba(58,27,25,.85)"':'';
   return '<article class="card" data-id="'+ybEsc(h.id)+'">'+ph+'<button class="heart" data-heart="'+ybEsc(h.id)+'" aria-label="Save to favorites"'+hs+'>'+HEART+'</button></div><div class="body"><div class="price">ETB '+h.price.toLocaleString('en-US')+(h.mode==='rent'?' <span>/ month</span>':'')+'</div><div class="ttl">'+ybEsc(h.title)+'</div><div class="loc">'+ybEsc(h.loc)+'</div><div class="stats"><span>'+ybEsc(h.bd)+' bd</span><span>'+ybEsc(h.ba)+' ba</span><span>'+ybEsc(h.m2)+' m²</span></div>'+ybMeta(h)+'</div></article>';
 }
@@ -462,7 +493,7 @@ window.YB_API=(function(){
  var A={
   get live(){ return live(); }, request:req, requestFull:full, human:human,
   setToken:function(t){ tok=t||null; }, hasSession:function(){ return !!(tok||getRT()); }, clearSession:function(){ tok=null; setRT(''); etag=null; pending=null; clearTimeout(saveT); },
-  restore:function(){ if(!getRT()&&!tok) return Promise.resolve(null); return refresh().then(function(){ return A.me(); }).catch(function(er){ if(er&&er.network) throw er; A.clearSession(); try{ window.YB_USER=null; sessionStorage.removeItem('yb_user'); }catch(e){} return null; }); },
+  restore:function(){ if(!getRT()&&!tok) return Promise.resolve(null); return refresh().then(function(){ return A.me(); }).catch(function(er){ if(er&&er.network) throw er; A.clearSession(); return null; }); },
   /* auth */
   signUp:function(p){ return req('POST','/auth/signup',p).then(sess); },
   signIn:function(p){ return req('POST','/auth/signin',p).then(sess); },
@@ -764,6 +795,22 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
   /* use the accent colour of the page behind the pop-up, so it matches the rest of the app */
   try{ var _fw=document.getElementById('f-'+(window.CUR||'home')), _cs=getComputedStyle(_fw.contentDocument.documentElement), _m=ROOT.querySelector('.m'), _a=_cs.getPropertyValue('--ac').trim(), _t=_cs.getPropertyValue('--act').trim(), _o=_cs.getPropertyValue('--onac').trim(); if(_a) _m.style.setProperty('--cb',_a); if(_t) _m.style.setProperty('--c',_t); if(_o) _m.style.setProperty('--cbt',_o); }catch(e){}
   ROOT.addEventListener('mousedown',function(e){ if(e.target===ROOT){ var g=ROOT.querySelector('[data-x]'); if(g) g.click(); } });
+  /* X button (top right) + swipe down to dismiss: both act exactly like the "Not now" / "Cancel" button */
+  try{
+   var mm=ROOT.querySelector('.m'); mm.style.position='relative';
+   var xb=document.createElement('button'); xb.type='button'; xb.setAttribute('aria-label','Close');
+   xb.style.cssText='position:absolute;top:12px;right:12px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--mu);border:1px solid var(--bd);cursor:pointer';
+   xb.innerHTML='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+   xb.onclick=function(){ var g=ROOT&&ROOT.querySelector('[data-x]'); if(g) g.click(); else close(); };
+   mm.insertBefore(xb,mm.firstChild);
+   var sy=0, sd=false, mr=ROOT;
+   mm.addEventListener('pointerdown',function(e){ if(e.target.closest('button,input,select,label,a')||mm.scrollTop>0) return; sd=true; sy=e.clientY; mm.style.animation='none'; mm.style.transition='none'; try{ mm.setPointerCapture(e.pointerId); }catch(x){} });
+   mm.addEventListener('pointermove',function(e){ if(!sd) return; var dy=Math.max(0,e.clientY-sy); mm.style.transform='translateY('+dy+'px)'; mm.style.opacity=String(1-Math.min(dy/420,.8)); });
+   var end=function(e){ if(!sd) return; sd=false; var dy=e.clientY-sy; mm.style.transition='transform .22s ease,opacity .22s ease';
+    if(dy>110){ mm.style.transform='translateY(600px)'; mm.style.opacity='0'; setTimeout(function(){ if(ROOT===mr){ var g=ROOT.querySelector('[data-x]'); if(g) g.click(); else close(); } },200); }
+    else { mm.style.transform=''; mm.style.opacity=''; } };
+   mm.addEventListener('pointerup',end); mm.addEventListener('pointercancel',end);
+  }catch(e){}
   document.addEventListener('keydown',onKey,true);
   bind(ROOT);
   var f=ROOT.querySelector('input,button.p'); if(f) setTimeout(function(){ try{ f.focus(); }catch(e){} },60);
@@ -779,7 +826,7 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
    +'<div class="bt"><button class="p" data-s>Save and remind me</button><button class="g" data-x>'+(first?'Not now':'Cancel')+'</button></div>'
    +'<div class="fn">Rent reminders: '+ybSched.sum('pay','r')+'.<br>Contract reminders: '+ybSched.sum('con','r')+'.<br>You can change this on the Notifications page.</div>',
    function(r){
-    try{ ybEC.attach(r.querySelector('#rmE')); ybEC.attach(r.querySelector('#rmP')); }catch(e){}
+    try{ var fl=r.querySelector('.fl'); if(fl&&fl.parentNode) fl.parentNode.insertBefore(ybEC.switcher(document),fl); ybEC.attach(r.querySelector('#rmE'),{shared:true}); ybEC.attach(r.querySelector('#rmP'),{shared:true}); }catch(e){}
     r.querySelector('[data-x]').onclick=function(){ if(first){ var d=load(); d.skip=iso(today()); save(d); } close(); };
     r.querySelector('[data-s]').onclick=function(){
      var e=r.querySelector('#rmE').value,p=r.querySelector('#rmP').value,er=r.querySelector('#rmEr');
@@ -802,8 +849,8 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
   var big,unit;
   if(days<0){ big=-days; unit=days===-1?'day overdue':'days overdue'; when=pay?'Your rent is overdue':'Your contract has ended'; }
   else if(days===0){ big='Today'; unit=''; when=pay?'Your rent is due today':'Your contract ends today'; }
-  else if(days===1){ big='1'; unit='day left'; when=pay?'Your rent is due tomorrow':'Your contract ends tomorrow'; }
-  else { big=days; unit='days left'; when=pay?'Your rent is due soon':'Your contract is ending soon'; }
+  else if(days===1){ big='1'; unit=pay?'day until rent is due':'day until contract ends'; when=pay?'Your rent is due tomorrow':'Your contract ends tomorrow'; }
+  else { big=days; unit=pay?'days until rent is due':'days until contract ends'; when=pay?'Your rent is due soon':'Your contract is ending soon'; }
   var slog=pick(SLOG[kind]);
   var words=slog.split(' '), tail=words.slice(-2).join(' '), head=words.slice(0,-2).join(' ');
   open('<div class="ic">'+(pay?CASH:DOC)+'</div><h2 class="sl" id="ybRmT">'+head+' <em>'+tail+'</em></h2>'
@@ -1074,7 +1121,7 @@ window.trText=trText;
  var NM={'Hiwot Bekele':'ሕይወት በቀለ','Mulugeta Alemu':'ሙሉጌታ አለሙ','Samuel Gebre':'ሳሙኤል ገብሬ','Rahel Tadesse':'ራሔል ታደሰ','Betty Haile':'ቤቲ ኃይሌ','Yonas Kebede':'ዮናስ ከበደ','Selam Tesfaye':'ሰላም ተስፋዬ','Nathan Feyisa':'ናታን ፈይሳ'};
  function N(s){ s=String(s==null?'':s).trim(); for(var k in NM){ if(s.indexOf(k)>-1) s=s.split(k).join(NM[k]); } return s; }
  function X(s){ s=String(s==null?'':s).trim(); return hasD(s)?DICT[s]:N(s); }
- var LIST={'title':'ርዕስ','location':'አካባቢ','neighbourhood':'ሰፈር','size':'ስፋት','price':'ዋጋ','a photo':'ፎቶ','description':'መግለጫ','profile photo':'የመገለጫ ፎቶ','name':'ስም','phone number':'ስልክ ቁጥር','email':'ኢሜይል','about you':'ስለ እርስዎ','ID verification':'የመታወቂያ ማረጋገጫ'};
+ var LIST={'title':'ርዕስ','location':'አካባቢ','neighbourhood':'ሰፈር','size':'ስፋት','price':'ዋጋ','a photo':'ፎቶ','description':'መግለጫ','profile photo':'የመገለጫ ፎቶ','name':'ስም','phone number':'ስልክ ቁጥር','email':'ኢሜይል','about you':'ስለ እርስዎ','ID verification':'የመታወቂያ ማረጋገጫ','4 or 5 photos':'4 ወይም 5 ፎቶዎች'};
  function L(s){ return String(s).split(/,\s*/).map(function(x){ x=x.trim(); return Object.prototype.hasOwnProperty.call(LIST,x)?LIST[x]:x; }).join('፣ '); }
  var UNIT={day:'ቀን',days:'ቀን',week:'ሳምንት',weeks:'ሳምንት',month:'ወር',months:'ወር'};
  function SL(s){
@@ -1159,6 +1206,160 @@ window.trText=trText;
  for(var i=tk.length-1;i>=0;i--){ TOKS.unshift([new RegExp(tk[i][0].source,'g'),tk[i][1]]); }
 })();
 
+/* ===== v134: remaining English found by an Amharic-mode crawl of every screen ===== */
+(function(){
+ var A={
+  "Brokers often charge around 2%. Enter your amount to see what could stay with you.":"ደላሎች ብዙውን ጊዜ ወደ 2% ያህል ያስከፍላሉ። የሚቆጥቡትን ለማየት መጠንዎን ያስገቡ።",
+  "\u21C4 Owner mode":"\u21C4 የባለቤት ሁነታ",
+  "\u21C4 Renter mode":"\u21C4 የተከራይ ሁነታ",
+  "Condominium":"ኮንዶሚኒየም",
+  "Reset":"ዳግም አስጀምር",
+  "Close filters":"ማጣሪያዎችን ዝጋ",
+  "Back to conversations":"ወደ ውይይቶች ተመለስ",
+  "Messages":"መልዕክቶች",
+  "Your profile":"መገለጫዎ",
+  "Set your contract end date":"የውልዎን ማብቂያ ቀን ያስገቡ",
+  "Add the day your contract ends and we will warn you ahead of it, on the schedule you choose.":"ውልዎ የሚያበቃበትን ቀን ያክሉ፤ እርስዎ በመረጡት መርሐግብር መሠረት ቀድመን እናሳውቅዎታለን።",
+  "none new":"አዲስ የለም",
+  "You\u2019re all caught up":"ሁሉንም ጨርሰዋል",
+  "You're all caught up":"ሁሉንም ጨርሰዋል",
+  "No requests, payments or contracts need you right now.":"አሁን ትኩረትዎን የሚሹ ጥያቄዎች፣ ክፍያዎች ወይም ውሎች የሉም።",
+  "Manage listings":"ዝርዝሮችን አስተዳድር",
+  "Select floor":"ፎቅ ይምረጡ",
+  "Basement":"ከመሬት በታች",
+  "Ground floor":"ምድር ቤት",
+  "Top floor":"የላይኛው ፎቅ",
+  "MONTHLY RENT (ETB)":"ወርሃዊ ኪራይ (ብር)",
+  "Add 4 or 5 clear photos of the main rooms. Listings with photos are shown first.":"የዋና ዋና ክፍሎችን 4 ወይም 5 ግልጽ ፎቶዎች ያክሉ። ፎቶ ያላቸው ዝርዝሮች መጀመሪያ ይታያሉ።",
+  "4 or 5 photos":"4 ወይም 5 ፎቶዎች",
+  "Required":"ያስፈልጋል",
+  "No notifications":"ማሳወቂያ የለም",
+  "New activity shows up here.":"አዲስ እንቅስቃሴ እዚህ ይታያል።"
+ };
+ for(var k in A){ DICT[k]=A[k]; }
+ var tk=[
+  [/^Show (\d+) homes?$/,function(m,n){ return n+' ቤቶችን አሳይ'; }],
+  [/^Floor (\d+)$/,'$1ኛ ፎቅ'],
+  [/^Add 4 or 5 photos \(you have (\d+)\)$/,'4 ወይም 5 ፎቶዎች ያክሉ (አሁን $1 አለዎት)']
+ ];
+ for(var i=tk.length-1;i>=0;i--){ TOKS.unshift([new RegExp(tk[i][0].source,'g'),tk[i][1]]); }
+})();
+/* v134 (2): messages, errors, validation and empty states */
+(function(){
+ var B={
+  "Please verify your email and phone again to finish.": "ለመጨረስ እባክዎ ኢሜይልዎን እና ስልክዎን እንደገና ያረጋግጡ።",
+  "We could not create your account. Try again.": "መለያዎን መፍጠር አልቻልንም። እንደገና ይሞክሩ።",
+  "Password reset needs the online service. It is not available in this offline demo.": "የይለፍ ቃል ዳግም ማስጀመር የመስመር ላይ አገልግሎት ያስፈልገዋል። በዚህ ከመስመር ውጭ የሙከራ ስሪት አይገኝም።",
+  "Incorrect email, phone number or password.": "ኢሜይሉ፣ ስልክ ቁጥሩ ወይም የይለፍ ቃሉ ትክክል አይደለም።",
+  "We could not sign you in. Try again.": "ወደ መለያዎ ማስገባት አልቻልንም። እንደገና ይሞክሩ።",
+  "Show all": "ሁሉንም አሳይ",
+  "We could not delete your account. Try again.": "መለያዎን መሰረዝ አልቻልንም። እንደገና ይሞክሩ።",
+  "Reschedule viewing": "የጉብኝት ቀጠሮ ይቀይሩ",
+  "New day": "አዲስ ቀን",
+  "New time": "አዲስ ሰዓት",
+  "Save new time": "አዲሱን ሰዓት አስቀምጥ",
+  "Pick a valid day.": "ትክክለኛ ቀን ይምረጡ።",
+  "Pick today or a later day.": "ዛሬን ወይም ከዚያ በኋላ ያለ ቀን ይምረጡ።",
+  "Do you want to change it?": "መቀየር ይፈልጋሉ?",
+  "Yes, change it": "አዎ፣ ቀይር",
+  "No, keep it": "አይ፣ ይቆይ",
+  "(removed listing)": "(የተወገደ ዝርዝር)",
+  "Your listing is live. Renters/Buyers can now find and message you.": "ዝርዝርዎ ተለቋል። ተከራዮች/ገዢዎች አሁን ሊያገኙዎትና መልዕክት ሊልኩልዎት ይችላሉ።",
+  "Fully paid": "ሙሉ በሙሉ ተከፍሏል",
+  "Unpaid balance owed to the bank": "ለባንክ ያልተከፈለ ቀሪ ዕዳ",
+  "No bank debt": "የባንክ ዕዳ የለም",
+  "Edit what is included": "የተካተተውን አርትዕ",
+  "Edit location": "አካባቢ አርትዕ",
+  "Remove from favorites": "ከተወዳጆች አስወግድ",
+  "Phone number not available": "ስልክ ቁጥር አይገኝም",
+  "Could not send your request. Please try again.": "ጥያቄዎን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+  "+ generator": "+ ጄኔሬተር",
+  "No messages yet. When a renter or buyer contacts you about one of your listings, the conversation appears here.": "እስካሁን መልዕክት የለም። ተከራይ ወይም ገዢ ስለ ዝርዝሮችዎ ሲያነጋግርዎት ውይይቱ እዚህ ይታያል።",
+  "No conversations yet. Open a listing and tap Message to start one.": "እስካሁን ውይይት የለም። አንድ ዝርዝር ከፍተው «መልዕክት» ን በመንካት ይጀምሩ።",
+  "Show homes": "ቤቶችን አሳይ",
+  "Your contract ends today": "ውልዎ ዛሬ ያበቃል",
+  "Your contract ended": "ውልዎ አብቅቷል",
+  "ALL WARNINGS SENT": "ሁሉም ማስጠንቀቂያዎች ተልከዋል",
+  "Already in the list. It is switched on.": "ቀድሞውኑ በዝርዝሩ ውስጥ አለ። በርቷል።",
+  "Undo delete": "ስረዛውን መልስ",
+  "Not saved. Check your connection and try again.": "አልተቀመጠም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
+  "Something went wrong. Try again.": "የሆነ ችግር ተፈጥሯል። እንደገና ይሞክሩ።",
+  "Enter a valid Ethiopian mobile number, like 0911 234 567": "ትክክለኛ የኢትዮጵያ ሞባይል ቁጥር ያስገቡ፣ ለምሳሌ 0911 234 567",
+  "Enter a valid email address": "ትክክለኛ ኢሜይል አድራሻ ያስገቡ",
+  "Use 8 or more characters with a letter and a number.": "ፊደል እና ቁጥር ያለው ቢያንስ 8 ቁምፊ ይጠቀሙ።",
+  "Could not update the password.": "የይለፍ ቃሉን ማዘመን አልተቻለም።",
+  "This is permanent. Your account, listings, contacts and messages will be deleted and cannot be recovered.": "ይህ ቋሚ ነው። መለያዎ፣ ዝርዝሮችዎ፣ ደንበኞችዎ እና መልዕክቶችዎ ይሰረዛሉ፤ መልሶ ማግኘት አይቻልም።",
+  "We could not delete your account.": "መለያዎን መሰረዝ አልቻልንም።",
+  "ID verification": "የመታወቂያ ማረጋገጫ",
+  "Check the date": "ቀኑን ያረጋግጡ",
+  "Does the rent include water?": "ኪራዩ ውሃን ያካትታል?",
+  "How many cars fit in the parking?": "ማቆሚያው ስንት መኪና ይይዛል?",
+  "Ground + 1": "መሬት + 1",
+  "Your device couldn't work out where it is right now.": "መሣሪያዎ አሁን ያለበትን ቦታ ማወቅ አልቻለም።",
+  "We couldn't match your position to an area in Ethiopia.": "አካባቢዎን በኢትዮጵያ ካሉ ቦታዎች ጋር ማዛመድ አልቻልንም።",
+  "The server took too long to answer. Check your connection and try again.": "አገልጋዩ ለመመለስ ረጅም ጊዜ ወሰደ። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
+  "We could not reach the server. Check your connection and try again.": "አገልጋዩን ማግኘት አልቻልንም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
+  "Some details are not valid. Check them and try again.": "አንዳንድ መረጃዎች ትክክል አይደሉም። ያረጋግጧቸው እና እንደገና ይሞክሩ።",
+  "Your session has ended. Please sign in again.": "ክፍለ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።",
+  "You do not have permission to do that.": "ይህን ለማድረግ ፈቃድ የለዎትም።",
+  "We could not find that.": "ይህን ማግኘት አልቻልንም።",
+  "That conflicts with something that already exists.": "ይህ አስቀድሞ ካለ ነገር ጋር ይጋጫል።",
+  "This was changed on another device. We loaded the latest version.": "ይህ በሌላ መሣሪያ ላይ ተቀይሯል። የቅርብ ጊዜውን ስሪት ጭነናል።",
+  "Too many tries. Please wait a moment and try again.": "ብዙ ጊዜ ሞክረዋል። እባክዎ ጥቂት ቆይተው እንደገና ይሞክሩ።",
+  "The server had a problem. Please try again in a moment.": "አገልጋዩ ችግር አጋጥሞታል። እባክዎ ትንሽ ቆይተው እንደገና ይሞክሩ።",
+  "Browser storage is full, so your last change was not saved. Remove old listings and try again.": "የአሳሹ ማከማቻ ሞልቷል፤ ስለዚህ የመጨረሻው ለውጥዎ አልተቀመጠም። የቆዩ ዝርዝሮችን ያስወግዱ እና እንደገና ይሞክሩ።",
+  "Your workspace has not finished loading from the server.": "የስራ ቦታዎ ከአገልጋዩ መጫኑን አልጨረሰም።",
+  "Your workspace has not finished loading.": "የስራ ቦታዎ መጫኑን አልጨረሰም።",
+  "TALK TO RENTERS & BUYERS": "ከተከራዮችና ከገዢዎች ጋር ይነጋገሩ",
+  "Never miss a due day again.": "የክፍያ ቀን በጭራሽ አያምልጥዎ።",
+  "Tell us your dates. We’ll do the remembering.": "ቀኖችዎን ይንገሩን፤ ማስታወሱን እኛ እንይዛለን።",
+  "Pay on time. Live worry-free.": "በጊዜ ይክፈሉ። ያለ ጭንቀት ይኑሩ።",
+  "Rent on time, home in peace.": "በጊዜ ይክፈሉ፣ በሰላም ይኑሩ።",
+  "Know your date. Own your move.": "ቀንዎን ያውቁ። እርምጃዎን ይቆጣጠሩ።",
+  "Enter at least one date.": "ቢያንስ አንድ ቀን ያስገቡ።",
+  "The rent due date should come before the contract ends.": "የኪራይ ክፍያ ቀን ውሉ ከማብቃቱ በፊት መሆን አለበት።",
+  "The contract end date has already passed.": "የውል ማብቂያ ቀኑ አስቀድሞ አልፏል።",
+  "Saved. We’ll remind you before the day.": "ተቀምጧል። ከዕለቱ በፊት እናስታውስዎታለን።",
+  "Your contract": "ውልዎ",
+  "Your rent is overdue": "የኪራይ ክፍያዎ ዘግይቷል",
+  "Your contract has ended": "ውልዎ አብቅቷል",
+  "Your rent is due tomorrow": "የኪራይ ክፍያዎ ነገ ነው",
+  "Your contract ends tomorrow": "ውልዎ ነገ ያበቃል",
+  "Your rent is due soon": "የኪራይ ክፍያዎ ቀርቧል",
+  "Your contract is ending soon": "ውልዎ ሊያበቃ ነው",
+  "Due date:": "የክፍያ ቀን፦",
+  "Contract end:": "የውል ማብቂያ፦",
+  "Edit your review": "ግምገማዎን ያርትዑ",
+  "Rate this home": "ይህን ቤት ደረጃ ይስጡ",
+  "Update review": "ግምገማ አዘምን",
+  "Post review": "ግምገማ ለጥፍ",
+  "Sign in to leave a review": "ግምገማ ለመስጠት ይግቡ",
+  "Choose a star rating.": "የኮከብ ደረጃ ይምረጡ።",
+  "Tell us whether you rented this home before.": "ይህን ቤት ከዚህ በፊት ተከራይተው እንደነበር ይንገሩን።",
+  "Could not switch mode. Try again.": "ሁነታውን መቀየር አልተቻለም። እንደገና ይሞክሩ።",
+  "Sign in to open your dashboard": "ዳሽቦርድዎን ለመክፈት ይግቡ",
+  "Sign in to see your listings": "ዝርዝሮችዎን ለማየት ይግቡ",
+  "Sign in to list a property": "ንብረት ለመመዝገብ ይግቡ",
+  "Sign in to see contacts and tenants": "ደንበኞችንና ተከራዮችን ለማየት ይግቡ",
+  "Sign in to see your notifications": "ማሳወቂያዎችዎን ለማየት ይግቡ",
+  "Sign in to open your profile": "መገለጫዎን ለመክፈት ይግቡ",
+  "Sign in to chat with owners/sellers": "ከባለቤቶች/ሻጮች ጋር ለመወያየት ይግቡ",
+  "Owner / seller helper": "የባለቤት/ሻጭ ረዳት",
+  "Renter / buyer helper": "የተከራይ/ገዢ ረዳት",
+  "New chat": "አዲስ ውይይት",
+  "Sign in to call the owner": "ባለቤቱን ለመደወል ይግቡ",
+  "Sign in to book a viewing": "ጉብኝት ለመያዝ ይግቡ",
+  "Viewing request added to your message. Press send to confirm.": "የጉብኝት ጥያቄ ወደ መልዕክትዎ ተጨምሯል። ለማረጋገጥ «ላክ» ን ይጫኑ።",
+  "Could not save that favorite. Check your connection and try again.": "ይህን ተወዳጅ ማስቀመጥ አልተቻለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
+  "Could not remove that favorite. Check your connection and try again.": "ይህን ተወዳጅ ማስወገድ አልተቻለም። ግንኙነትዎን ያረጋግጡ እና እንደገና ይሞክሩ።",
+  "Could not send your message.": "መልዕክትዎን መላክ አልተቻለም።",
+  "We could not load homes. Check your connection and refresh.": "ቤቶችን መጫን አልቻልንም። ግንኙነትዎን ያረጋግጡ እና ገጹን ያድሱ።",
+  "We could not save your changes to the server, so they exist only on this device for now.": "ለውጦችዎን ወደ አገልጋዩ ማስቀመጥ አልቻልንም፤ ለጊዜው በዚህ መሣሪያ ላይ ብቻ ናቸው።"
+  };
+ for(var k in B){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=B[k]; }
+ TOKS.unshift([/^Viewing rescheduled to (.+)$/g,'ጉብኝቱ ወደ $1 ተቀይሯል']);
+})();
+
 function trWin(win){
   try{
     var doc=win.document; if(!doc||!doc.body) return;
@@ -1167,19 +1368,20 @@ function trWin(win){
     var w=doc.createTreeWalker(doc.body,4,null), n;
     while((n=w.nextNode())){ var p=n.parentNode&&n.parentNode.nodeName; if(p==='SCRIPT'||p==='STYLE') continue; trNode(n); }
     trAttrs(doc);
-    if(win.__ybObs){ win.__ybObs.takeRecords(); win.__ybObs.observe(doc.body,{childList:true,subtree:true,characterData:true}); }
+    if(win.__ybObs){ win.__ybObs.takeRecords(); win.__ybObs.observe(doc.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS}); }
   }catch(e){}
 }
 var PERF='.yb-orbs i{filter:none!important;animation:none!important}'+'html:root main>section{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}'+'html:root.tx-anim svg,html:root.tx-anim svg *{transition:none!important}';
 var UNIFY='html[data-theme=light]:root{--bg:#F1F7FD;--bg2:#E6F0FA;--sky:#D8E8F6;--s1:rgba(255,255,255,.92);--s2:rgba(247,251,255,.96);--bd:rgba(20,70,120,.13);--bd2:rgba(20,70,120,.28);--tx:#0C2540;--tx2:#26425F;--mu:#58728D;--pn:255,255,255;--dk:255,255,255;--wh:20,70,120;--sh:25,80,140;--shd:25,80,140;--vg:226,240,252;--pb:#F8F9FB;--pp:#FFFFFF;--pl:rgba(11,27,46,.10);--hdr:rgba(248,249,251,.88)}html:root body>div:first-of-type:has(>.fx){background:radial-gradient(900px 480px at 85% -10%,rgba(var(--acr),.10),transparent 70%),var(--pb)!important}html:root:has(.fx),html:root:has(.fx) body{background:var(--pb)!important}html:root .fx::before,html:root .fx::after,html:root .fx>svg,html:root .fx i,html:root .fx u{display:none!important}html:root :is(b,strong){color:var(--act)}html:root:root:root:root [style*=\"#2F8F6B\"],html:root [style*=\"#3FAE86\"]{background:linear-gradient(160deg,color-mix(in srgb,var(--acd,var(--ac)) 78%,#000),color-mix(in srgb,var(--acd,var(--ac)) 38%,#000))!important}html:root:root:root:root [style*=\"#27775A\"]{background:linear-gradient(160deg,color-mix(in srgb,var(--acd,var(--ac)) 68%,#000),color-mix(in srgb,var(--acd,var(--ac)) 30%,#000))!important}html:root:root:root:root [style*=\"#1F6A50\"]{background:linear-gradient(160deg,color-mix(in srgb,var(--acd,var(--ac)) 58%,#000),color-mix(in srgb,var(--acd,var(--ac)) 24%,#000))!important}html:root:root:root:root [style*=\"height:170px\"]{background:radial-gradient(420px 220px at 18% 10%,rgba(255,255,255,.45),transparent 70%),linear-gradient(135deg,var(--acl,var(--ac)) 0%,var(--ac) 48%,var(--acd,var(--ac)) 100%)!important}html:root:root:root:root .av{background:linear-gradient(160deg,var(--acl,var(--ac)),var(--acd,var(--ac)))!important;color:var(--onac)}html:root :is(.card .price,.yb-price){color:var(--act)}html:root :is(.btn.p,.chip.sel,.day.sel,.act button.p,.seg button[aria-pressed=true],.tabs button[aria-pressed=true],.btn-gold,[style*=\"background:var(--ac)\"]){background-image:linear-gradient(180deg,var(--acl,var(--ac)),var(--ac))!important;background-color:var(--ac)!important;color:var(--onac)!important;border-color:var(--ac)!important}';
 var DARK2='html[data-theme=dark]:root{--bg:#0D0E12;--bg2:#13151B;--sky:#171A22;--s1:#14161C;--s2:#1C1F28;--bd:#292D38;--bd2:#3B4150;--tx:#F4F1EA;--tx2:#D6D2C8;--mu:#A39F96;--pn:20,22,28;--dk:10,11,14;--vg:4,5,8;--pb:#101218;--pp:rgba(255,255,255,.05);--pl:rgba(255,255,255,.09);--hdr:rgba(13,14,18,.80)}html[data-theme=dark] body::before{filter:blur(8px) brightness(.78) saturate(.9)!important}html[data-theme=dark] body::after{background:linear-gradient(180deg,rgba(8,9,13,.22),rgba(8,9,13,.52))!important}html[data-theme=dark]:root .fx::before{filter:blur(8px) brightness(.78) saturate(.9)!important}html[data-theme=dark]:root .fx::after{background:linear-gradient(180deg,rgba(8,9,13,.22),rgba(8,9,13,.52))!important}';
+var PHN="";/* v129: the old rule that hid the "Photo coming soon" label (and drew a viewfinder over the hut picture) is gone - the new quiet placeholder shows its own small label */
+var HEARTFILL='html .heart[style*=\"#FF8A80\"] svg,html .heart[style*=\"rgba(58,27,25\"] svg,html .heart[aria-pressed=true] svg,html .heart.on svg,html [data-yb-fav][aria-pressed=true] svg{fill:#E53935!important;stroke:#E53935!important;transition:fill .2s ease,stroke .2s ease,transform .2s ease}html .heart[style*=\"#FF8A80\"] svg path,html .heart[style*=\"rgba(58,27,25\"] svg path,html .heart[aria-pressed=true] svg path,html .heart.on svg path,html [data-yb-fav][aria-pressed=true] svg path{fill:#E53935!important;stroke:#E53935!important}';
 var GLASS_HEADER='html body #ybH{position:sticky!important;top:0!important;z-index:50!important;isolation:isolate!important;background:rgba(255,255,255,.34)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.55)!important;box-shadow:0 10px 30px -16px rgba(20,30,50,.28)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;backdrop-filter:blur(22px) saturate(180%)!important}html body #ybH .hb{background:transparent!important;border-color:transparent!important;box-shadow:none!important}html[data-theme=dark] body #ybH{background:rgba(22,24,32,.38)!important;border-bottom-color:rgba(255,255,255,.14)!important;box-shadow:0 10px 30px -16px rgba(0,0,0,.6)!important}html body #ybH .mm{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;backdrop-filter:blur(22px) saturate(180%)!important}html[data-theme=dark] body #ybH .mm{background:rgba(22,24,32,.82)!important}@media(max-width:700px){html body #ybH{top:0!important;border-radius:0!important}}';
-var PHN=".yb-phn{display:none !important}/* v94: placeholder photo label - viewfinder frame, camera badge, friendly caption */.yb-phn{flex-direction:column !important;gap:9px !important;background:linear-gradient(180deg,rgba(8,10,14,.10),rgba(8,10,14,.42)) !important;font:800 12px/1.2 Manrope,system-ui,sans-serif !important;letter-spacing:.16em !important;text-transform:uppercase !important;text-shadow:0 1px 8px rgba(0,0,0,.55) !important;overflow:hidden !important;white-space:nowrap !important;text-align:center !important}.yb-phn::before{content:'';flex:none;width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18) url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%208h3l1.6-2h6.8L17%208h3a1%201%200%200%201%201%201v9a1%201%200%200%201-1%201H4a1%201%200%200%201-1-1V9a1%201%200%200%201%201-1z%27%2F%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2713%27%20r%3D%273.6%27%2F%3E%3C%2Fsvg%3E) center/24px no-repeat;border:1px solid rgba(255,255,255,.55);box-shadow:0 0 0 7px rgba(255,255,255,.10);animation:ybphp 2.6s ease-in-out infinite}.yb-phn::after{content:'';position:absolute;inset:20% 12%;pointer-events:none;opacity:.85;background:linear-gradient(#fff,#fff) top left/20px 2px no-repeat,linear-gradient(#fff,#fff) top left/2px 20px no-repeat,linear-gradient(#fff,#fff) top right/20px 2px no-repeat,linear-gradient(#fff,#fff) top right/2px 20px no-repeat,linear-gradient(#fff,#fff) bottom left/20px 2px no-repeat,linear-gradient(#fff,#fff) bottom left/2px 20px no-repeat,linear-gradient(#fff,#fff) bottom right/20px 2px no-repeat,linear-gradient(#fff,#fff) bottom right/2px 20px no-repeat}@keyframes ybphp{0%,100%{box-shadow:0 0 0 7px rgba(255,255,255,.10)}50%{box-shadow:0 0 0 11px rgba(255,255,255,.04)}}@media (prefers-reduced-motion:reduce){.yb-phn::before{animation:none}}";
-function ybDark2(win){ try{ var d=win.document; if(!d.head||d.getElementById('yb-dark2')) return; var st=d.createElement('style'); st.id='yb-dark2'; st.textContent=PERF+DARK2+UNIFY+GLASS_HEADER+PHN; d.head.appendChild(st); }catch(e){} }
+function ybDark2(win){ try{ var d=win.document; if(!d.head||d.getElementById('yb-dark2')) return; var st=d.createElement('style'); st.id='yb-dark2'; st.textContent=PERF+DARK2+UNIFY+GLASS_HEADER+PHN+HEARTFILL; d.head.appendChild(st); }catch(e){} }
 function ybToastUX(win){try{
  var d=win.document,root=d.documentElement;if(!d.body||d.getElementById('yb-toast-ux'))return;
  var css=d.createElement('style');css.id='yb-toast-ux';css.textContent='.toast,#toast,#ntToast,#chtoast,.yb-toast{top:var(--yb-toast-top,88px)!important;bottom:auto!important;left:50%!important;right:auto!important;z-index:2147483002!important;max-width:min(560px,calc(100vw - 28px))!important;box-sizing:border-box!important;padding-right:48px!important;transform:translate(-50%,0)!important;pointer-events:auto!important}.yb-toast-dismiss{position:absolute!important;top:6px!important;right:6px!important;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;padding:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.14)!important;color:inherit!important;font:600 20px/1 system-ui,sans-serif!important;cursor:pointer!important;opacity:.88!important}.yb-toast-dismiss:hover{background:rgba(255,255,255,.24)!important;opacity:1!important}.yb-toast-dismiss:focus-visible{outline:2px solid currentColor!important;outline-offset:2px!important}@media(max-width:600px){.toast,#toast,#ntToast,#chtoast,.yb-toast{max-width:calc(100vw - 20px)!important}}';d.head.appendChild(css);
- var timer=0, seen=new WeakMap(), selector='.toast,#toast,#ntToast,#chtoast,.yb-toast';
+ var seen=new WeakMap(),selector='.toast,#toast,#ntToast,#chtoast,.yb-toast';
  function headerTop(){var h=d.querySelector('header#ybH,header#top');if(!h)return 16;var r=h.getBoundingClientRect();return Math.max(16,Math.ceil(r.bottom+12));}
  function place(){root.style.setProperty('--yb-toast-top',headerTop()+'px');}
  function active(el){return !!(el.classList.contains('on')||el.classList.contains('show')||el.style.display==='block'||(el.getAttribute('role')&&el.style.position==='fixed'&&el.isConnected));}
@@ -1196,8 +1398,7 @@ function ybToastUX(win){try{
  }
  var obs=new win.MutationObserver(function(records){place();records.forEach(function(r){var t=r.target;if(t.nodeType===1)prepare(t);if(r.addedNodes)Array.prototype.forEach.call(r.addedNodes,function(n){if(n.nodeType!==1)return;prepare(n);n.querySelectorAll&&n.querySelectorAll(selector).forEach(prepare)});});});
  obs.observe(d.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']});
- place();win.addEventListener('resize',place);win.addEventListener('scroll',place,{passive:true});
- d.querySelectorAll(selector).forEach(prepare);
+ place();win.addEventListener('resize',place);win.addEventListener('scroll',place,{passive:true});d.querySelectorAll(selector).forEach(prepare);
  }catch(e){}}
 
 /* ===== v103: one account, two modes (Renter/Buyer and Owner/Seller) =====
@@ -1884,8 +2085,21 @@ var SKDIR=1,SKN=0,NOSKIP=false;
  function toast(){
   css(); var old=document.getElementById('ybTourToast'); if(old) old.remove();
   var t=document.createElement('div'); t.id='ybTourToast'; t.setAttribute('role','status'); t.style.cssText=palette();
-  t.textContent=UI[am()?'am':'en'].toast; document.body.appendChild(t);
-  clearTimeout(toastT); toastT=setTimeout(function(){ try{ t.remove(); }catch(e){} },9000);
+  t.style.cssText+=';display:flex;align-items:flex-start;gap:12px;padding-right:10px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none';
+  var tp=document.createElement('span'); tp.style.cssText='flex:1;min-width:0'; tp.textContent=UI[am()?'am':'en'].toast; t.appendChild(tp);
+  var tx=document.createElement('button'); tx.type='button'; tx.setAttribute('aria-label',am()?'\u12DD\u130B':'Dismiss');
+  tx.style.cssText='flex:none;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:rgba(128,128,128,.22);color:inherit;cursor:pointer;display:grid;place-items:center';
+  tx.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  t.appendChild(tx); document.body.appendChild(t);
+  function gone(){ clearTimeout(toastT); try{ t.remove(); }catch(e){} }
+  function fly(dx){ t.style.transition='transform .22s ease,opacity .22s ease'; t.style.transform='translateX(calc(-50% + '+(dx>=0?500:-500)+'px))'; t.style.opacity='0'; setTimeout(gone,220); }
+  tx.onclick=function(){ fly(0); };
+  var sx=0, sd=false;
+  t.addEventListener('pointerdown',function(e){ if(e.target.closest('button')) return; sd=true; sx=e.clientX; t.style.transition='none'; clearTimeout(toastT); try{ t.setPointerCapture(e.pointerId); }catch(x){} });
+  t.addEventListener('pointermove',function(e){ if(!sd) return; var dx=e.clientX-sx; t.style.transform='translateX(calc(-50% + '+dx+'px))'; t.style.opacity=String(1-Math.min(Math.abs(dx)/320,.8)); });
+  function up(e){ if(!sd) return; sd=false; var dx=e.clientX-sx; if(Math.abs(dx)>70){ fly(dx); } else { t.style.transition='transform .2s ease,opacity .2s ease'; t.style.transform=''; t.style.opacity=''; toastT=setTimeout(gone,5000); } }
+  t.addEventListener('pointerup',up); t.addEventListener('pointercancel',up);
+  clearTimeout(toastT); toastT=setTimeout(gone,9000);
  }
  /* kind: 'done' (finished), 'skip' (the person chose to skip), 'silent' (page changed underneath it) */
  function end(kind){ SKDIR=1; SKN=0;
@@ -2657,9 +2871,8 @@ window.YB_LIVE=(function(){
  return {on:on,boot:boot,afterAuth:afterAuth,start:start,stop:stop,has:has,fetchOne:fetchOne,openFor:openFor,bookViewing:bookViewing,send:send,opened:opened,view:view,refreshChat:loadThreads,reloadPages:reloadPages,map:mapListing,loadListings:loadListings};
 })();
 window.addEventListener('yb:unauthorized',function(){
- var wasOnPublicPage=(CUR==='landing'||CUR==='home'||CUR==='search'||CUR==='listing');
  if(!ybUserNow()) return;
- if(!wasOnPublicPage) ybNote('Your session has ended. Please sign in again.');
+ ybNote('Your session has ended. Please sign in again.');
  ybSignOut({skipServer:true});
 });
 window.addEventListener('yb:savefailed',function(e){

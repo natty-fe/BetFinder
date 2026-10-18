@@ -531,7 +531,7 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
 /* compact renter/owner */html body #sg .rt{gap:8px;margin:0 0 6px}html body #sg .rt button{height:38px!important;gap:6px!important;padding:0 28px 0 8px!important;border-radius:12px!important;font-size:max(12px,.85rem)!important}html body #sg .rt button svg{width:24px!important;height:24px!important;padding:5px!important;border-radius:8px!important}html body #sg .rt button::after{right:9px!important;width:14px!important;height:14px!important;margin-top:-7px!important}html body #sg .rt button[aria-pressed=true]::after{background-size:9px!important}html body #sg .rt button[aria-pressed=true]{box-shadow:0 0 0 2px rgba(var(--acr),.2)!important}html body #sg .sg-desc{margin:2px 0 10px!important;font-size:max(12px,.8rem)!important}html body #sg .sg-sw{margin:12px 0 0!important;font-size:max(12px,.92rem)!important}
 /* footer: brand + contact only */html body footer .fgrid{grid-template-columns:minmax(0,1fr) auto!important;column-gap:64px!important}html body footer .fgrid .fr{grid-column:1/-1!important}@media(max-width:700px){html body footer .fgrid{grid-template-columns:1fr!important}}
 /* professional footer */html body footer div.fgrid{display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important;gap:36px 80px!important;width:100%!important;max-width:none!important;margin:0!important;padding:56px max(28px,calc((100% - 1180px)/2)) 0!important;box-sizing:border-box!important;align-items:start!important}html body footer div.fgrid .fb{display:flex!important;flex-direction:column!important;align-items:flex-start!important}html body footer div.fgrid .fb p{max-width:360px!important;margin:16px 0 0!important;font-size:max(12px,.98rem)!important;line-height:1.6!important}html body footer div.fgrid .fb .soc{display:flex!important;gap:10px!important;margin:22px 0 0!important}html body footer div.fgrid .soc a{width:42px!important;height:42px!important}html body footer div.fgrid .soc a svg{width:19px!important;height:19px!important}html body footer div.fgrid .fc{display:flex!important;flex-direction:column!important;max-width:420px!important;width:100%!important;justify-self:end!important}html body footer div.fgrid .fc h4{margin:0 0 12px!important;font-size:max(12px,.78rem)!important;letter-spacing:.14em!important;text-transform:uppercase!important}html body footer div.fgrid .fc .ct{display:flex!important;align-items:center!important;gap:14px!important;padding:12px 0!important;margin:0!important;border-top:1px solid rgba(var(--acr),.2)!important;font-size:1rem!important;font-weight:600!important}html body footer div.fgrid .fc .ct:last-child{border-bottom:1px solid rgba(var(--acr),.2)!important}html body footer div.fgrid .fc .ct svg{flex:none!important;width:38px!important;height:38px!important;padding:10px!important;box-sizing:border-box!important;border-radius:50%!important;background:rgba(var(--acr),.14)!important}html body footer div.fgrid .fr{grid-column:1/-1!important;margin-top:8px!important;padding:20px 0 28px!important;border-top:1px solid rgba(var(--acr),.2)!important;font-size:max(12px,.88rem)!important}@media(max-width:760px){html body footer div.fgrid{grid-template-columns:1fr!important;gap:28px!important;padding:40px 20px 0!important}html body footer div.fgrid .fc{justify-self:stretch!important;max-width:none!important}}
-</style><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=123"></head><body>
+</style><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
 <div class="flag" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="top" id="top">
  <div class="wrap bar">
@@ -1206,7 +1206,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  /* ---------- verification code step ---------- */
  var vq=null, rsT=0;
  var VHIDE=['rt','sgRole','roleDesc','fgNote','gName','gId','gPhone','gEmail','gLoc','gPw','gPw2','pwMatch','pwRules','gForgot'];
- function liveOn(){ try{ return !!(P.YB_CONFIG&&P.YB_CONFIG.apiBase); }catch(e){ return false; } }
+ function liveOn(){ try{ return !!(P.YB_API&&P.YB_API.live); }catch(e){ return false; } }
  function busy(on){ var b=$('#mGo'); if(b){ b.disabled=!!on; b.style.opacity=on?'.6':''; } }
  function realCodes(){ return typeof P.YB_SEND_CODE==='function' && typeof P.YB_CHECK_CODE==='function'; }
  function tr(s){ try{ return P.trText?P.trText(s):s; }catch(e){ return s; } }
@@ -1249,7 +1249,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
     enterApp(true);
    },function(e){
     busy(false);
-    if(e.code==='code_not_verified'||e.status===422){ vq.idx=0; startVerify(); setTimeout(function(){ fail('Please verify your email to finish.','#fCode'); },80); return; }
+    if(e.code==='code_not_verified'||e.status===422){ vq.idx=0; startVerify(); setTimeout(function(){ fail('Please verify your email and phone again to finish.','#fCode'); },80); return; }
     if(e.status===409||/taken/.test(e.code||'')){ var d2=vq.d; vq=null; clearInterval(rsT); setMode('up'); fail(e.message||'An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
     fail(e.message||'We could not create your account. Try again.','#fCode');
    });
@@ -1311,8 +1311,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
    if(!pc.own){ fail("Password can't contain your email or phone number.",'#fPw'); return; }
    if(pw!==$('#fPw2').value){ fail("Passwords don't match.",'#fPw2'); return; }
    if(!liveOn()&&acctExists(email,phone)){ fail('An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
-   /* Email is the single verification channel. The phone number remains contact information. */
-   vq={queue:['email'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal}};
+   vq={queue:['email','phone'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal}};
    /* verification: required whenever a backend is set (the server rejects an unverified sign-up with 422 code_not_verified); in demo mode only when demoMode is on */
    if(liveOn()||(demoOn()&&!(P.YB_CONFIG&&P.YB_CONFIG.requireVerification===false))){ startVerify(); } else { finishSignup(); }
    return;
@@ -1325,7 +1324,6 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   if(!pw){ fail('Enter your password.','#fPw'); return; }
   if(Date.now()<lockUntil){ fail('Too many attempts. Please wait a moment and try again.','#fPw'); return; }
   if(liveOn()){
-   if(!(P.YB_API&&P.YB_API.signIn)){ fail('The sign-in service is still loading. Please try again in a moment.','#fId'); return; }
    busy(true);
    P.YB_API.signIn({id:isMail?em2:ph2,password:pw}).then(function(r){
     busy(false); bad=0; user=P.ybMapUser(r.user,role); enterApp(false);
