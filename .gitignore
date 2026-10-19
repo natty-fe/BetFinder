@@ -1,23 +1,23 @@
-betfinder-app/.dart_tool/
-betfinder-app/.idea/
-betfinder-app/build/
-betfinder-app/env/
-betfinder-app/supabase/.temp/
-betfinder-app/*.iml
-betfinder-app/.flutter-plugins
-betfinder-app/.flutter-plugins-dependencies
-betfinder-app/.packages
-betfinder-app/*.log
+yenebet-app/.dart_tool/
+yenebet-app/.idea/
+yenebet-app/build/
+yenebet-app/env/
+yenebet-app/supabase/.temp/
+yenebet-app/*.iml
+yenebet-app/.flutter-plugins
+yenebet-app/.flutter-plugins-dependencies
+yenebet-app/.packages
+yenebet-app/*.log
 
-betfinder-backend/node_modules/
-betfinder-backend/.env
-betfinder-backend/*.log
+yenebet-backend/node_modules/
+yenebet-backend/.env
+yenebet-backend/*.log
 
 .DS_Store
 Thumbs.db
 
 # Local packages, archives, and extracted UI reference bundles.
-betfinder-app/node_modules/
+yenebet-app/node_modules/
 *.rar
 _yenebet_v128_source/
 yenebet_v128_audit/

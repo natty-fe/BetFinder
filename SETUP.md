@@ -1,4 +1,4 @@
-# BetFinder - Project Setup
+# Yenebet - Project Setup
 
 Covers linking Supabase, applying the database schema, and running both
 the Flutter app and the Node backend locally.
@@ -24,7 +24,7 @@ Never put the service role key or JWT secret in the Flutter app.
 Requires the Supabase CLI.
 
 ```bash
-cd betfinder-app
+cd yenebet-app
 supabase init
 supabase link --project-ref <your-project-ref>
 supabase db push
@@ -91,7 +91,7 @@ Set:
 ```text
 Enable custom SMTP: ON
 Sender email: no-reply@your-domain.com
-Sender name: BetFinder
+Sender name: Yenebet
 SMTP host: smtp-relay.brevo.com
 SMTP port: 587
 SMTP username: your Brevo SMTP login
@@ -107,7 +107,7 @@ your sending domain to improve deliverability.
 ## 4. Run the Flutter app
 
 ```bash
-cd betfinder-app
+cd yenebet-app
 flutter pub get
 flutter gen-l10n
 flutter run \
@@ -119,7 +119,7 @@ flutter run \
 ## 5. Run the backend
 
 ```bash
-cd betfinder-backend
+cd yenebet-backend
 cp .env.example .env
 npm install
 npm run dev
@@ -156,11 +156,11 @@ Current free-tier notes as of August 2026:
 
 ## 5.2 Deploy backend to Vercel
 
-Push this repository to GitHub, then import `betfinder-backend` as a
+Push this repository to GitHub, then import `yenebet-backend` as a
 Vercel project. Set the Vercel root directory to:
 
 ```text
-betfinder-backend
+yenebet-backend
 ```
 
 Add these environment variables in Vercel Project Settings:
@@ -197,7 +197,7 @@ Expected response:
 Apply migrations before using property endpoints:
 
 ```bash
-cd betfinder-app
+cd yenebet-app
 supabase db push
 ```
 
