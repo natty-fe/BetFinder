@@ -1213,7 +1213,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  function demoOn(){ try{ return !!(P.YB_CONFIG&&P.YB_CONFIG.demoMode); }catch(e){ return false; } }
  function sendCode(done){
   var ch='email', addr=vq.d.email;
-  if(realCodes()){ Promise.resolve(P.YB_SEND_CODE(ch,addr)).then(function(info){ done(true,info||{}); },function(){ done(false); }); return; }
+  if(realCodes()){ Promise.resolve(P.YB_SEND_CODE(ch,addr)).then(function(info){ done(true,info||{}); },function(error){ done(false,error); }); return; }
   if(!demoOn()){ done(false); return; }
   var a=new Uint32Array(1); window.crypto.getRandomValues(a);
   vq.code=String(100000+a[0]%900000); vq.exp=Date.now()+10*60*1000; vq.tries=0; done(true,{expiresInSec:600,resendAfterSec:60});
@@ -1227,6 +1227,11 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   function paint(){ var m=Math.floor(left/60),s=left%60; $('#cdExpiry').textContent=left>0?'This code expires in '+m+':'+String(s).padStart(2,'0')+'.':'This code has expired. Resend a new email code.'; }
   paint(); expT=setInterval(function(){ left--; paint(); if(left<=0) clearInterval(expT); },1000);
  }
+ function codeSendFailed(error){
+  clearInterval(rsT); $('#rsWait').hidden=true; $('#cdResend').hidden=false;
+  $('#cdResend').textContent='Try sending email again';
+  fail((error&&error.message)||'We could not send the verification email. Check the sender configuration and try again.','#fCode');
+ }
  function startVerify(){
   var addr=vq.d.email;
   mode='verify'; dlg.setAttribute('data-mode','verify');
@@ -1237,8 +1242,8 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   $('#cdWhat').textContent='Enter the 6-digit code we sent to your email.';
   $('#cdTo').textContent=addr; $('#fCode').value='';
   $('#cdDemo').hidden=realCodes()||!demoOn();
-  sendCode(function(ok,info){
-   if(!ok){ fail('We could not send the code. Check your connection and try again.','#fCode'); return; }
+  sendCode(function(ok,info,error){
+   if(!ok){ codeSendFailed(error); return; }
    $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); setTimeout(function(){ $('#fCode').focus(); },30);
   });
  }
@@ -1354,7 +1359,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  $('#emFix').addEventListener('click',function(){ $('#fEmail').value=this.textContent; emailLive(true); $('#mErr').textContent=''; });
  $('#fPw').addEventListener('input',pwRulesLive);
  $('#fCode').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); });
- $('#cdResend').addEventListener('click',function(){ if(!vq) return; sendCode(function(ok,info){ if(!ok){ fail('We could not resend the email code. Check your connection and try again.','#fCode'); return; } $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); $('#fCode').value=''; $('#fCode').focus(); note('A new email code was sent.'); }); });
+ $('#cdResend').addEventListener('click',function(){ if(!vq) return; sendCode(function(ok,info,error){ if(!ok){ codeSendFailed(error); return; } $('#cdResend').textContent='Resend email code'; $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); $('#fCode').value=''; $('#fCode').focus(); note('A new email code was sent.'); }); });
  $('#cdBack').addEventListener('click',function(){ var p2=$('#fPw2').value; clearInterval(rsT); clearInterval(expT); vq=null; setMode('up'); $('#fPw2').value=p2; pwLive(); pwRulesLive(); });
  $('#eye2').addEventListener('click',function(){ var p=$('#fPw2'),s=p.type==='password'; p.type=s?'text':'password'; this.setAttribute('aria-label',s?'Hide password':'Show password'); this.classList.toggle('on',s); });
  function pwLive(){ var m=$('#pwMatch'),a=$('#fPw').value,b=$('#fPw2').value; if(mode!=='up'||!b){ m.textContent=''; return; } var ok=a===b; m.textContent=ok?tr('Passwords match'):tr("Passwords don't match."); m.style.color=ok?'#2FA96B':'var(--err,#E5604F)'; }

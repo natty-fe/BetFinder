@@ -562,7 +562,15 @@ yenebetRouter.post('/auth/code/send', async (req, res) => {
   if (error) return fail(res, 500, 'Could not create verification code.');
   if (!env.YENEBET_DEV_VERIFICATION_CODE) {
     try { await sendBrevoEmail(body.to, 'Your Yene Bet verification code', verificationHtml(code)); }
-    catch { return fail(res, 502, 'We could not send the verification email. Try again later.', 'email_delivery_failed'); }
+    catch (error) {
+      // Keep recipient addresses and API credentials out of logs, but retain Brevo's
+      // response code/message so a deployment can be configured correctly.
+      console.error('Brevo verification email failed', {
+        status: error?.status ?? null,
+        detail: String(error?.detail ?? error?.message ?? 'unknown error').slice(0, 500),
+      });
+      return fail(res, 502, 'We could not send the verification email. Check the sender configuration and try again.', 'email_delivery_failed');
+    }
   }
   res.json({ sent: true, expiresInSec: 600, resendAfterSec: 60 });
 });
@@ -639,7 +647,19 @@ async function emailForPhone(phone) {
   return profile?.contact_email?.toLowerCase() || null;
 }
 function codeHash(channel, destination, code) { return crypto.createHash('sha256').update(`${channel}:${destination}:${code}`).digest('hex'); }
-async function sendBrevoEmail(email, subject, htmlContent) { const response = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'Content-Type': 'application/json', 'api-key': env.BREVO_API_KEY }, body: JSON.stringify({ sender: { name: env.BREVO_SENDER_NAME, email: env.BREVO_SENDER_EMAIL }, to: [{ email }], subject, htmlContent }) }); if (!response.ok) throw new Error(`Brevo delivery failed (${response.status}).`); }
+async function sendBrevoEmail(email, subject, htmlContent) {
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'api-key': env.BREVO_API_KEY },
+    body: JSON.stringify({ sender: { name: env.BREVO_SENDER_NAME, email: env.BREVO_SENDER_EMAIL }, to: [{ email }], subject, htmlContent }),
+  });
+  if (response.ok) return;
+
+  const error = new Error(`Brevo delivery failed (${response.status}).`);
+  error.status = response.status;
+  error.detail = (await response.text()).slice(0, 500);
+  throw error;
+}
 function verificationHtml(code) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Verify your email</h2><p>Your Yene Bet verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${code}</p><p>This code expires in 10 minutes.</p></div>`; }
 function passwordResetHtml(link) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Reset your password</h2><p>Use the secure link below to reset your Yene Bet password.</p><p><a href="${link}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p></div>`; }
 function optionalUser(req, res, next) { const header = req.headers.authorization ?? ''; if (!header) return next(); return authenticate(req, res, (error) => { if (error) return next(); return next(); }); }
