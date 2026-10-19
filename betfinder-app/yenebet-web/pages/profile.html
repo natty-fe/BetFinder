@@ -277,7 +277,7 @@ html main{max-width:calc(1040px + var(--fp)*1500px) !important}
 .pf-l{padding-right:40px;display:flex;flex-direction:column;gap:30px}
 .pf-r{padding-left:40px;border-left:1px solid var(--bd);display:flex;flex-direction:column;gap:26px}
 .pf-sec{display:flex;flex-direction:column;gap:14px;min-width:0}
-.pf-view{display:grid;grid-template-columns:62px 1fr;gap:12px 16px;align-items:center}
+.pf-view{display:grid;grid-template-columns:62px 1fr;gap:12px 16px;align-items:center}.pf-view[hidden]{display:none!important}
 .pf-date{width:62px;padding:8px 0;border-radius:16px;background:var(--ac);color:#04201A;text-align:center;flex:none}
 .pf-btns{display:flex;gap:10px;flex-wrap:wrap;grid-column:2}
 .pf-btns .btn{padding-left:18px;padding-right:18px}
@@ -956,7 +956,7 @@ html[data-theme=dark] #ybDel .dbox{background:#1a1f2b}
  };
  setTimeout(window.ybOpenEditLoc,150);
 })();</script>
-<script id="yb-viewing">(function(){
+<script id="yb-viewing" type="application/x-yenebet-retired">(function(){
 var P=window.parent, KEY='yb_viewing';
 var card=document.querySelector('.pf-view'); if(!card) return;
 var btns=card.querySelectorAll('.pf-btns .btn'), rb=btns[0], db=btns[1];
