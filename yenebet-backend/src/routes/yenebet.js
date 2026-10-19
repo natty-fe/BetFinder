@@ -577,7 +577,13 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
   if (!env.YENEBET_DEV_VERIFICATION_CODE && (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL)) return fail(res, 503, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
   const hash = codeHash(body.channel, email, code);
   const { error } = await supabaseAdmin.from('yenebet_verification_codes').insert({ channel: body.channel, destination: email, code_hash: hash, expires_at: new Date(Date.now() + 600000).toISOString() });
-  if (error) return fail(res, 500, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
+  if (error) {
+    console.error('Verification code storage failed', {
+      code: error.code ?? null,
+      detail: String(error.message ?? 'unknown error').slice(0, 500),
+    });
+    return fail(res, 500, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
+  }
   if (!env.YENEBET_DEV_VERIFICATION_CODE) {
     try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
     catch (error) {

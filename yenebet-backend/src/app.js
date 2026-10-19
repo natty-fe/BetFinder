@@ -13,6 +13,10 @@ import { NotFoundError } from './utils/AppError.js';
 
 export function createApp() {
   const app = express();
+  // Vercel terminates the public connection and forwards the original client IP.
+  // Trust only that immediate proxy so rate limiting uses the visitor IP instead
+  // of rejecting valid requests that include X-Forwarded-For.
+  app.set('trust proxy', 1);
   const allowedOrigins = new Set(
     [env.YENEBET_WEB_ORIGIN, 'https://yenebet.vercel.app'].filter(Boolean)
   );
