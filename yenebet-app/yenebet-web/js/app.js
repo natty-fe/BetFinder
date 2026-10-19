@@ -165,7 +165,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Get it on":"በዚህ ያግኙ","Download on the":"ያውርዱ በ","Coming soon":"በቅርቡ"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="143";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="144";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -569,7 +569,7 @@ window.YB_API=(function(){
   changePassword:function(cur,next){ return req('POST','/auth/password',{current:cur,next:next}); },
   forgotPassword:function(email){ return req('POST','/auth/password/forgot',{email:email}); },
   resetPassword:function(token,next){ return req('POST','/auth/password/reset',{token:token,next:next}); },
-  sendCode:function(channel,to){ return req('POST','/auth/code/send',{channel:channel,to:to}); },
+  sendCode:function(channel,to,phone){ return req('POST','/auth/code/send',{channel:channel,to:to,phone:phone}); },
   checkCode:function(channel,to,code){ return req('POST','/auth/code/check',{channel:channel,to:to,code:code}).then(function(r){ return !!(r&&r.valid); }); },
   /* public listings */
   searchListings:function(q){ return req('GET','/listings'+qs(q)).then(function(r){ return Array.isArray(r)?{items:r,nextCursor:null}:(r||{items:[]}); }); },
@@ -617,7 +617,7 @@ function ybLoadCalendarPreference(){
 }
 /* the sign-up code step already looks for these two hooks; they exist only in live mode so demo mode keeps its on-screen code */
 if(window.YB_API.live){
- window.YB_SEND_CODE=function(ch,to){ return YB_API.sendCode(ch,to); };
+ window.YB_SEND_CODE=function(ch,to,phone){ return YB_API.sendCode(ch,to,phone); };
  window.YB_CHECK_CODE=function(ch,to,code){ return YB_API.checkCode(ch,to,code); };
 }
 

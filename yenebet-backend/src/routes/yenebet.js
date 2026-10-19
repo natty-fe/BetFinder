@@ -489,32 +489,42 @@ yenebetRouter.post('/auth/signup', async (req, res, next) => {
       loc: z.unknown().optional(),
     }), req.body, res);
     if (!body) return;
-    const { data: verified, error: verificationError } = await supabaseAdmin.from('yenebet_verification_codes').select('verified_at').eq('channel', 'email').eq('destination', body.email.toLowerCase()).not('verified_at', 'is', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const email = body.email.toLowerCase();
+    const phone = normalizedPhone(body.phone);
+    if (!/^09\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
+    const conflict = await signupIdentifierConflict(email, phone);
+    if (conflict) return fail(res, 409, conflict === 'email' ? 'An account with this email already exists.' : 'An account with this phone number already exists.', `${conflict}_taken`);
+    const { data: verified, error: verificationError } = await supabaseAdmin.from('yenebet_verification_codes').select('verified_at').eq('channel', 'email').eq('destination', email).not('verified_at', 'is', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (verificationError) throw verificationError;
     if (!verified) return fail(res, 422, 'Verify your email before creating an account.', 'code_not_verified');
     const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
-      email: body.email, password: body.password, email_confirm: true,
+      email, password: body.password, email_confirm: true,
       user_metadata: {
         full_name: body.fullName,
-        phone: body.phone,
-        phone_number: body.phone,
-        contact_email: body.email.toLowerCase(),
+        phone,
+        phone_number: phone,
+        contact_email: email,
         loc: body.loc ?? null,
       },
     });
     if (createError || !created.user) {
       if (createError?.message?.toLowerCase().includes('already')) return fail(res, 409, 'An account with this email already exists.', 'email_taken');
+      if (/yenebet_phone_taken/i.test(createError?.message ?? '')) return fail(res, 409, 'An account with this phone number already exists.', 'phone_taken');
       throw createError;
     }
     const { error: profileError } = await supabaseAdmin.from('profiles').upsert({
       id: created.user.id,
       full_name: body.fullName,
       role: roleToDb(body.role),
-      phone_number: body.phone,
-      contact_email: body.email.toLowerCase(),
+      phone_number: phone,
+      contact_email: email,
     });
-    if (profileError) throw profileError;
-    const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({ email: body.email, password: body.password });
+    if (profileError) {
+      if (/yenebet_phone_taken/i.test(profileError.message ?? '')) return fail(res, 409, 'An account with this phone number already exists.', 'phone_taken');
+      if (/yenebet_email_taken/i.test(profileError.message ?? '')) return fail(res, 409, 'An account with this email already exists.', 'email_taken');
+      throw profileError;
+    }
+    const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({ email, password: body.password });
     if (sessionError || !sessionData.session) throw sessionError ?? new Error('Account was created but could not sign in.');
     res.status(201).json(sessionResponse(sessionData.session, await webUser(created.user.id)));
   } catch (error) { next(error); }
@@ -553,15 +563,23 @@ yenebetRouter.delete('/me', async (req, res, next) => {
     res.status(204).end();
   } catch (error) { next(error); }
 });
-yenebetRouter.post('/auth/code/send', async (req, res) => {
-  const body = parse(z.object({ channel: z.literal('email'), to: z.string().trim().email().max(180) }), req.body, res); if (!body) return;
+yenebetRouter.post('/auth/code/send', async (req, res, next) => {
+  try {
+  const body = parse(z.object({ channel: z.literal('email'), to: z.string().trim().email().max(180), phone: z.string().trim().min(6).max(40).optional() }), req.body, res); if (!body) return;
+  const email = body.to.toLowerCase();
+  if (body.phone) {
+    const phone = normalizedPhone(body.phone);
+    if (!/^09\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
+    const conflict = await signupIdentifierConflict(email, phone);
+    if (conflict) return fail(res, 409, conflict === 'email' ? 'An account with this email already exists. Sign in instead.' : 'An account with this phone number already exists. Use a different number or sign in instead.', `${conflict}_taken`);
+  }
   const code = env.YENEBET_DEV_VERIFICATION_CODE ?? String(crypto.randomInt(100000, 1000000));
   if (!env.YENEBET_DEV_VERIFICATION_CODE && (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL)) return fail(res, 503, 'Email verification is not configured. Add Brevo server credentials.', 'verification_unavailable');
-  const hash = codeHash(body.channel, body.to, code);
-  const { error } = await supabaseAdmin.from('yenebet_verification_codes').insert({ channel: body.channel, destination: body.to.toLowerCase(), code_hash: hash, expires_at: new Date(Date.now() + 600000).toISOString() });
+  const hash = codeHash(body.channel, email, code);
+  const { error } = await supabaseAdmin.from('yenebet_verification_codes').insert({ channel: body.channel, destination: email, code_hash: hash, expires_at: new Date(Date.now() + 600000).toISOString() });
   if (error) return fail(res, 500, 'Could not create verification code.');
   if (!env.YENEBET_DEV_VERIFICATION_CODE) {
-    try { await sendBrevoEmail(body.to, 'Your Yene Bet verification code', verificationHtml(code)); }
+    try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
     catch (error) {
       // Keep recipient addresses and API credentials out of logs, but retain Brevo's
       // response code/message so a deployment can be configured correctly.
@@ -572,7 +590,8 @@ yenebetRouter.post('/auth/code/send', async (req, res) => {
       return fail(res, 502, 'We could not send the verification email. Check the sender configuration and try again.', 'email_delivery_failed');
     }
   }
-  res.json({ sent: true, expiresInSec: 600, resendAfterSec: 60 });
+    res.json({ sent: true, expiresInSec: 600, resendAfterSec: 60 });
+  } catch (error) { next(error); }
 });
 yenebetRouter.post('/auth/code/check', async (req, res, next) => {
   try { const body = parse(z.object({ channel: z.literal('email'), to: z.string().trim().email(), code: z.string().regex(/^\d{6}$/) }), req.body, res); if (!body) return; const { data, error } = await supabaseAdmin.from('yenebet_verification_codes').select('*').eq('channel', body.channel).eq('destination', body.to.toLowerCase()).is('verified_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(); if (error) throw error; const hash = codeHash(body.channel, body.to, body.code); const valid = !!data && data.attempts < 5 && crypto.timingSafeEqual(Buffer.from(data.code_hash), Buffer.from(hash)); if (data) await supabaseAdmin.from('yenebet_verification_codes').update(valid ? { verified_at: new Date().toISOString() } : { attempts: data.attempts + 1 }).eq('id', data.id); res.json({ valid }); } catch (error) { next(error); }
@@ -633,9 +652,29 @@ function normalizedPhone(phone) {
   if (digits.length === 9 && digits.startsWith('9')) return `0${digits}`;
   return digits;
 }
-async function emailForPhone(phone) {
+function phoneCandidates(phone) {
   const normalized = normalizedPhone(phone);
-  const candidates = [...new Set([String(phone ?? '').trim(), normalized, normalized ? `+251${normalized.slice(1)}` : ''].filter(Boolean))];
+  return [...new Set([
+    String(phone ?? '').trim(),
+    normalized,
+    normalized ? `+251${normalized.slice(1)}` : '',
+    normalized ? `251${normalized.slice(1)}` : '',
+    normalized ? normalized.slice(1) : '',
+  ].filter(Boolean))];
+}
+async function signupIdentifierConflict(email, phone) {
+  const [emailResult, phoneResult] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id').ilike('contact_email', email).limit(1).maybeSingle(),
+    supabaseAdmin.from('profiles').select('id').in('phone_number', phoneCandidates(phone)).limit(1).maybeSingle(),
+  ]);
+  if (emailResult.error) throw emailResult.error;
+  if (phoneResult.error) throw phoneResult.error;
+  if (emailResult.data) return 'email';
+  if (phoneResult.data) return 'phone';
+  return null;
+}
+async function emailForPhone(phone) {
+  const candidates = phoneCandidates(phone);
   const { data: profile, error } = await supabaseAdmin
     .from('profiles')
     .select('contact_email')
