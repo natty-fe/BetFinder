@@ -679,7 +679,7 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
   <div class="f" id="gPw2" hidden><label for="fPw2">Confirm password <span class="req" aria-hidden="true">*</span></label><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><input id="fPw2" type="password" autocomplete="new-password" placeholder="Type your password again"><button type="button" class="eye" id="eye2" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <p id="pwMatch" role="status" aria-live="polite" style="min-height:1.2em;margin:-4px 0 8px;font-size:max(12px,.84rem);font-weight:700"></p>
   <div class="fgrow" id="gForgot"><button type="button" class="lnk" id="fgBtn">Forgot password?</button></div>
-  <div class="f" id="gCode" hidden><p class="sg-desc" id="cdWhat">Enter the 6-digit code we sent to your email.</p><p class="vmsg" style="text-align:center;font-size:max(12px,.98rem)"><b id="cdTo"></b></p><label for="fCode">Verification code</label><input id="fCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><p class="vmsg demo" id="cdDemo" hidden><span>Demo mode: no SMS or email service is connected yet, so your code is shown here:</span> <b id="cdCode"></b></p><p class="vmsg" id="cdRs"><span id="rsWait"><span>Resend available in</span> <b id="rsN"></b> <span>sec</span></span><button type="button" class="lnk" id="cdResend" hidden>Resend code</button></p><button type="button" class="lnk" id="cdBack">Back</button></div>
+  <div class="f" id="gCode" hidden><p class="sg-desc" id="cdWhat">Enter the 6-digit code we sent to your email.</p><p class="vmsg" style="text-align:center;font-size:max(12px,.98rem)"><b id="cdTo"></b></p><p class="vmsg" id="cdExpiry">This code expires in 10:00.</p><label for="fCode">Verification code</label><input id="fCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><p class="vmsg demo" id="cdDemo" hidden><span>Demo mode: your email verification code is shown here:</span> <b id="cdCode"></b></p><p class="vmsg" id="cdRs"><span id="rsWait"><span>Resend available in</span> <b id="rsN"></b></span><button type="button" class="lnk" id="cdResend" hidden>Resend email code</button></p><button type="button" class="lnk" id="cdBack">Back</button></div>
   <p class="merr" id="mErr" role="alert"></p>
   <button class="sg-go" id="mGo" type="submit">Sign in</button>
  </form>
@@ -1118,7 +1118,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   $('#swQ').textContent=inn?"Don't have an account?":(up?'Already have an account?':'');
   $('#swBtn').textContent=inn?'Create account':(up?'Sign in':'Back to sign in');
   $('#mErr').textContent='';
-  $('#gCode').hidden=true; $('#pwRules').hidden=!up; clearInterval(rsT); vq=null; setMsg('phMsg','',''); setMsg('emMsg','',''); $('#emFix').hidden=true; pwRulesLive();
+  $('#gCode').hidden=true; $('#pwRules').hidden=!up; clearInterval(rsT); clearInterval(expT); vq=null; setMsg('phMsg','',''); setMsg('emMsg','',''); $('#emFix').hidden=true; pwRulesLive();
  }
  function open(m,why,after){
   last=doc.activeElement; pending=after||null; setMode(m);
@@ -1204,7 +1204,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  function acctExists(email,phone){ try{ return P.ybPw.check([email,phone],'-')!==null; }catch(x){ return false; } }
 
  /* ---------- verification code step ---------- */
- var vq=null, rsT=0;
+ var vq=null, rsT=0, expT=0;
  var VHIDE=['rt','sgRole','roleDesc','fgNote','gName','gId','gPhone','gEmail','gLoc','gPw','gPw2','pwMatch','pwRules','gForgot'];
  function liveOn(){ try{ return !!(P.YB_API&&P.YB_API.live); }catch(e){ return false; } }
  function busy(on){ var b=$('#mGo'); if(b){ b.disabled=!!on; b.style.opacity=on?'.6':''; } }
@@ -1212,29 +1212,34 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  function tr(s){ try{ return P.trText?P.trText(s):s; }catch(e){ return s; } }
  function demoOn(){ try{ return !!(P.YB_CONFIG&&P.YB_CONFIG.demoMode); }catch(e){ return false; } }
  function sendCode(done){
-  var ch=vq.queue[vq.idx], addr=ch==='email'?vq.d.email:vq.d.phone;
-  if(realCodes()){ Promise.resolve(P.YB_SEND_CODE(ch,addr)).then(function(){ done(true); },function(){ done(false); }); return; }
+  var ch='email', addr=vq.d.email;
+  if(realCodes()){ Promise.resolve(P.YB_SEND_CODE(ch,addr)).then(function(info){ done(true,info||{}); },function(){ done(false); }); return; }
   if(!demoOn()){ done(false); return; }
   var a=new Uint32Array(1); window.crypto.getRandomValues(a);
-  vq.code=String(100000+a[0]%900000); vq.exp=Date.now()+10*60*1000; vq.tries=0; done(true);
+  vq.code=String(100000+a[0]%900000); vq.exp=Date.now()+10*60*1000; vq.tries=0; done(true,{expiresInSec:600,resendAfterSec:60});
  }
- function startResendTimer(){
-  var left=30; clearInterval(rsT); $('#cdResend').hidden=true; $('#rsWait').hidden=false; $('#rsN').textContent=left;
-  rsT=setInterval(function(){ left--; if(left<=0){ clearInterval(rsT); $('#rsWait').hidden=true; $('#cdResend').hidden=false; } else $('#rsN').textContent=left; },1000);
+ function startResendTimer(delay){
+  var left=Math.max(1,Number(delay)||60); clearInterval(rsT); $('#cdResend').hidden=true; $('#rsWait').hidden=false; $('#rsN').textContent=left+' sec';
+  rsT=setInterval(function(){ left--; if(left<=0){ clearInterval(rsT); $('#rsWait').hidden=true; $('#cdResend').hidden=false; } else $('#rsN').textContent=left+' sec'; },1000);
+ }
+ function startExpiryTimer(seconds){
+  var left=Math.max(1,Number(seconds)||600); clearInterval(expT); vq.exp=Date.now()+left*1000;
+  function paint(){ var m=Math.floor(left/60),s=left%60; $('#cdExpiry').textContent=left>0?'This code expires in '+m+':'+String(s).padStart(2,'0')+'.':'This code has expired. Resend a new email code.'; }
+  paint(); expT=setInterval(function(){ left--; paint(); if(left<=0) clearInterval(expT); },1000);
  }
  function startVerify(){
-  var ch=vq.queue[vq.idx], addr=ch==='email'?vq.d.email:phonePretty(vq.d.phone);
+  var addr=vq.d.email;
   mode='verify'; dlg.setAttribute('data-mode','verify');
   VHIDE.forEach(function(i){ $('#'+i).hidden=true; });
   $('#gCode').hidden=false; $('#mErr').textContent='';
-  $('#mTitle').textContent=ch==='email'?'Verify your email':'Verify your phone number';
+  $('#mTitle').textContent='Verify your email';
   $('#mGo').textContent='Verify';
-  $('#cdWhat').textContent=ch==='email'?'Enter the 6-digit code we sent to your email.':'Enter the 6-digit code we sent to your phone.';
+  $('#cdWhat').textContent='Enter the 6-digit code we sent to your email.';
   $('#cdTo').textContent=addr; $('#fCode').value='';
   $('#cdDemo').hidden=realCodes()||!demoOn();
-  sendCode(function(ok){
+  sendCode(function(ok,info){
    if(!ok){ fail('We could not send the code. Check your connection and try again.','#fCode'); return; }
-   $('#cdCode').textContent=vq.code||''; startResendTimer(); setTimeout(function(){ $('#fCode').focus(); },30);
+   $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); setTimeout(function(){ $('#fCode').focus(); },30);
   });
  }
  function finishSignup(){
@@ -1242,20 +1247,20 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   if(liveOn()){
    busy(true); $('#mErr').textContent='';
    P.YB_API.signUp({fullName:d.name,email:d.email,phone:d.phone,password:d.pw,role:d.role,loc:d.loc||undefined}).then(function(r){
-    busy(false); vq=null; clearInterval(rsT);
+    busy(false); vq=null; clearInterval(rsT); clearInterval(expT);
     user=P.ybMapUser(r.user,d.role); if(d.loc&&!user.loc) user.loc=d.loc;
     if(user.loc){ try{ P.YB_LOC=user.loc; localStorage.setItem('yb-loc',JSON.stringify(user.loc)); }catch(x){} }
     if(locW){ locW.reset(); locVal=null; }
     enterApp(true);
    },function(e){
     busy(false);
-    if(e.code==='code_not_verified'||e.status===422){ vq.idx=0; startVerify(); setTimeout(function(){ fail('Please verify your email and phone again to finish.','#fCode'); },80); return; }
-    if(e.status===409||/taken/.test(e.code||'')){ var d2=vq.d; vq=null; clearInterval(rsT); setMode('up'); fail(e.message||'An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
+    if(e.code==='code_not_verified'||e.status===422){ vq.idx=0; startVerify(); setTimeout(function(){ fail('Please verify your email to finish.','#fCode'); },80); return; }
+    if(e.status===409||/taken/.test(e.code||'')){ var d2=vq.d; vq=null; clearInterval(rsT); clearInterval(expT); setMode('up'); fail(e.message||'An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
     fail(e.message||'We could not create your account. Try again.','#fCode');
    });
    return;
   }
-  vq=null; clearInterval(rsT);
+  vq=null; clearInterval(rsT); clearInterval(expT);
   try{ P.ybPw.set([d.email,d.phone],d.pw); }catch(x){}
   var first=d.name.split(' ')[0]||'Friend';
   user={name:first,fullName:d.name,contact:d.email,email:d.email,phone:d.phone,role:d.role};
@@ -1278,12 +1283,12 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   var pw=$('#fPw').value;
   /* --- step 2 of sign up: check the 6-digit code --- */
   if(mode==='verify'){
-   var c=$('#fCode').value.replace(/\D/g,''), ch=vq.queue[vq.idx], addr=ch==='email'?vq.d.email:vq.d.phone;
+   var c=$('#fCode').value.replace(/\D/g,''), ch='email', addr=vq.d.email;
    if(c.length!==6){ codeFail('Enter the 6-digit code.'); return; }
-   var next=function(){ vq.idx++; if(vq.idx<vq.queue.length) startVerify(); else finishSignup(); };
+   var next=function(){ finishSignup(); };
    if(realCodes()){ Promise.resolve(P.YB_CHECK_CODE(ch,addr,c)).then(function(ok){ if(ok) next(); else codeFail("That code isn't right. Try again."); },function(){ codeFail('We could not send the code. Check your connection and try again.'); }); return; }
-   if(Date.now()>vq.exp){ sendCode(function(){ $('#cdCode').textContent=vq.code; startResendTimer(); codeFail('Code expired. We sent a new one.'); }); return; }
-   if(c!==vq.code){ vq.tries++; if(vq.tries>=5){ sendCode(function(){ $('#cdCode').textContent=vq.code; startResendTimer(); codeFail('Too many wrong tries. We sent a new code.'); }); } else codeFail("That code isn't right. Try again."); return; }
+   if(Date.now()>vq.exp){ sendCode(function(ok,info){ if(ok){ $('#cdCode').textContent=vq.code; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); codeFail('Code expired. We sent a new email code.'); } else codeFail('We could not resend the email code. Try again.'); }); return; }
+   if(c!==vq.code){ vq.tries++; if(vq.tries>=5){ sendCode(function(ok,info){ if(ok){ $('#cdCode').textContent=vq.code; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); codeFail('Too many wrong tries. We sent a new email code.'); } else codeFail('We could not resend the email code. Try again.'); }); } else codeFail("That code isn't right. Try again."); return; }
    next(); return;
   }
   if(mode==='forgot'){
@@ -1311,8 +1316,8 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
    if(!pc.own){ fail("Password can't contain your email or phone number.",'#fPw'); return; }
    if(pw!==$('#fPw2').value){ fail("Passwords don't match.",'#fPw2'); return; }
    if(!liveOn()&&acctExists(email,phone)){ fail('An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
-   vq={queue:['email','phone'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal}};
-   /* verification: required whenever a backend is set (the server rejects an unverified sign-up with 422 code_not_verified); in demo mode only when demoMode is on */
+   vq={queue:['email'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal}};
+   /* Email verification is required whenever a backend is set; demo mode follows the same flow when enabled. */
    if(liveOn()||(demoOn()&&!(P.YB_CONFIG&&P.YB_CONFIG.requireVerification===false))){ startVerify(); } else { finishSignup(); }
    return;
   }
@@ -1349,8 +1354,8 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  $('#emFix').addEventListener('click',function(){ $('#fEmail').value=this.textContent; emailLive(true); $('#mErr').textContent=''; });
  $('#fPw').addEventListener('input',pwRulesLive);
  $('#fCode').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); });
- $('#cdResend').addEventListener('click',function(){ sendCode(function(ok){ if(!ok){ fail('We could not send the code. Check your connection and try again.','#fCode'); return; } $('#cdCode').textContent=vq.code||''; startResendTimer(); $('#fCode').value=''; $('#fCode').focus(); note('A new code was sent.'); }); });
- $('#cdBack').addEventListener('click',function(){ var p2=$('#fPw2').value; clearInterval(rsT); vq=null; setMode('up'); $('#fPw2').value=p2; pwLive(); pwRulesLive(); });
+ $('#cdResend').addEventListener('click',function(){ if(!vq) return; sendCode(function(ok,info){ if(!ok){ fail('We could not resend the email code. Check your connection and try again.','#fCode'); return; } $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); $('#fCode').value=''; $('#fCode').focus(); note('A new email code was sent.'); }); });
+ $('#cdBack').addEventListener('click',function(){ var p2=$('#fPw2').value; clearInterval(rsT); clearInterval(expT); vq=null; setMode('up'); $('#fPw2').value=p2; pwLive(); pwRulesLive(); });
  $('#eye2').addEventListener('click',function(){ var p=$('#fPw2'),s=p.type==='password'; p.type=s?'text':'password'; this.setAttribute('aria-label',s?'Hide password':'Show password'); this.classList.toggle('on',s); });
  function pwLive(){ var m=$('#pwMatch'),a=$('#fPw').value,b=$('#fPw2').value; if(mode!=='up'||!b){ m.textContent=''; return; } var ok=a===b; m.textContent=ok?tr('Passwords match'):tr("Passwords don't match."); m.style.color=ok?'#2FA96B':'var(--err,#E5604F)'; }
  $('#fPw').addEventListener('input',pwLive); $('#fPw2').addEventListener('input',pwLive);

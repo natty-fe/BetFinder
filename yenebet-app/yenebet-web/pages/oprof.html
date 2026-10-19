@@ -267,7 +267,6 @@ function saveProfile(D){
  if(!LIVE){ Y.rekey(function(){ local(); }); Y.save(); return Promise.resolve(); }
  var chain=Promise.resolve();
  if(emChanged) chain=chain.then(function(){ return verifyChannel('email',em,em); });
- if(phChanged) chain=chain.then(function(){ return verifyChannel('phone',pn,ph); });
  return chain.then(function(){
   var body={fullName:n,loc:ownerLocWidget?ownerLocWidget.get():null}; if(emChanged) body.email=em; if(phChanged) body.phone=pn;
   return parent.YB_API.patchMe(body);

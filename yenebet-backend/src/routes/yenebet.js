@@ -554,8 +554,7 @@ yenebetRouter.delete('/me', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 yenebetRouter.post('/auth/code/send', async (req, res) => {
-  const body = parse(z.object({ channel: z.enum(['email', 'phone']), to: z.string().trim().min(3).max(180) }), req.body, res); if (!body) return;
-  if (body.channel !== 'email') return fail(res, 400, 'Phone verification is not used. Verify your email instead.', 'email_only');
+  const body = parse(z.object({ channel: z.literal('email'), to: z.string().trim().email().max(180) }), req.body, res); if (!body) return;
   const code = env.YENEBET_DEV_VERIFICATION_CODE ?? String(crypto.randomInt(100000, 1000000));
   if (!env.YENEBET_DEV_VERIFICATION_CODE && (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL)) return fail(res, 503, 'Email verification is not configured. Add Brevo server credentials.', 'verification_unavailable');
   const hash = codeHash(body.channel, body.to, code);
@@ -565,10 +564,10 @@ yenebetRouter.post('/auth/code/send', async (req, res) => {
     try { await sendBrevoEmail(body.to, 'Your Yene Bet verification code', verificationHtml(code)); }
     catch { return fail(res, 502, 'We could not send the verification email. Try again later.', 'email_delivery_failed'); }
   }
-  res.json({ sent: true, resendAfterSec: 30 });
+  res.json({ sent: true, expiresInSec: 600, resendAfterSec: 60 });
 });
 yenebetRouter.post('/auth/code/check', async (req, res, next) => {
-  try { const body = parse(z.object({ channel: z.enum(['email', 'phone']), to: z.string().trim().min(3), code: z.string().regex(/^\d{6}$/) }), req.body, res); if (!body) return; if (body.channel !== 'email') return fail(res, 400, 'Phone verification is not used. Verify your email instead.', 'email_only'); const { data, error } = await supabaseAdmin.from('yenebet_verification_codes').select('*').eq('channel', body.channel).eq('destination', body.to.toLowerCase()).is('verified_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(); if (error) throw error; const hash = codeHash(body.channel, body.to, body.code); const valid = !!data && data.attempts < 5 && crypto.timingSafeEqual(Buffer.from(data.code_hash), Buffer.from(hash)); if (data) await supabaseAdmin.from('yenebet_verification_codes').update(valid ? { verified_at: new Date().toISOString() } : { attempts: data.attempts + 1 }).eq('id', data.id); res.json({ valid }); } catch (error) { next(error); }
+  try { const body = parse(z.object({ channel: z.literal('email'), to: z.string().trim().email(), code: z.string().regex(/^\d{6}$/) }), req.body, res); if (!body) return; const { data, error } = await supabaseAdmin.from('yenebet_verification_codes').select('*').eq('channel', body.channel).eq('destination', body.to.toLowerCase()).is('verified_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(); if (error) throw error; const hash = codeHash(body.channel, body.to, body.code); const valid = !!data && data.attempts < 5 && crypto.timingSafeEqual(Buffer.from(data.code_hash), Buffer.from(hash)); if (data) await supabaseAdmin.from('yenebet_verification_codes').update(valid ? { verified_at: new Date().toISOString() } : { attempts: data.attempts + 1 }).eq('id', data.id); res.json({ valid }); } catch (error) { next(error); }
 });
 
 yenebetRouter.post('/ai/chat', authenticate, async (req, res) => {
