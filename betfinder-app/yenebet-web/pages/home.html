@@ -84,7 +84,7 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 <a href="#" style="color:var(--act);font-weight:700;font-size:15px;text-decoration:none">See all</a>
 </div>
 
-<div class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+<div id="ybNearbyGrid" class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
 
 <article class="card">
 <div class="ph" style="background:linear-gradient(160deg,#1F6A50,#0E261D)">
@@ -131,7 +131,7 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 
 <div style="display:flex;align-items:baseline;justify-content:space-between"><h2 style="margin:0;font-family:'Fraunces',serif;font-size:26px;font-weight:600">Recently added</h2><a href="#" style="color:var(--act);font-weight:700;font-size:15px;text-decoration:none">See all</a></div>
 
-<div class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+<div id="ybRecentGrid" class="grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
 <article class="card"><div class="ph" style="background:linear-gradient(160deg,#27775A,#133126)"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(243,238,232,.35)" stroke-width="1.2" stroke-linejoin="round"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"></path></svg><span class="tag">For sale</span><div class="act"><button>Message owner/seller</button><button class="p">Book viewing</button></div></div><div class="body"><div class="price">ETB 4,940,000</div><div class="ttl">3-bedroom residential building</div><div class="loc">CMC, Addis Ababa</div><div class="stats"><span>3 bd</span><span>2 ba</span><span>140 m²</span></div></div></article>
 <article class="card"><div class="ph" style="background:linear-gradient(160deg,#1F6A50,#0E261D)"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(243,238,232,.35)" stroke-width="1.2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"></path></svg><span class="tag">New</span><div class="act"><button>Message owner/seller</button><button class="p">Book viewing</button></div></div><div class="body"><div class="price">ETB 12,300 <span>/ month</span></div><div class="ttl">Garden apartment with balcony</div><div class="loc">Ayat Zone 2, Addis Ababa</div><div class="stats"><span>2 bd</span><span>1 ba</span><span>68 m²</span></div></div></article>
 <article class="card"><div class="ph" style="background:linear-gradient(160deg,#2F8F6B,#0F2A20)"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(243,238,232,.35)" stroke-width="1.2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"></path></svg><span class="tag">Reserved</span><div class="act"><button>Message owner/seller</button><button class="p">Book viewing</button></div></div><div class="body"><div class="price">ETB 21,000 <span>/ month</span></div><div class="ttl">Classic villa with courtyard</div><div class="loc">CMC, Addis Ababa</div><div class="stats"><span>4 bd</span><span>3 ba</span><span>180 m²</span></div></div></article>
@@ -146,6 +146,17 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 </div>
 
 
+<script id="yb-home-cards">(function(){
+ var P=parent;
+ function render(){
+  if(!P.cardHTML||!Array.isArray(P.HOMES)) return;
+  var homes=P.HOMES, nearby=document.getElementById('ybNearbyGrid'), recent=document.getElementById('ybRecentGrid');
+  if(nearby) nearby.innerHTML=homes.slice(0,3).map(P.cardHTML).join('');
+  if(recent) recent.innerHTML=homes.slice(3,6).map(P.cardHTML).join('');
+ }
+ render();
+ try{ P.addEventListener('yb:listings',render); }catch(e){}
+})();</script>
 <script>
 (function(){
  var S="home";
