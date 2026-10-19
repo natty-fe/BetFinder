@@ -484,7 +484,7 @@ yenebetRouter.post('/auth/signup', async (req, res, next) => {
       fullName: z.string().trim().min(2).max(120),
       email: z.string().trim().email(),
       phone: z.string().trim().min(6).max(40),
-      password: z.string().min(8).max(64),
+      password: z.string().min(6).max(64),
       role: z.enum(['Owner', 'Renter']).default('Renter'),
       loc: z.unknown().optional(),
     }), req.body, res);
@@ -547,7 +547,7 @@ yenebetRouter.post('/auth/password/forgot', async (req, res, next) => {
 });
 yenebetRouter.post('/auth/password', authenticate, async (req, res, next) => {
   try {
-    const body = parse(z.object({ current: z.string().min(1), next: z.string().min(8).max(64).regex(/[A-Za-z]/).regex(/[0-9]/) }), req.body, res); if (!body) return;
+    const body = parse(z.object({ current: z.string().min(1), next: z.string().min(6).max(64) }), req.body, res); if (!body) return;
     if (!(await passwordMatches(req.user.id, body.current))) return fail(res, 403, 'Current password is incorrect.', 'bad_credentials');
     const { error } = await supabaseAdmin.auth.admin.updateUserById(req.user.id, { password: body.next });
     if (error) throw error;
@@ -574,10 +574,10 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
     if (conflict) return fail(res, 409, conflict === 'email' ? 'An account with this email already exists. Sign in instead.' : 'An account with this phone number already exists. Use a different number or sign in instead.', `${conflict}_taken`);
   }
   const code = env.YENEBET_DEV_VERIFICATION_CODE ?? String(crypto.randomInt(100000, 1000000));
-  if (!env.YENEBET_DEV_VERIFICATION_CODE && (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL)) return fail(res, 503, 'Email verification is not configured. Add Brevo server credentials.', 'verification_unavailable');
+  if (!env.YENEBET_DEV_VERIFICATION_CODE && (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL)) return fail(res, 503, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
   const hash = codeHash(body.channel, email, code);
   const { error } = await supabaseAdmin.from('yenebet_verification_codes').insert({ channel: body.channel, destination: email, code_hash: hash, expires_at: new Date(Date.now() + 600000).toISOString() });
-  if (error) return fail(res, 500, 'Could not create verification code.');
+  if (error) return fail(res, 500, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
   if (!env.YENEBET_DEV_VERIFICATION_CODE) {
     try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
     catch (error) {
@@ -587,7 +587,7 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
         status: error?.status ?? null,
         detail: String(error?.detail ?? error?.message ?? 'unknown error').slice(0, 500),
       });
-      return fail(res, 502, 'We could not send the verification email. Check the sender configuration and try again.', 'email_delivery_failed');
+      return fail(res, 502, "We can't send a verification code right now. Please try again later.", 'email_delivery_failed');
     }
   }
     res.json({ sent: true, expiresInSec: 600, resendAfterSec: 60 });
@@ -598,8 +598,8 @@ yenebetRouter.post('/auth/code/check', async (req, res, next) => {
 });
 
 yenebetRouter.post('/ai/chat', authenticate, async (req, res) => {
-  if (!env.GEMINI_API_KEY) return fail(res, 503, 'AI assistant is not configured yet.', 'ai_unavailable');
-  return fail(res, 501, 'AI assistant deployment is not enabled yet.', 'ai_not_deployed');
+  if (!env.GEMINI_API_KEY) return fail(res, 503, 'The AI assistant is unavailable right now. Please try again later.', 'ai_unavailable');
+  return fail(res, 501, 'The AI assistant is unavailable right now. Please try again later.', 'ai_not_deployed');
 });
 
 async function renterRecord(userId) {

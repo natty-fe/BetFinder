@@ -1,5 +1,3 @@
-import { env } from '../config/env.js';
-
 /**
  * Must be registered last, after all routes (Express identifies error
  * middleware by its 4-argument signature). Every handler in this app
@@ -17,7 +15,6 @@ export function errorHandler(err, req, res, next) {
   // server-side, but never leak stack traces or internal messages to
   // the client; that's an information-disclosure risk.
   console.error(err);
-  const message =
-    env.NODE_ENV === 'development' ? err.message : 'Something went wrong. Please try again.';
+  const message = 'Something went wrong. Please try again.';
   res.status(500).json({ error: message, message });
 }
