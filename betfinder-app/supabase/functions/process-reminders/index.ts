@@ -98,7 +98,11 @@ Deno.serve(async (req) => {
 
     return json({ ok: true, dryRun, processed });
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : 'Reminder processing failed.' }, 500);
+    const message = error instanceof Error ? error.message : 'Reminder processing failed.';
+    const status = message.includes('Unauthorized scheduler request.') ? 401
+      : message.includes('REMINDER_SCHEDULER_SECRET is not configured.') ? 503
+      : 500;
+    return json({ error: message }, status);
   }
 });
 
@@ -310,10 +314,15 @@ async function logDelivery(
 
 function authorizeScheduler(req: Request) {
   const secret = Deno.env.get('REMINDER_SCHEDULER_SECRET');
-  if (!secret) return;
+  if (!secret) throw new Error('REMINDER_SCHEDULER_SECRET is not configured.');
 
-  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  if (token !== secret) throw new Error('Unauthorized scheduler request.');
+  const token = req.headers.get('x-reminder-secret');
+  if (!token || token.length !== secret.length) throw new Error('Unauthorized scheduler request.');
+  let mismatch = 0;
+  for (let index = 0; index < secret.length; index += 1) {
+    mismatch |= token.charCodeAt(index) ^ secret.charCodeAt(index);
+  }
+  if (mismatch !== 0) throw new Error('Unauthorized scheduler request.');
 }
 
 async function readJson(req: Request) {

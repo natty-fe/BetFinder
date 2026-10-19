@@ -270,30 +270,6 @@ class AppLocalizationsAm extends AppLocalizations {
   String get profileLandlord => 'አከራይ';
 
   @override
-  String get profileSeller => 'ሻጭ';
-
-  @override
-  String get navNotifications => 'ማሳወቂያዎች';
-
-  @override
-  String get navMyListings => 'የእኔ ዝርዝሮች';
-
-  @override
-  String get navAddListing => 'ዝርዝር ጨምር';
-
-  @override
-  String get navInquiries => 'ጥያቄዎች';
-
-  @override
-  String get profileSavedHomesLabel => 'የተቀመጡ ቤቶች';
-
-  @override
-  String get profileActiveListingsLabel => 'ንቁ ዝርዝሮች';
-
-  @override
-  String get profileInquiriesLabel => 'ጥያቄዎች';
-
-  @override
   String get profileEditButton => 'መገለጫ አስተካክል';
 
   @override
@@ -330,22 +306,6 @@ class AppLocalizationsAm extends AppLocalizations {
 
   @override
   String get becomeSellerAcceptTerms => 'ለመቀጠል የሻጭ ውሎችን ይቀበሉ።';
-
-  @override
-  String get disableSellerModeButton => 'የሻጭ ሁነታን አጥፋ';
-
-  @override
-  String get disableSellerModeTitle => 'የሻጭ ሁነታን ማጥፋት?';
-
-  @override
-  String get disableSellerModeExplanation =>
-      'የሻጭ መሳሪያዎችን ማግኘት ያቆማሉ። ከማጥፋትዎ በፊት ንቁ ዝርዝሮችን ያስቀምጡ ወይም ያስተላልፉ።';
-
-  @override
-  String get disableSellerModeBlocked => 'መጀመሪያ ንቁ ዝርዝሮችን ያስቀምጡ ወይም ያስተላልፉ።';
-
-  @override
-  String get roleSellerDisabled => 'የሻጭ ሁነታ ጠፍቷል';
 
   @override
   String get commonCancel => 'ይቅር';

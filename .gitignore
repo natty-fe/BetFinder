@@ -15,3 +15,10 @@ betfinder-backend/*.log
 
 .DS_Store
 Thumbs.db
+
+# Local packages, archives, and extracted UI reference bundles.
+betfinder-app/node_modules/
+*.rar
+_yenebet_v128_source/
+yenebet_v128_audit/
+supabase/.temp/

@@ -1,6 +1,6 @@
-import 'package:flutter/semantics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -26,7 +26,6 @@ class RoleSwitch extends ConsumerStatefulWidget {
 
 class _RoleSwitchState extends ConsumerState<RoleSwitch> {
   AppRole? _retryRole;
-  bool _lastOperationWasDisable = false;
 
   @override
   void initState() {
@@ -50,10 +49,6 @@ class _RoleSwitchState extends ConsumerState<RoleSwitch> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (widget.showBadges) ...[
-            RoleBadge(label: l10n.profileRenter, active: true),
-            const SizedBox(height: 10),
-          ],
           OutlinedButton.icon(
             onPressed: roleState.isSaving ? null : _openBecomeSellerDialog,
             icon: roleState.isSaving
@@ -90,7 +85,7 @@ class _RoleSwitchState extends ConsumerState<RoleSwitch> {
                 RoleBadge(
                   label: role == AppRole.renter
                       ? l10n.profileRenter
-                      : l10n.profileSeller,
+                      : l10n.profileLandlord,
                   active: role == roleState.activeRole,
                 ),
             ],
@@ -102,47 +97,21 @@ class _RoleSwitchState extends ConsumerState<RoleSwitch> {
           isSaving: roleState.isSaving,
           compact: widget.compact,
           onChanged: (role) async {
-            _lastOperationWasDisable = false;
             _retryRole = role;
-            final view = View.of(context);
-            final textDirection = Directionality.of(context);
-            final messenger = ScaffoldMessenger.of(context);
             final changed = await controller.switchActiveRole(role);
             if (changed && mounted) {
               final label = role == AppRole.seller
                   ? l10n.roleSwitchedToSeller
                   : l10n.roleSwitchedToRenter;
-              SemanticsService.sendAnnouncement(view, label, textDirection);
-            } else if (mounted) {
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(l10n.roleSwitchFailed),
-                  action: SnackBarAction(
-                    label: l10n.commonRetry,
-                    onPressed: () => controller.switchActiveRole(role),
-                  ),
-                ),
-              );
+              SemanticsService.announce(label, Directionality.of(context));
             }
           },
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: roleState.isSaving ? null : _confirmDisableSellerMode,
-            icon: const Icon(Icons.storefront_outlined),
-            label: Text(l10n.disableSellerModeButton),
-          ),
         ),
         if (roleState.errorMessage != null) ...[
           const SizedBox(height: 6),
           _RoleError(
-            message: _roleErrorMessage(l10n, roleState.errorMessage!),
+            message: l10n.roleSwitchFailed,
             onRetry: () {
-              if (_lastOperationWasDisable) {
-                _confirmDisableSellerMode();
-                return;
-              }
               final role = _retryRole;
               if (role != null) {
                 controller.switchActiveRole(role);
@@ -154,76 +123,19 @@ class _RoleSwitchState extends ConsumerState<RoleSwitch> {
     );
   }
 
-  String _roleErrorMessage(AppLocalizations l10n, String message) {
-    if (message.contains('ARCHIVE_OR_TRANSFER_LISTINGS_FIRST')) {
-      return l10n.disableSellerModeBlocked;
-    }
-    return l10n.roleSwitchFailed;
-  }
-
-  Future<void> _confirmDisableSellerMode() async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.disableSellerModeTitle),
-        content: Text(l10n.disableSellerModeExplanation),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.disableSellerModeButton),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    _lastOperationWasDisable = true;
-    final view = View.of(context);
-    final textDirection = Directionality.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final disabled = await ref
-        .read(roleStateControllerProvider.notifier)
-        .disableSellerMode();
-    if (disabled && mounted) {
-      SemanticsService.sendAnnouncement(
-          view, l10n.roleSellerDisabled, textDirection);
-    } else if (mounted) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            ref.read(roleStateControllerProvider).errorMessage?.contains(
-                          'ARCHIVE_OR_TRANSFER_LISTINGS_FIRST',
-                        ) ==
-                    true
-                ? l10n.disableSellerModeBlocked
-                : l10n.roleSwitchFailed,
-          ),
-          action: SnackBarAction(
-            label: l10n.commonRetry,
-            onPressed: _confirmDisableSellerMode,
-          ),
-        ),
-      );
-    }
-  }
-
   Future<void> _openBecomeSellerDialog() async {
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => const BecomeSellerDialog(),
     );
-    if (accepted != true || !mounted) return;
-    SemanticsService.sendAnnouncement(
-      View.of(context),
-      AppLocalizations.of(context).roleSwitchedToSeller,
-      Directionality.of(context),
-    );
-    widget.onSellerEnabled?.call();
+    if (accepted == true) {
+      if (!mounted) return;
+      SemanticsService.announce(
+        AppLocalizations.of(context).roleSwitchedToSeller,
+        Directionality.of(context),
+      );
+      widget.onSellerEnabled?.call();
+    }
   }
 }
 
@@ -262,19 +174,15 @@ class RoleSegmentedControl extends StatelessWidget {
                 label: l10n.profileRenter,
                 selected: activeRole == AppRole.renter,
                 isSaving: isSaving && activeRole == AppRole.renter,
-                onTap: isSaving || activeRole == AppRole.renter
-                    ? null
-                    : () => onChanged(AppRole.renter),
+                onTap: isSaving ? null : () => onChanged(AppRole.renter),
               ),
             ),
             Expanded(
               child: _RoleSegment(
-                label: l10n.profileSeller,
+                label: l10n.profileLandlord,
                 selected: activeRole == AppRole.seller,
                 isSaving: isSaving && activeRole == AppRole.seller,
-                onTap: isSaving || activeRole == AppRole.seller
-                    ? null
-                    : () => onChanged(AppRole.seller),
+                onTap: isSaving ? null : () => onChanged(AppRole.seller),
               ),
             ),
           ],

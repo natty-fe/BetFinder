@@ -224,6 +224,21 @@ router.get('/notifications', async (req, res, next) => {
   }
 });
 
+router.patch('/notifications/read-all', async (req, res, next) => {
+  try {
+    const { error } = await supabaseAdmin
+      .from('notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('user_id', req.user.id)
+      .is('read_at', null);
+
+    if (error) throw error;
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.patch('/notifications/:id/read', async (req, res, next) => {
   try {
     const { data, error } = await supabaseAdmin

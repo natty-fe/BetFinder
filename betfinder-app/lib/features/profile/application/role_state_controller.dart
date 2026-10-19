@@ -82,15 +82,8 @@ class RoleStateController extends Notifier<RoleState> {
     return const RoleState();
   }
 
-  Future<void> load({
-    bool force = false,
-    bool allowWhileSaving = false,
-  }) async {
-    if (state.isLoading ||
-        (state.isSaving && !allowWhileSaving) ||
-        (!force && state.hasLoaded)) {
-      return;
-    }
+  Future<void> load({bool force = false}) async {
+    if (state.isLoading || (!force && state.hasLoaded)) return;
     final userId = Supabase.instance.client.auth.currentUser?.id;
     if (userId == null) {
       state = const RoleState(hasLoaded: true);
@@ -104,21 +97,18 @@ class RoleStateController extends Notifier<RoleState> {
           .select('roles, active_role, role_version, updated_at')
           .eq('id', userId)
           .single();
-      if (Supabase.instance.client.auth.currentUser?.id != userId) return;
       state = _stateFromMap(Map<String, dynamic>.from(profile as Map));
     } on PostgrestException catch (error) {
-      if (Supabase.instance.client.auth.currentUser?.id != userId) return;
       state = state.copyWith(
         isLoading: false,
         hasLoaded: true,
         errorMessage: error.message,
       );
-    } catch (error) {
-      if (Supabase.instance.client.auth.currentUser?.id != userId) return;
+    } catch (_) {
       state = state.copyWith(
         isLoading: false,
         hasLoaded: true,
-        errorMessage: 'Could not load your role settings: $error',
+        errorMessage: 'Could not load your role settings.',
       );
     }
   }
@@ -149,7 +139,7 @@ class RoleStateController extends Notifier<RoleState> {
     return _runRoleChange(
       'disable_seller_mode',
       {'p_expected_version': state.version},
-      failureMessage: "Couldn't disable Seller mode. Try again.",
+      failureMessage: 'Archive or transfer your active listings first.',
     );
   }
 
@@ -159,8 +149,6 @@ class RoleStateController extends Notifier<RoleState> {
     required String failureMessage,
   }) async {
     if (state.isSaving) return false;
-    final userId = Supabase.instance.client.auth.currentUser?.id;
-    if (userId == null) return false;
     final previousState = state;
     state = state.copyWith(isSaving: true, clearError: true);
 
@@ -169,42 +157,28 @@ class RoleStateController extends Notifier<RoleState> {
         functionName,
         params: params,
       );
-      if (Supabase.instance.client.auth.currentUser?.id != userId) return false;
       state = _stateFromMap(Map<String, dynamic>.from(result as Map));
       _channel.notifyChanged();
       return true;
     } on PostgrestException catch (error) {
-      if (Supabase.instance.client.auth.currentUser?.id != userId) return false;
       if (error.message.contains('ROLE_VERSION_CONFLICT')) {
-        await load(force: true, allowWhileSaving: true);
+        await load(force: true);
       }
       state = state.copyWith(
         isSaving: false,
         hasLoaded: true,
-        errorMessage: _serverErrorCode(error.message) ?? failureMessage,
+        errorMessage: failureMessage,
       );
+      if (!state.hasLoaded)
+        state = previousState.copyWith(errorMessage: failureMessage);
       return false;
     } catch (_) {
-      if (Supabase.instance.client.auth.currentUser?.id != userId) return false;
       state = previousState.copyWith(
         isSaving: false,
         errorMessage: failureMessage,
       );
       return false;
     }
-  }
-
-  String? _serverErrorCode(String message) {
-    for (final code in [
-      'ROLE_VERSION_CONFLICT',
-      'VERIFIED_PHONE_REQUIRED',
-      'SELLER_TERMS_REQUIRED',
-      'SELLER_MODE_NOT_ENABLED',
-      'ARCHIVE_OR_TRANSFER_LISTINGS_FIRST',
-    ]) {
-      if (message.contains(code)) return code;
-    }
-    return null;
   }
 
   RoleState _stateFromMap(Map<String, dynamic> map) {
@@ -214,17 +188,13 @@ class RoleStateController extends Notifier<RoleState> {
         .whereType<AppRole>()
         .toSet();
     final roles = roleValues.isEmpty ? {AppRole.renter} : roleValues;
-    final activeRole = _roleFromValue(
-          (map['activeRole'] ?? map['active_role']) as String?,
-        ) ??
+    final activeRole = _roleFromValue(map['activeRole'] as String?) ??
         (roles.contains(AppRole.seller) ? AppRole.seller : AppRole.renter);
     return RoleState(
       roles: roles,
       activeRole: activeRole,
-      version: ((map['version'] ?? map['role_version']) as num?)?.toInt() ?? 0,
-      updatedAt: DateTime.tryParse(
-        (map['updatedAt'] ?? map['updated_at']) as String? ?? '',
-      ),
+      version: (map['version'] as num?)?.toInt() ?? 0,
+      updatedAt: DateTime.tryParse(map['updatedAt'] as String? ?? ''),
       isLoading: false,
       isSaving: false,
       hasLoaded: true,

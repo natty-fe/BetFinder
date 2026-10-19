@@ -136,6 +136,34 @@ if(P){
 }
 var RENT=[[0,'Any'],[5000,'5,000'],[10000,'10,000'],[15000,'15,000'],[20000,'20,000'],[30000,'30,000'],[50000,'50,000']];
 var SALE=[[0,'Any'],[1000000,'1M'],[2000000,'2M'],[5000000,'5M'],[10000000,'10M'],[20000000,'20M']];
+var SEARCH_TERMS=('apartment condo condominium villa house home studio flat room bedroom bathroom bed bath office land property listing rent rental lease tenant renter buy buyer sale seller purchase price budget affordable cheap inexpensive furnished unfurnished semi furnished new renovated modern family garden parking balcony garage pool kitchen bathroom laundry wifi internet elevator lift security guard compound city town region area neighborhood location nearby close near distance road avenue square market school hospital airport university bole megenagna ayat lideta sarbet cmc piassa piazza kazanchis mexico kolfe gullele yeka kirkos arada addis ababa adama hawassa bahir dar gondar mekelle jimma bishoftu dire dawa jijiga hosaena arsi tabor bolebulbula kebele ayder semien sabian hora hermata newland kebele furnished price birr etb thousand million under below less than maximum maximum budget more minimum bedrooms bedrooms rooms available open active verified owner seller tenant renter sale selling buy renting rental listings homes houses properties apartment apartments villas studios condos neighborhood subcity subcitys region city near nearby close cheapest highest lowest cheapest share available filter result results match matching search looking want need under up to budget affordable three 1 2 3 4 5 6 7 8 9 10').split(/\s+/);
+var AM_SEARCH_TERMS=[
+ ['\u1263\u1208',''],['\u1218\u129d\u1273','bedroom'],['\u1218\u129d\u1273\u12ce\u127d','bedrooms'],['\u12a0\u134a\u122d\u1273\u121b','apartment'],['\u12a0\u1353\u122d\u1273\u121b','apartment'],['\u12ae\u1295\u12f6\u121a\u1292\u12e8\u121d','condominium'],['\u126a\u120b','villa'],['\u1235\u1271\u12f2\u12ee','studio'],['\u1264\u1275','home'],['\u1218\u122c\u1275','land'],['\u1262\u122e','office'],['\u12aa\u122b\u12ed','rent'],['\u12ad\u122b\u12ed','rent'],['\u123d\u12eb\u130d','sale'],['\u130d\u12e2','buy'],['\u12cb\u130b','price'],['\u1260\u1273\u127d','under'],['\u12a5\u1235\u12a8','up'],['\u12a0\u12ab\u1263\u1262','area'],['\u12a8\u1270\u121b','city'],['\u12a8\u1270\u121b\u12ce\u127d','cities'],['\u12ad\u120d\u120d','region'],['\u12a0\u1245\u122b\u1262\u12eb','near'],['\u12a0\u1245\u122b\u1262\u12eb\u12ce\u127d','nearby'],['\u12a0\u134b\u122d\u1273\u121b','apartment'],['\u1348\u12f5','wide'],['\u12a0\u12f2\u1235','addis'],['\u12a0\u1260\u1263','ababa'],['\u12a0\u12f2\u1235\u12a0\u1260\u1263','addis'],['\u1266\u120c','bole'],['\u1266\u1208','bole'],['\u1218\u1308\u1293\u129b','megenagna'],['\u12a0\u12eb\u1275','ayat'],['\u120d\u12f0\u1273','lideta'],['\u1233\u122d\u1264\u1275','sarbet'],['\u1232\u12a4\u121d\u1232','cmc'],['\u1352\u12eb\u1233','piassa'],['\u1355\u12eb\u1233','piassa'],['\u12ab\u12db\u1295\u127a\u1235','kazanchis'],['\u1218\u12ad\u1232\u12ae','mexico'],['\u12ae\u120d\u134c','kolfe'],['\u1309\u1208\u120c','gullele'],['\u12e8\u12ab','yeka'],['\u1242\u122d\u1246\u1235','kirkos'],['\u12a0\u122b\u12f3','arada'],['\u12a0\u12f3\u121b','adama'],['\u12a0\u12f3\u121b\u12a0\u1260\u1263','adama'],['\u120b\u12f0\u1273','lideta'],['\u12a0\u12eb\u1275','ayat'],['\u1218\u1308\u1293\u129b','megenagna'],['\u1230\u122d\u1264\u1275','sarbet'],['\u1230\u121a\u1275','semi furnished'],['\u1273\u124b\u123a','cheap'],['\u12a0\u12c9\u1295','available'],['\u12a0\u12f2\u1235','new'],['\u12e8\u121a\u12a8\u122b\u12e9','for rent'],['\u12e8\u121a\u1238\u1321','for sale'],['\u12a0\u1295\u12f5','1'],['\u1231\u1235\u1275','1'],['\u1201\u1208\u1275','2'],['\u1236\u1235\u1275','3'],['\u1236\u1235\u1275','3'],['\u12a0\u122b\u1275','4'],['\u12a0\u121d\u1235\u1275','5'],['\u1235\u12f5\u1235\u1275','6'],['\u1230\u1263\u1275','7'],['\u1235\u121d\u1295\u1275','8'],['\u12d8\u1320\u129d','9'],['\u12a0\u1235\u122d','10']
+];
+var AM_EXTRA_TERMS=[['\u12f5\u1228\u12f3\u12cb','dire dawa'],['\u1203\u12c8\u1233','hawassa'],['\u1263\u1205\u122d\u12f3\u122d','bahir dar'],['\u130e\u1295\u12f0\u122d','gondar'],['\u1218\u1240\u120c','mekelle'],['\u1305\u121b','jimma'],['\u1262\u123e\u134d\u1271','bishoftu'],['\u1305\u1305\u130b','jijiga'],['\u1203\u1228\u122d','harar'],['\u12a0\u12f3\u121b','adama'],['\u1264\u1270\u1230\u1265','family'],['\u12a0\u134d\u122b','near'],['\u12a0\u134d\u122b\u1262','nearby'],['\u12a0\u12f2\u1235\u12a0\u1260\u1263','addis'],['\u12a0\u12f2\u1235\u12a0\u1260\u1263\u12cd','addis'],['\u12a0\u12c9\u1295','available'],['\u1270\u134b\u121a','cheap'],['\u12a0\u1235\u1270\u12f3\u12f0\u12f0','furnished'],['\u1290\u133b','clean'],['\u12a0\u12f2\u1235','new'],['\u12e8\u1270\u1230\u12a8\u1208','renovated'],['\u12a0\u1263\u122b','garden'],['\u121b\u12ab\u12a5','kitchen'],['\u1263\u120c\u12ae\u1295','balcony'],['\u130b\u122b\u12da','garage'],['\u12a8\u1270\u121b','city'],['\u12cd\u1203','water'],['\u1218\u1265\u122b\u1275','electricity'],['\u12a0\u1308\u1263\u1265','service'],['\u1230\u120b\u121d','quiet'],['\u12a0\u121b\u122b\u1305','comfortable'],['\u1260\u12cb\u1293','owner'],['\u12a8\u1270\u121b\u12cd\u1235\u1325','subcity'],['\u12a0\u12ab\u1263\u1262','area'],['\u12a0\u12f5\u122b\u123b','address'],['\u12cb\u130b','price'],['\u12e8\u12c8\u122d','monthly'],['\u12e8\u12a0\u121d\u1235\u1275','yearly'],['\u12a8\u134d\u1270\u129b','under'],['\u12a8\u134d\u1270\u12a8','up to'],['\u12a0\u1295\u12f5','1'],['\u1201\u1208\u1275','2'],['\u1236\u1235\u1275','3'],['\u12a0\u122b\u1275','4'],['\u12a0\u121d\u1235\u1275','5']];
+function editDistance(a,b){var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var c=[i];for(j=1;j<=b.length;j++)c[j]=Math.min(c[j-1]+1,p[j]+1,p[j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));p=c}return p[b.length]}
+function searchWords(){var out=[],seen={};function add(word,value){word=String(word||'').toLowerCase();if(word.length<2||seen[word])return;seen[word]=1;out.push({word:word,value:value===undefined?word:value})}SEARCH_TERMS.forEach(function(w){add(w)});AM_SEARCH_TERMS.concat(AM_EXTRA_TERMS).forEach(function(x){add(x[0],x[1])});(H||[]).forEach(function(h){[h.title,h.loc,h.area,h.type,h.sub,h.region].forEach(function(v){String(v||'').toLowerCase().split(/[^a-z0-9\u1200-\u137f]+/i).forEach(function(w){add(w)})})});try{Object.keys(R||{}).forEach(function(region){add(region);var x=R[region]||{};add(x.label);(x.subs||[]).forEach(add)})}catch(e){}return out}
+function correctWord(word,words){var exact=words.filter(function(x){return x.word===word});if(exact.length)return exact[0].value;if(/^[\u1260\u12a8][\u1200-\u137f]+$/.test(word)){var stem=word.slice(1),prefixed=words.filter(function(x){return x.word===stem});if(prefixed.length)return prefixed[0].value}var limit=word.length>8?2:1;if(word.length<4)return word;var best=limit+1,values={};words.forEach(function(x){if(Math.abs(x.word.length-word.length)>limit)return;var d=editDistance(word,x.word);if(d<best){best=d;values[String(x.value)]=x.value}else if(d===best)values[String(x.value)]=x.value});var choices=Object.keys(values);return best<=limit&&choices.length===1?values[choices[0]]:word}
+function correctSearchText(text){var words=searchWords();text=text.replace(/\u1263\u1208(?=\s*\d)/g,' ').replace(/([0-9])(?=[a-z])/gi,'$1 ');return text.replace(/[a-z0-9\u1200-\u137f]+/gi,function(w){return correctWord(w.toLowerCase(),words)})}
+function smartQuery(value){
+ var text=correctSearchText(String(value||'').toLowerCase().replace(/,/g,'').replace(/\s+/g,' ').trim()),mode='',type='',beds=0,max=0;
+ text=text.replace(/\u1263\u1208\s*(\d+)\s*\u1218\u129d\u1273/g,'$1 bedroom')
+  .replace(/\u1218\u129d\u1273/g,'bedroom')
+  .replace(/[\u1266]\u120c|\u1266\u1208/g,'bole')
+  .replace(/\u1218\u1308\u1293\u129b/g,'megenagna')
+  .replace(/\u12a0\u12eb\u1275/g,'ayat')
+  .replace(/\u120d\u12f0\u1273/g,'lideta')
+  .replace(/\u1235\u1271\u12f2\u12ee/g,'studio')
+  .replace(/\u1264\u1275/g,'home');
+ if(/\b(buy|sale|sell|purchase|for sale)\b/.test(text))mode='sale';else if(/\b(rent|rental|renting|lease|for rent)\b/.test(text))mode='rent';
+ var bm=text.match(/(?:^|\b)(\d+)\s*(?:bed(?:room)?s?|br|bd)\b/);if(bm)beds=+bm[1];
+ var pm=text.match(/\b(?:under|below|less than|up to|max(?:imum)?|budget)\s*(?:etb|birr)?\s*(\d+(?:\.\d+)?)\s*([km])?\b/)||text.match(/\b(\d+(?:\.\d+)?)\s*([km])?\s*(?:etb|birr)\b/)||text.match(/\b(\d+(?:\.\d+)?)\s*(?:under|below)\b/);
+ if(pm){max=Number(pm[1])*(pm[2]==='k'?1000:pm[2]==='m'?1000000:1)}
+ ['apartment','condominium','villa','studio'].some(function(t){if(new RegExp('\\b'+t+'s?\\b').test(text)){type=t==='apartment'?'Apartment':t==='condominium'?'Condominium':t==='villa'?'Villa':'Studio';return true}return false});
+ var terms=text.replace(/\b\d+\s*(?:bed(?:room)?s?|br|bd)\b/g,' ').replace(/\b(?:under|below|less|than|up|to|max|maximum|budget|etb|birr|rent|rental|renting|lease|buy|sale|sell|purchase|for|bed|beds|bedroom|bedrooms|br|bd|apartment|apartments|condominium|condominiums|villa|villas|studio|studios|home|homes)\b/g,' ').replace(/\b\d+(?:\.\d+)?\s*[km]?\b/g,' ').split(/\s+/).filter(function(x){return x.length>1});
+ return {mode:mode,type:type,beds:beds,max:max,terms:terms.filter(function(x){return !/^\u1260$/.test(x)&&!/^\u12a8$/.test(x)&&!/^\u1263\u1208$/.test(x)})};
+}
+function matchesTerm(term,hay){if(hay.indexOf(term)>-1)return true;if(term.length<4||/^\d+$/.test(term))return false;var words=hay.split(/[^a-z0-9\u1200-\u137f]+/i),limit=term.length>7?2:1;return words.some(function(w){return w.length>=4&&Math.abs(w.length-term.length)<=limit&&editDistance(term,w)<=limit})}
 function chip(k,v,sel,lab){return '<button class="chip'+(sel?' sel':'')+'" data-k="'+k+'" data-v="'+v+'">'+(lab||v)+'</button>';}
 var YB_OWN=false; try{ var _u=parent.YB_USER||JSON.parse(sessionStorage.getItem('yb_user')||'null'); YB_OWN=!!(_u&&_u.role==='Owner'); }catch(e){}
 function opt(v,sel,label){return '<option value="'+v+'"'+(v===sel?' selected':'')+'>'+(label||v)+'</option>';}
@@ -169,21 +197,23 @@ function bar(){
 }
 function render(keep){
  bar();
- var q=st.q.toLowerCase().split(/\s+/).filter(Boolean);
+ var smart=smartQuery(st.q),mode=smart.mode||st.mode,type=smart.type||(st.type==='All types'?'':st.type),max=smart.max?(st.max?Math.min(st.max,smart.max):smart.max):st.max,q=smart.terms;
  var L=H.filter(function(h){
-  if((h.mode==='rent')!==(st.mode==='rent'))return false;
-  if(st.type!=='All types'&&h.type!==st.type)return false;
+  if((h.mode==='rent')!==(mode==='rent'))return false;
+  if(type&&h.type.toLowerCase()!==type.toLowerCase())return false;
   if(st.region!=='All'&&h.region!==st.region)return false;
   if(st.sub!=='All'&&h.sub!==st.sub)return false;
-  if(st.max&&h.price>st.max)return false;
+  if(max&&h.price>max)return false;
+  if(smart.beds&&Number(h.bd||0)<smart.beds)return false;
   if(st.furn!=='All'&&h.furn!==st.furn)return false;
   if(st.cond!=='All'&&h.cond!==st.cond)return false;
   var hay=(h.title+' '+h.loc+' '+h.type+' '+h.area+' '+h.sub+' '+h.region+' '+h.price+' '+h.furn+' '+h.cond).toLowerCase();
-  return q.every(function(w){return hay.indexOf(w)>-1});
+  return q.every(function(w){return matchesTerm(w,hay)});
  });
  if(st.sort==='photos') L=L.slice().sort(function(a,b){return a.photoDays-b.photoDays;}); else if(st.sort==='low') L=L.slice().sort(function(a,b){return a.price-b.price;});
  document.getElementById('cnt').textContent=L.length+(L.length===1?' home found':' homes found');
- document.getElementById('res').innerHTML=L.length?L.map(parent.cardHTML).join(''):'<div class="empty"><b>No homes match</b>Try a different region, city, type or budget.</div>';
+ var noMatch=parent.LANG==='am'?'<b>የሚፈልጉትን አላገኙም?</b>በማጣሪያዎች በመፈለግ ይሞክሩ።':'<b>Didn’t find what you needed?</b>Try searching with filters to narrow your results.';
+ document.getElementById('res').innerHTML=L.length?L.map(parent.cardHTML).join(''):'<div class="empty">'+noMatch+'<p><button type="button" class="chip" id="emptyFilters">Open filters</button></p></div>';
 }
 document.addEventListener('click',function(e){
  var c=e.target.closest('[data-k]'); if(!c)return; var k=c.getAttribute('data-k'),v=c.getAttribute('data-v');
@@ -195,6 +225,7 @@ document.addEventListener('change',function(e){
  render();
 });
 document.getElementById('q').value=st.q;document.getElementById('q').addEventListener('input',function(e){st.q=e.target.value;render()});
+document.addEventListener('click',function(e){if(e.target.closest('#emptyFilters'))document.getElementById('fbtn').click()});
 document.getElementById('clr').addEventListener('click',function(){st=fresh();document.getElementById('q').value='';render()});
 
 document.addEventListener('click',function(e){

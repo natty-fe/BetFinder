@@ -274,30 +274,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileLandlord => 'Landlord';
 
   @override
-  String get profileSeller => 'Seller';
-
-  @override
-  String get navNotifications => 'Notifications';
-
-  @override
-  String get navMyListings => 'My listings';
-
-  @override
-  String get navAddListing => 'Add listing';
-
-  @override
-  String get navInquiries => 'Inquiries';
-
-  @override
-  String get profileSavedHomesLabel => 'Saved homes';
-
-  @override
-  String get profileActiveListingsLabel => 'Active listings';
-
-  @override
-  String get profileInquiriesLabel => 'Inquiries';
-
-  @override
   String get profileEditButton => 'Edit profile';
 
   @override
@@ -335,23 +311,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get becomeSellerAcceptTerms => 'Accept the seller terms to continue.';
-
-  @override
-  String get disableSellerModeButton => 'Disable seller mode';
-
-  @override
-  String get disableSellerModeTitle => 'Disable seller mode?';
-
-  @override
-  String get disableSellerModeExplanation =>
-      'You will lose seller tools. Archive or transfer your active listings before disabling seller mode.';
-
-  @override
-  String get disableSellerModeBlocked =>
-      'Archive or transfer your active listings first.';
-
-  @override
-  String get roleSellerDisabled => 'Seller mode disabled';
 
   @override
   String get commonCancel => 'Cancel';

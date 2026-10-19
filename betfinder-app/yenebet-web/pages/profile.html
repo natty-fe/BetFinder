@@ -287,7 +287,7 @@ html main{max-width:calc(1040px + var(--fp)*1500px) !important}
 .pf-li .cv b{display:block;font-size:12px;letter-spacing:.08em;color:var(--mu);font-weight:700}
 .pf-li .cv span{color:var(--tx);font-size:15px;font-weight:700}
 .pf-pref{padding-top:26px;border-top:1px solid var(--bd)}
-.pf-prow{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:34px;align-items:start}
+.pf-prow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px;align-items:start}
 .pf-pc{display:flex;flex-direction:column;gap:14px;min-width:0}
 .pf-h,.pf-h2{display:flex;align-items:center;gap:10px;color:var(--act);background:none !important;border:0 !important;padding:0 !important;box-shadow:none !important}
 .pf-h2{gap:14px;color:var(--act)}.pf-h2 div div:last-child{color:var(--tx)}
@@ -312,7 +312,8 @@ html main{max-width:calc(1040px + var(--fp)*1500px) !important}
 <div class="pf-l">
 <section class="pf-sec">
 <div class="lbl">UPCOMING VIEWING</div>
-<div class="pf-view">
+<div class="pf-view-empty" id="pfUpcomingEmpty"><span class="pf-empty-icon" aria-hidden="true">▦</span><div><strong>No upcoming viewings</strong><div>Booked property visits will appear here.</div></div><button type="button" class="btn p" id="pfBrowseHomes">Browse homes</button></div>
+<div class="pf-view" hidden>
 <div class="pf-date"><div style="font-size:12px;font-weight:800;letter-spacing:.08em">SAT</div><div style="font-size:26px;font-weight:800;line-height:1.05">10</div><div style="font-size:12px;font-weight:800">OCT</div></div>
 <div style="min-width:0"><div style="font-size:18px;font-weight:800">Modern 2-bedroom apartment</div><div style="font-size:14px;color:var(--mu);margin-top:3px">Bole Medhanialem, Addis Ababa · 14:00</div></div>
 <div class="pf-btns"><button class="btn">Reschedule</button><button class="btn p">Get directions</button></div>
@@ -320,19 +321,15 @@ html main{max-width:calc(1040px + var(--fp)*1500px) !important}
 </section>
 <section class="pf-sec">
 <div class="lbl">RECENT ACTIVITY</div>
-<div class="tl">
-<div>Booked a viewing for Modern 2-bedroom apartment<small>Today</small></div>
-<div>Messaged the owner of Cozy studio, Sarbet<small>Yesterday</small></div>
-<div>Saved Family villa with private garden<small>2 days ago</small></div>
-</div>
+<div class="pf-activity-empty">Your recent activity will appear here.</div>
 </section>
 </div>
 <aside class="pf-r">
 <section class="pf-sec">
 <div style="display:flex;align-items:center;justify-content:space-between"><div class="lbl">SAVED HOMES</div><a href="#" style="color:var(--act);font-weight:700;font-size:14px;text-decoration:none">View favorites</a></div>
 <div style="display:flex;align-items:center;gap:18px">
-<div style="font-family:'Fraunces',serif;font-size:56px;font-weight:600;line-height:1;color:var(--act)">3</div>
-<div style="display:flex">
+<div id="pfSavedCount" style="font-family:'Fraunces',serif;font-size:56px;font-weight:600;line-height:1;color:var(--act)">0</div>
+<div id="pfSavedThumbs" style="display:flex;gap:0">
 <div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,#2F8F6B,#0F2A20);border:3px solid var(--bg)"></div>
 <div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,#27775A,#133126);border:3px solid var(--bg);margin-left:-14px"></div>
 <div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,#1F6A50,#0E261D);border:3px solid var(--bg);margin-left:-14px"></div>
@@ -359,6 +356,7 @@ html main{max-width:calc(1040px + var(--fp)*1500px) !important}
 <div class="pf-pc"><div class="row thmrow pf-h"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg><div><b>LANGUAGE</b><span id="langNow">English</span></div></div>
 <div class="lsg" role="radiogroup" aria-label="Language"><button type="button" role="radio" aria-checked="false" data-l="en">English</button><button type="button" role="radio" aria-checked="false" data-l="am">አማርኛ</button></div>
 </div>
+<div class="pf-pc"><div class="row thmrow pf-h"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg><div><b>DATE CALENDAR</b><span id="pfCalendarLabel">Gregorian</span></div></div><div id="pfCalendarControl"></div><div id="pfCalendarHint" style="font-size:12px;color:var(--mu)">Choose Gregorian or Ethiopian dates for viewing schedules.</div></div>
 </div>
 </section>
 
@@ -1030,4 +1028,11 @@ if(db){ db.type='button'; db.onclick=function(e){
 })();</script>
 <style id="yb-a11y">.yb-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><script id="yb-a11y-js">try{parent.ybA11y(document,"profile");}catch(e){}</script><script>(function(){var P=parent;document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#ybSwMode,#ybSignOut2');if(!b)return;e.preventDefault();e.stopImmediatePropagation();
 if(b.id==='ybSwMode'){try{P.ybSetRole('Owner')}catch(x){}}
-else{try{if(P.ybSignOut){P.ybSignOut();return}P.YB_USER=null;P.sessionStorage.removeItem('yb_user')}catch(x){}try{P.go('landing')}catch(x){}}},true);})();</script></body></html>
+else{try{if(P.ybSignOut){P.ybSignOut();return}P.YB_USER=null;P.sessionStorage.removeItem('yb_user')}catch(x){}try{P.go('landing')}catch(x){}}},true);})();</script><style id="pf-empty-states">
+.pf-view-empty{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px dashed var(--bd);border-radius:16px;color:var(--tx)}.pf-empty-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:rgba(var(--acr),.12);color:var(--act)}.pf-empty-icon svg{width:22px;height:22px}.pf-view-empty strong{display:block;font-size:14px}.pf-view-empty div div,.pf-activity-empty{font-size:13px;color:var(--mu);margin-top:3px}.pf-view-empty .btn{margin-left:auto;white-space:nowrap}.pf-fav-empty{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:12px;max-width:230px}.pf-fav-placeholder,.pf-fav-photo{width:52px;height:52px;flex:0 0 52px;border:1px solid var(--bd);border-radius:12px;object-fit:cover;background:rgba(var(--acr),.08)}.pf-fav-placeholder{display:grid;place-items:center;color:var(--act)}.pf-fav-placeholder svg{width:23px;height:23px}@media(max-width:560px){.pf-view-empty{flex-wrap:wrap}.pf-view-empty .btn{margin-left:56px}}
+</style><script id="pf-live-previews">(function(){
+var P=parent,d=document,count=d.getElementById('pfSavedCount'),thumbs=d.getElementById('pfSavedThumbs');
+function ph(){var x=d.createElement('span');x.className='pf-fav-placeholder';x.setAttribute('aria-label','Home photo unavailable');x.title='Home photo unavailable';x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>';return x;}
+function render(){if(!count||!thumbs)return;var ids=[];try{ids=Array.isArray(P.FAVS)?P.FAVS.slice():[]}catch(e){}var homes=[];try{homes=P.HOMES||[]}catch(e){}var selected=ids.map(function(id){return homes.filter(function(h){return String(h.id)===String(id)})[0]}).filter(Boolean);count.textContent=String(ids.length);thumbs.innerHTML='';if(!selected.length){var empty=d.createElement('div');empty.className='pf-fav-empty';empty.appendChild(ph());var note=d.createElement('span');note.textContent='Saved home photos will appear here when you add favorites.';empty.appendChild(note);thumbs.appendChild(empty);return}selected.slice(0,3).forEach(function(h){var pics=h.images||h.photos,src=h.image||h.photo||h.cover||h.image_url||(Array.isArray(pics)?pics[0]:'');var node;if(src){node=d.createElement('img');node.className='pf-fav-photo';node.src=src;node.alt=h.title||'Saved home';node.loading='lazy';node.onerror=function(){node.replaceWith(ph())}}else node=ph();node.title=h.title||'Saved home';thumbs.appendChild(node)});}
+render();var browse=d.getElementById('pfBrowseHomes');if(browse)browse.addEventListener('click',function(){try{P.go('search')}catch(e){try{P.go('home')}catch(_){}}});try{P.addEventListener('storage',render)}catch(e){}
+})();</script><script src="js/pages/profile-viewings.js?v=141"></script></body></html>

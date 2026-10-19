@@ -584,54 +584,6 @@ abstract class AppLocalizations {
   /// **'Landlord'**
   String get profileLandlord;
 
-  /// No description provided for @profileSeller.
-  ///
-  /// In en, this message translates to:
-  /// **'Seller'**
-  String get profileSeller;
-
-  /// No description provided for @navNotifications.
-  ///
-  /// In en, this message translates to:
-  /// **'Notifications'**
-  String get navNotifications;
-
-  /// No description provided for @navMyListings.
-  ///
-  /// In en, this message translates to:
-  /// **'My listings'**
-  String get navMyListings;
-
-  /// No description provided for @navAddListing.
-  ///
-  /// In en, this message translates to:
-  /// **'Add listing'**
-  String get navAddListing;
-
-  /// No description provided for @navInquiries.
-  ///
-  /// In en, this message translates to:
-  /// **'Inquiries'**
-  String get navInquiries;
-
-  /// No description provided for @profileSavedHomesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved homes'**
-  String get profileSavedHomesLabel;
-
-  /// No description provided for @profileActiveListingsLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Active listings'**
-  String get profileActiveListingsLabel;
-
-  /// No description provided for @profileInquiriesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Inquiries'**
-  String get profileInquiriesLabel;
-
   /// No description provided for @profileEditButton.
   ///
   /// In en, this message translates to:
@@ -703,36 +655,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Accept the seller terms to continue.'**
   String get becomeSellerAcceptTerms;
-
-  /// No description provided for @disableSellerModeButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Disable seller mode'**
-  String get disableSellerModeButton;
-
-  /// No description provided for @disableSellerModeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Disable seller mode?'**
-  String get disableSellerModeTitle;
-
-  /// No description provided for @disableSellerModeExplanation.
-  ///
-  /// In en, this message translates to:
-  /// **'You will lose seller tools. Archive or transfer your active listings before disabling seller mode.'**
-  String get disableSellerModeExplanation;
-
-  /// No description provided for @disableSellerModeBlocked.
-  ///
-  /// In en, this message translates to:
-  /// **'Archive or transfer your active listings first.'**
-  String get disableSellerModeBlocked;
-
-  /// No description provided for @roleSellerDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Seller mode disabled'**
-  String get roleSellerDisabled;
 
   /// No description provided for @commonCancel.
   ///

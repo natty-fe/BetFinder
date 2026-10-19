@@ -264,6 +264,10 @@ html[data-theme=light] .nt-stop{color:#15803D}
 html[data-theme=light] .nt-btn{border-color:rgba(var(--shd),.28)}
 @media (max-width:1000px){.nt{grid-template-columns:1fr}.nt-main{padding:4px 4px 34px}.nt-side{padding:34px 4px 4px;border-left:0;border-top:1px solid rgba(var(--wh),.14)}}
 @media (max-width:640px){.nt-num{font-size:92px}.nt-track{grid-template-columns:1fr;gap:22px;padding-left:46px;margin-top:34px}.nt-line{left:15px;right:auto;top:0;bottom:0;width:2px;height:auto}.nt-line i{width:100%;height:32%}.nt-line b{left:50%;top:32%;margin-left:-5px;margin-top:-6px}.nt-line b em{bottom:auto;left:22px;top:-2px;transform:none}.nt-s{flex-direction:row;flex-wrap:wrap;text-align:left;align-items:center;gap:2px 10px}.nt-n{position:absolute;left:-46px;top:0;margin:0}.nt-t{width:100%}.nt-legend{justify-content:flex-start}}</style>
+<section id="ybLiveNotifications" aria-live="polite" style="display:none;margin:20px auto;max-width:1120px;padding:18px 20px;border:1px solid var(--bd);border-radius:20px;background:var(--s1);color:var(--tx)">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2 style="margin:0;font-size:20px">Notifications</h2><button type="button" class="btn" data-live-notif-all>Mark all as read</button></div>
+ <div data-live-notif-list style="margin-top:12px"></div>
+</section>
 <div class="nt in" id="ntRoot" style="animation-delay:.08s"></div>
 
 <style>.gz{display:block;width:100%;max-width:640px;margin:14px auto 0;overflow:visible}
@@ -733,6 +737,18 @@ html[data-theme=light] .cew-lg.sent{color:#fff}
  window.addEventListener('resize',updAp); window.addEventListener('load',function(){ render(); });
  setInterval(function(){ render(); },60000);
  render();
+})();
+</script>
+<script>
+(function(){
+ var api;try{api=parent.YB_API}catch(e){}
+ var feed=document.getElementById('ybLiveNotifications');if(!feed||!api||!api.live||!api.hasSession())return;
+ feed.style.display='block';var list=feed.querySelector('[data-live-notif-list]'),busy=false;
+ function esc(s){return String(s==null?'':s).replace(/[&<>\"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]})}
+ function ago(v){var m=Math.max(0,Math.floor((Date.now()-new Date(v).getTime())/60000));return m<1?'Just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' hr ago':Math.floor(m/1440)+' days ago'}
+ function load(){if(busy)return;busy=true;api.notifications().then(function(rows){if(!rows.length){list.innerHTML='<p style="color:var(--mu);margin:12px 0 2px">No notifications yet. Contract reminders and chat updates will appear here.</p>';return}list.innerHTML=rows.map(function(n){return '<article style="display:flex;align-items:flex-start;gap:12px;padding:14px 2px;border-top:1px solid var(--bd)"><span aria-hidden="true" style="color:var(--ac)">●</span><div style="flex:1;min-width:0"><b>'+esc(n.title)+'</b><p style="margin:4px 0;color:var(--mu)">'+esc(n.body)+'</p><small style="color:var(--mu)">'+esc(ago(n.created_at))+'</small></div>'+(n.read_at?'':'<button class="btn" type="button" data-live-notif-read="'+esc(n.id)+'">Mark read</button>')+'</article>'}).join('')}).catch(function(err){list.innerHTML='<p role="alert" style="color:#b54736">'+esc(err.message||'Notifications could not be loaded.')+'</p>'}).then(function(){busy=false})}
+ feed.addEventListener('click',function(e){var b=e.target.closest('[data-live-notif-read],[data-live-notif-all]');if(!b)return;b.disabled=true;var p=b.hasAttribute('data-live-notif-all')?api.notificationsReadAll():api.notificationRead(b.getAttribute('data-live-notif-read'));p.then(load).catch(function(err){b.disabled=false;list.insertAdjacentHTML('afterbegin','<p role="alert" style="color:#b54736">'+esc(err.message||'Could not update notification.')+'</p>')})});
+ load();setInterval(load,30000);
 })();
 </script>
 <link rel="stylesheet" href="css/c16.css?v=111">

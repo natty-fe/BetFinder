@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
@@ -53,17 +53,19 @@ class NotificationApi {
         '--dart-define=BACKEND_URL=...',
       );
     }
+
     final accessToken = _accessToken();
     if (accessToken.isEmpty) {
-      throw StateError(
-          'Your sign-in session has expired. Please sign in again.');
+      throw StateError('Your sign-in session has expired. Please sign in again.');
     }
+
     final uri = Uri.parse('$_baseUrl${path.startsWith('/') ? path : '/$path'}');
     final headers = <String, String>{
       'Accept': 'application/json',
       'Authorization': 'Bearer $accessToken',
       if (payload != null) 'Content-Type': 'application/json',
     };
+
     final response = switch (method) {
       'GET' => await _client.get(uri, headers: headers),
       'PUT' => await _client.put(

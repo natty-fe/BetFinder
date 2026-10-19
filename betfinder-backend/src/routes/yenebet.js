@@ -275,6 +275,85 @@ yenebetRouter.get('/me/favorites', async (req, res, next) => {
   try { const { data, error } = await supabaseAdmin.from('yenebet_favorites').select('listing_id').eq('user_id', req.user.id); if (error) throw error; res.json({ ids: (data ?? []).map((item) => Number(item.listing_id)) }); } catch (error) { next(error); }
 });
 
+function viewingDto(row, listing) {
+  return { id: row.id, listingId: Number(row.listing_id), title: listing?.state?.title || 'Property viewing', location: listing?.state?.loc || listing?.state?.area || '', scheduledAt: row.scheduled_at, status: row.status, notifyOwner: row.notify_owner, renterName: row.renter?.full_name || '' };
+}
+async function notifyViewingOwner(viewing, listing, kind) {
+  try {
+    const { data: renter, error: renterError } = await supabaseAdmin.from('profiles').select('full_name').eq('id', viewing.renter_id).maybeSingle();
+    if (renterError) throw renterError;
+    const when = new Date(viewing.scheduled_at);
+    const date = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Addis_Ababa', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(when);
+    const time = new Intl.DateTimeFormat('en', { timeZone: 'Africa/Addis_Ababa', hour: 'numeric', minute: '2-digit', hour12: true }).format(when);
+    const { error } = await supabaseAdmin.from('notifications').insert({
+      user_id: viewing.owner_id,
+      type: 'property_viewing',
+      title: kind === 'rescheduled' ? 'Viewing rescheduled' : 'New viewing request',
+      body: `${renter?.full_name || 'A renter'} ${kind === 'rescheduled' ? 'rescheduled a viewing' : 'requested a viewing'} for ${listing?.state?.title || 'your property'} on ${date} at ${time} Addis Ababa time.`,
+      data: { viewing_id: viewing.id, listing_id: viewing.listing_id, scheduled_at: viewing.scheduled_at },
+      dedupe_key: `viewing:${viewing.id}:${kind}:${viewing.scheduled_at}`,
+    });
+    if (error && error.code !== '23505') throw error;
+  } catch (error) { console.error('[yenebet] viewing notification failed', error); }
+}
+const viewingTime = z.string().datetime({ offset: true }).refine((value) => Date.parse(value) > Date.now(), 'Choose a future date and time.');
+yenebetRouter.get('/me/viewings', async (req, res, next) => {
+  try {
+    const { data, error } = await supabaseAdmin.from('yenebet_viewings').select('*').eq('renter_id', req.user.id).in('status', ['requested','confirmed']).gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(20);
+    if (error) throw error;
+    const ids = [...new Set((data ?? []).map((item) => item.listing_id))];
+    const result = ids.length ? await supabaseAdmin.from('yenebet_listings').select('id,state').in('id', ids) : { data: [] };
+    if (result.error) throw result.error;
+    const listings = new Map((result.data ?? []).map((item) => [String(item.id), item]));
+    res.json({ items: (data ?? []).map((item) => viewingDto(item, listings.get(String(item.listing_id)))) });
+  } catch (error) { next(error); }
+});
+yenebetRouter.get('/owner/viewings', async (req, res, next) => {
+  try {
+    if (!requireOwner(req, res)) return;
+    const { data, error } = await supabaseAdmin.from('yenebet_viewings').select('*').eq('owner_id', req.user.id).in('status', ['requested','confirmed']).gte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(50);
+    if (error) throw error;
+    const ids = [...new Set((data ?? []).map((item) => item.listing_id))];
+    const renters = [...new Set((data ?? []).map((item) => item.renter_id))];
+    const [result, people] = await Promise.all([
+      ids.length ? supabaseAdmin.from('yenebet_listings').select('id,state').in('id', ids) : { data: [] },
+      renters.length ? supabaseAdmin.from('profiles').select('id,full_name').in('id', renters) : { data: [] },
+    ]);
+    if (result.error) throw result.error; if (people.error) throw people.error;
+    const listings = new Map((result.data ?? []).map((item) => [String(item.id), item]));
+    const profiles = new Map((people.data ?? []).map((item) => [item.id, item]));
+    res.json({ items: (data ?? []).map((item) => viewingDto({ ...item, renter: profiles.get(item.renter_id) }, listings.get(String(item.listing_id)))) });
+  } catch (error) { next(error); }
+});
+yenebetRouter.post('/listings/:id/viewings', authenticate, async (req, res, next) => {
+  try {
+    const body = parse(z.object({ scheduledAt: viewingTime, notifyOwner: z.boolean().default(true) }), req.body, res); if (!body) return;
+    const listing = await listingRow(req.params.id, true);
+    if (!listing) return fail(res, 404, 'Listing not found.', 'not_found');
+    if (listing.owner_id === req.user.id) return fail(res, 403, 'You cannot book a viewing for your own listing.', 'forbidden');
+    const inserted = await supabaseAdmin.from('yenebet_viewings').insert({ listing_id: listing.id, renter_id: req.user.id, owner_id: listing.owner_id, scheduled_at: body.scheduledAt, notify_owner: body.notifyOwner }).select('*').single();
+    if (inserted.error) throw inserted.error;
+    if (body.notifyOwner) await notifyViewingOwner(inserted.data, listing, 'requested');
+    res.status(201).json(viewingDto(inserted.data, listing));
+  } catch (error) { next(error); }
+});
+yenebetRouter.patch('/me/viewings/:id', async (req, res, next) => {
+  try {
+    const body = parse(z.object({ scheduledAt: viewingTime, notifyOwner: z.boolean().default(true) }), req.body, res); if (!body) return;
+    const current = await supabaseAdmin.from('yenebet_viewings').select('*').eq('id', req.params.id).eq('renter_id', req.user.id).in('status', ['requested','confirmed']).maybeSingle();
+    if (current.error) throw current.error;
+    if (!current.data) return fail(res, 404, 'Viewing not found.', 'not_found');
+    const updated = await supabaseAdmin.from('yenebet_viewings').update({ scheduled_at: body.scheduledAt, notify_owner: body.notifyOwner, status: 'requested' }).eq('id', current.data.id).select('*').single();
+    if (updated.error) throw updated.error;
+    if (body.notifyOwner) {
+      const listing = await listingRow(current.data.listing_id);
+      await notifyViewingOwner(updated.data, listing, 'rescheduled');
+    }
+    const listing = await listingRow(current.data.listing_id);
+    res.json(viewingDto(updated.data, listing));
+  } catch (error) { next(error); }
+});
+
 yenebetRouter.get('/me/profile', async (req, res, next) => renterData(req, res, next, 'profile_data', 'data'));
 yenebetRouter.put('/me/profile', async (req, res, next) => updateRenterData(req, res, next, 'profile_data', 'data'));
 yenebetRouter.get('/me/reminders', async (req, res, next) => renterData(req, res, next, 'reminders', null));
@@ -508,7 +587,38 @@ async function renterRecord(userId) {
 async function renterData(req, res, next, column, wrapper) { try { const data = await renterRecord(req.user.id); res.json(wrapper ? { [wrapper]: data[column] } : data[column]); } catch (error) { next(error); } }
 async function updateRenterData(req, res, next, column, wrapper) { try { const value = wrapper ? req.body?.[wrapper] : req.body; if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(res, 400, 'Invalid data.', 'validation'); await renterRecord(req.user.id); const { data, error } = await supabaseAdmin.from('yenebet_renter_data').update({ [column]: value }).eq('user_id', req.user.id).select().single(); if (error) throw error; res.json(wrapper ? { [wrapper]: data[column] } : data[column]); } catch (error) { next(error); } }
 async function threadForUser(id, userId) { const { data, error } = await supabaseAdmin.from('yenebet_chat_threads').select('*').eq('id', id).or(`renter_id.eq.${userId},owner_id.eq.${userId}`).maybeSingle(); if (error) throw error; return data; }
-async function insertMessage(threadId, senderId, text) { const now = new Date().toISOString(); const { data, error } = await supabaseAdmin.from('yenebet_chat_messages').insert({ thread_id: threadId, sender_id: senderId, body: text }).select().single(); if (error) throw error; const update = await supabaseAdmin.from('yenebet_chat_threads').update({ last_message: text, last_message_at: now }).eq('id', threadId); if (update.error) throw update.error; return { id: data.id, from: senderId, text: data.body, ts: ms(data.created_at) }; }
+async function insertMessage(threadId, senderId, text) { const now = new Date().toISOString(); const { data, error } = await supabaseAdmin.from('yenebet_chat_messages').insert({ thread_id: threadId, sender_id: senderId, body: text }).select().single(); if (error) throw error; const update = await supabaseAdmin.from('yenebet_chat_threads').update({ last_message: text, last_message_at: now }).eq('id', threadId); if (update.error) throw update.error; await createChatNotification(threadId, senderId, data.id); return { id: data.id, from: senderId, text: data.body, ts: ms(data.created_at) }; }
+async function createChatNotification(threadId, senderId, messageId) {
+  try {
+    const { data: thread, error: threadError } = await supabaseAdmin
+      .from('yenebet_chat_threads')
+      .select('renter_id, owner_id, listing_id')
+      .eq('id', threadId)
+      .single();
+    if (threadError) throw threadError;
+    const recipientId = thread.renter_id === senderId ? thread.owner_id : thread.renter_id;
+    if (!recipientId || recipientId === senderId) return;
+    const { data: listing, error: listingError } = await supabaseAdmin
+      .from('yenebet_listings')
+      .select('state')
+      .eq('id', thread.listing_id)
+      .maybeSingle();
+    if (listingError) throw listingError;
+    const title = listing?.state?.title;
+    const { error } = await supabaseAdmin.from('notifications').insert({
+      user_id: recipientId,
+      type: 'chat_message',
+      title: 'New chat message',
+      body: title ? `You received a message about ${title}.` : 'You received a new chat message.',
+      data: { thread_id: threadId, message_id: messageId, listing_id: thread.listing_id },
+      dedupe_key: `chat_message:${messageId}`,
+    });
+    if (error && error.code !== '23505') throw error;
+  } catch (error) {
+    // Notification delivery must not prevent a chat message from being sent.
+    console.error('[yenebet] chat notification creation failed', error);
+  }
+}
 async function passwordMatches(userId, password) { const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId); if (error || !data.user?.email) return false; const login = await supabaseAdmin.auth.signInWithPassword({ email: data.user.email, password }); return !login.error && !!login.data.session; }
 function normalizedPhone(phone) {
   const digits = String(phone ?? '').replace(/\D/g, '');

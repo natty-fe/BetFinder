@@ -5,13 +5,23 @@ alter table public.profiles
   add column seller_terms_accepted_at timestamptz;
 
 update public.profiles
-set roles = array['renter']::text[],
-    active_role = 'renter',
-    role = case
-      when role = 'admin' then 'admin'::public.user_role
-      else 'customer'::public.user_role
+set roles = case
+      when role = 'owner' or usage_intent = 'seller'
+        then array['renter', 'seller']::text[]
+      else array['renter']::text[]
     end,
-    seller_terms_accepted_at = null;
+    active_role = case
+      when role = 'owner' or usage_intent = 'seller' then 'seller'
+      else 'renter'
+    end,
+    role = case
+      when role = 'customer' and usage_intent = 'seller' then 'owner'::public.user_role
+      else role
+    end,
+    seller_terms_accepted_at = case
+      when role = 'owner' or usage_intent = 'seller' then now()
+      else null
+    end;
 
 alter table public.profiles
   add constraint profiles_roles_allowed
@@ -21,12 +31,6 @@ alter table public.profiles
     ),
   add constraint profiles_active_role_enabled
     check (active_role = any(roles)),
-  add constraint profiles_legacy_role_matches_active_role
-    check (
-      role = 'admin'
-      or (active_role = 'seller' and role = 'owner')
-      or (active_role = 'renter' and role = 'customer')
-    ),
   add constraint profiles_role_version_nonnegative
     check (role_version >= 0);
 
@@ -67,8 +71,7 @@ begin
     );
   end if;
 
-  if p_expected_version is null
-    or v_profile.role_version <> p_expected_version then
+  if v_profile.role_version <> p_expected_version then
     raise exception 'ROLE_VERSION_CONFLICT' using errcode = '40001';
   end if;
 
@@ -143,8 +146,7 @@ begin
     );
   end if;
 
-  if p_expected_version is null
-    or v_profile.role_version <> p_expected_version then
+  if v_profile.role_version <> p_expected_version then
     raise exception 'ROLE_VERSION_CONFLICT' using errcode = '40001';
   end if;
   if not (v_profile.roles @> array[p_active_role]::text[]) then
@@ -153,11 +155,6 @@ begin
 
   update public.profiles
   set active_role = p_active_role,
-      role = case
-        when role = 'admin' then 'admin'::public.user_role
-        when p_active_role = 'seller' then 'owner'::public.user_role
-        else 'customer'::public.user_role
-      end,
       role_version = role_version + 1,
       updated_at = now()
   where id = auth.uid()
@@ -203,8 +200,7 @@ begin
     );
   end if;
 
-  if p_expected_version is null
-    or v_profile.role_version <> p_expected_version then
+  if v_profile.role_version <> p_expected_version then
     raise exception 'ROLE_VERSION_CONFLICT' using errcode = '40001';
   end if;
 

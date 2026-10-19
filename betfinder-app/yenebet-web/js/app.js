@@ -23,7 +23,7 @@ window.ybEC=(function(){
     Gregorian ISO date (yyyy-mm-dd), so every page, the stored data and the backend only ever see Gregorian. Conversion happens here, in the picker. */
  var KC='yb-cal', MEMP=null, reg=[], sws=[];
  function pref(){ if(MEMP) return MEMP; try{ var v=localStorage.getItem(KC); if(v==='ec'||v==='gc') return v; }catch(e){} return (typeof LANG!=='undefined'&&LANG==='am')?'ec':'gc'; }
- function setPref(v){ if(v!=='ec'&&v!=='gc') return; MEMP=v; try{ localStorage.setItem(KC,v); }catch(e){} reg=reg.filter(function(r){ return r.inp.isConnected; }); reg.forEach(function(r){ try{ r.apply(); }catch(e){} }); sws=sws.filter(function(w){ return w.el.isConnected; }); sws.forEach(function(w){ try{ w.update(); }catch(e){} }); }
+ function setPref(v,silent){ if(v!=='ec'&&v!=='gc') return; MEMP=v; try{ localStorage.setItem(KC,v); }catch(e){} reg=reg.filter(function(r){ return r.inp.isConnected; }); reg.forEach(function(r){ try{ r.apply(); }catch(e){} }); sws=sws.filter(function(w){ return w.el.isConnected; }); sws.forEach(function(w){ try{ w.update(); }catch(e){} }); if(!silent)try{ window.dispatchEvent(new Event('yb:calendar-change')); }catch(e){} }
  function gcText(d){ try{ return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return iso(d); } }
  /* adds a calendar switch (Gregorian | Ethiopian) and an Ethiopian day / month / year picker under a date input, and keeps the two in sync */
  function attach(inp,opts){
@@ -138,7 +138,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Get it on":"በዚህ ያግኙ","Download on the":"ያውርዱ በ","Coming soon":"በቅርቡ"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="135";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="141";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -161,6 +161,8 @@ function ybDocFail(k,cb){
 }
 window.ybEsc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
 var HOMES=[{"id":1,"mode":"rent","type":"Apartment","area":"Bole","price":14400,"title":"Modern 2-bedroom apartment near Bole Medhanialem","loc":"Bole Medhanialem, Addis Ababa","bd":2,"ba":2,"m2":60,"tag":"New","g":0,"region":"Addis Ababa","sub":"Bole"},{"id":2,"mode":"rent","type":"Villa","area":"Ayat","price":17800,"title":"Family villa with private garden and parking","loc":"Ayat Zone 6, Addis Ababa","bd":3,"ba":3,"m2":75,"tag":"For rent","g":1,"region":"Addis Ababa","sub":"Bole"},{"id":3,"mode":"rent","type":"Studio","area":"Sarbet","price":9500,"title":"Cozy studio close to Sarbet roundabout","loc":"Sarbet, Addis Ababa","bd":1,"ba":1,"m2":32,"tag":"For rent","g":1,"nophoto":true,"region":"Addis Ababa","sub":"Nifas Silk-Lafto"},{"id":4,"mode":"sale","type":"Apartment","area":"CMC","price":4940000,"title":"3-bedroom residential building","loc":"CMC, Addis Ababa","bd":3,"ba":2,"m2":140,"tag":"For sale","g":1,"region":"Addis Ababa","sub":"Bole"},{"id":5,"mode":"rent","type":"Apartment","area":"Ayat","price":12300,"title":"Garden apartment with balcony","loc":"Ayat Zone 2, Addis Ababa","bd":2,"ba":1,"m2":68,"tag":"New","g":0,"region":"Addis Ababa","sub":"Bole"},{"id":6,"mode":"rent","type":"Villa","area":"CMC","price":21000,"title":"Classic villa with courtyard","loc":"CMC, Addis Ababa","bd":4,"ba":3,"m2":180,"tag":"Reserved","g":2,"region":"Addis Ababa","sub":"Bole"},{"id":7,"mode":"sale","type":"Villa","area":"Bole","price":8900000,"title":"Modern villa with pool and guest house","loc":"Bole Bulbula, Addis Ababa","bd":5,"ba":4,"m2":320,"tag":"For sale","g":2,"region":"Addis Ababa","sub":"Bole"},{"id":8,"mode":"rent","type":"Studio","area":"Piassa","price":7800,"title":"Bright studio above the Piassa cafés","loc":"Piassa, Addis Ababa","bd":1,"ba":1,"m2":28,"tag":"New","g":0,"region":"Addis Ababa","sub":"Arada"},{"id":9,"mode":"rent","type":"Apartment","area":"Kazanchis","price":15600,"title":"Furnished 1-bedroom in Kazanchis","loc":"Kazanchis, Addis Ababa","bd":1,"ba":1,"m2":55,"tag":"For rent","g":1,"region":"Addis Ababa","sub":"Kirkos"},{"id":10,"mode":"sale","type":"Apartment","area":"Sarbet","price":6250000,"title":"Brand-new 3-bedroom near Sarbet","loc":"Sarbet, Addis Ababa","bd":3,"ba":2,"m2":120,"tag":"For sale","g":2,"region":"Addis Ababa","sub":"Nifas Silk-Lafto"},{"id":11,"mode":"rent","type":"Villa","area":"Sarbet","price":19500,"title":"Quiet villa with garden, Sarbet","loc":"Sarbet, Addis Ababa","bd":3,"ba":2,"m2":150,"tag":"For rent","g":0,"region":"Addis Ababa","sub":"Nifas Silk-Lafto"},{"id":12,"mode":"sale","type":"Studio","area":"Kazanchis","price":2100000,"title":"Investment studio in Kazanchis","loc":"Kazanchis, Addis Ababa","bd":1,"ba":1,"m2":36,"tag":"For sale","g":1,"region":"Addis Ababa","sub":"Kirkos"},{"id":13,"mode":"rent","type":"Apartment","area":"Kebele 04","price":9800,"title":"2-bedroom apartment near Adama bus station","loc":"Kebele 04, Adama, Oromia","bd":2,"ba":1,"m2":70,"tag":"New","g":0,"region":"Oromia","sub":"Adama"},{"id":14,"mode":"sale","type":"Villa","area":"Boku","price":6800000,"title":"Family villa with compound in Adama","loc":"Boku, Adama, Oromia","bd":4,"ba":3,"m2":260,"tag":"For sale","g":2,"region":"Oromia","sub":"Adama"},{"id":15,"mode":"rent","type":"Villa","area":"Tabor","price":22000,"title":"Lakeside villa with garden, Hawassa","loc":"Tabor, Hawassa, Sidama","bd":4,"ba":3,"m2":210,"tag":"For rent","g":1,"region":"Sidama","sub":"Hawassa"},{"id":16,"mode":"rent","type":"Studio","area":"Piazza","price":6500,"title":"Compact studio in central Hawassa","loc":"Piazza, Hawassa, Sidama","bd":1,"ba":1,"m2":30,"tag":"New","g":0,"region":"Sidama","sub":"Hawassa"},{"id":17,"mode":"sale","type":"Apartment","area":"Haik Dar","price":3900000,"title":"Brand-new 2-bedroom near Lake Hawassa","loc":"Haik Dar, Hawassa, Sidama","bd":2,"ba":2,"m2":95,"tag":"For sale","g":1,"region":"Sidama","sub":"Hawassa"},{"id":18,"mode":"rent","type":"Apartment","area":"Sefene Selam","price":11500,"title":"Bright 2-bedroom, short walk to Lake Tana","loc":"Sefene Selam, Bahir Dar, Amhara","bd":2,"ba":1,"m2":72,"tag":"For rent","g":2,"region":"Amhara","sub":"Bahir Dar"},{"id":19,"mode":"sale","type":"Villa","area":"Kebele 14","price":7500000,"title":"Villa with Lake Tana view","loc":"Kebele 14, Bahir Dar, Amhara","bd":5,"ba":4,"m2":300,"tag":"For sale","g":0,"region":"Amhara","sub":"Bahir Dar"},{"id":20,"mode":"rent","type":"Studio","area":"Piazza","price":5200,"title":"Studio close to Fasil Ghebbi, Gondar","loc":"Piazza, Gondar, Amhara","bd":1,"ba":1,"m2":28,"tag":"For rent","g":1,"region":"Amhara","sub":"Gondar"},{"id":21,"mode":"rent","type":"Apartment","area":"Piazza","price":6800,"title":"1-bedroom apartment in Dessie town centre","loc":"Piazza, Dessie, Amhara","bd":1,"ba":1,"m2":50,"tag":"New","g":2,"region":"Amhara","sub":"Dessie"},{"id":22,"mode":"rent","type":"Apartment","area":"Ayder","price":9000,"title":"Modern 2-bedroom in Ayder, Mekelle","loc":"Ayder, Mekelle, Tigray","bd":2,"ba":1,"m2":66,"tag":"For rent","g":0,"region":"Tigray","sub":"Mekelle"},{"id":23,"mode":"sale","type":"Apartment","area":"Semien","price":3200000,"title":"3-bedroom apartment, Mekelle","loc":"Semien, Mekelle, Tigray","bd":3,"ba":2,"m2":110,"tag":"For sale","g":1,"region":"Tigray","sub":"Mekelle"},{"id":24,"mode":"rent","type":"Villa","area":"Sabian","price":15500,"title":"Villa with courtyard in Sabian","loc":"Sabian, Dire Dawa","bd":3,"ba":2,"m2":170,"tag":"For rent","g":2,"region":"Dire Dawa","sub":"Dire Dawa"},{"id":25,"mode":"sale","type":"Apartment","area":"Kezira","price":4100000,"title":"Apartment near Dire Dawa railway station","loc":"Kezira, Dire Dawa","bd":3,"ba":2,"m2":105,"tag":"For sale","g":0,"region":"Dire Dawa","sub":"Dire Dawa"},{"id":26,"mode":"rent","type":"Studio","area":"Jugol","price":5000,"title":"Studio inside the Jugol old town, Harar","loc":"Jugol, Harar, Harari","bd":1,"ba":1,"m2":26,"tag":"For rent","g":1,"region":"Harari","sub":"Harar"},{"id":27,"mode":"rent","type":"Apartment","area":"Hermata","price":8200,"title":"2-bedroom apartment in Hermata, Jimma","loc":"Hermata, Jimma, Oromia","bd":2,"ba":1,"m2":64,"tag":"For rent","g":2,"region":"Oromia","sub":"Jimma"},{"id":28,"mode":"rent","type":"Villa","area":"Hora","price":18500,"title":"Villa near Lake Hora, Bishoftu","loc":"Hora, Bishoftu, Oromia","bd":3,"ba":3,"m2":190,"tag":"New","g":0,"region":"Oromia","sub":"Bishoftu"},{"id":29,"mode":"sale","type":"Villa","area":"Kebele 03","price":9500000,"title":"Lake-side villa with guest house, Bishoftu","loc":"Kebele 03, Bishoftu, Oromia","bd":5,"ba":4,"m2":340,"tag":"For sale","g":1,"region":"Oromia","sub":"Bishoftu"},{"id":30,"mode":"rent","type":"Apartment","area":"Kebele 01","price":7000,"title":"2-bedroom apartment in Jijiga","loc":"Kebele 01, Jijiga, Somali","bd":2,"ba":1,"m2":68,"tag":"For rent","g":2,"region":"Somali","sub":"Jijiga"},{"id":31,"mode":"rent","type":"Apartment","area":"Sikela","price":7600,"title":"Apartment with view of the lakes, Arba Minch","loc":"Sikela, Arba Minch, South Ethiopia","bd":2,"ba":1,"m2":62,"tag":"New","g":0,"region":"South Ethiopia","sub":"Arba Minch"},{"id":32,"mode":"sale","type":"Apartment","area":"Kebele 02","price":2400000,"title":"2-bedroom apartment in Hosaena","loc":"Kebele 02, Hosaena, Central Ethiopia","bd":2,"ba":1,"m2":88,"tag":"For sale","g":1,"region":"Central Ethiopia","sub":"Hosaena"},{"id":33,"mode":"rent","type":"Studio","area":"Kebele 01","price":4800,"title":"Furnished studio in Asosa","loc":"Kebele 01, Asosa, Benishangul-Gumuz","bd":1,"ba":1,"m2":25,"tag":"For rent","g":2,"region":"Benishangul-Gumuz","sub":"Asosa"},{"id":34,"mode":"rent","type":"Apartment","area":"Newland","price":5500,"title":"1-bedroom apartment in Gambela town","loc":"Newland, Gambela","bd":1,"ba":1,"m2":48,"tag":"New","g":0,"region":"Gambela","sub":"Gambela"},{"id":35,"mode":"rent","type":"Apartment","area":"Kolfe","price":11200,"title":"2-bedroom apartment in Kolfe","loc":"Kolfe, Addis Ababa","bd":2,"ba":1,"m2":66,"tag":"For rent","g":1,"region":"Addis Ababa","sub":"Kolfe Keranio"},{"id":36,"mode":"rent","type":"Apartment","area":"Megenagna","price":16800,"title":"Modern 2-bedroom near Megenagna","loc":"Megenagna, Addis Ababa","bd":2,"ba":2,"m2":78,"tag":"New","g":2,"region":"Addis Ababa","sub":"Yeka"},{"id":37,"mode":"sale","type":"Apartment","area":"Lideta","price":5300000,"title":"3-bedroom apartment in Lideta","loc":"Lideta, Addis Ababa","bd":3,"ba":2,"m2":125,"tag":"For sale","g":0,"region":"Addis Ababa","sub":"Lideta"},{"id":38,"mode":"rent","type":"Studio","area":"Shiro Meda","price":7200,"title":"Studio near Shiro Meda","loc":"Shiro Meda, Addis Ababa","bd":1,"ba":1,"m2":30,"tag":"For rent","g":1,"region":"Addis Ababa","sub":"Gullele"},{"id":39,"mode":"rent","type":"Villa","area":"Bethel","price":24000,"title":"Spacious villa with garden, Kirkos","loc":"Bethel, Addis Ababa","bd":4,"ba":3,"m2":230,"tag":"For rent","g":2,"region":"Addis Ababa","sub":"Kirkos"}], FAVS=[2,1,5], CHATS=[{"name": "Abebe T.", "listing": "Modern 2-bedroom apartment", "unread": 0, "msgs": [{"me": 1, "t": "Hello, is the apartment still available?", "time": "09:12"}, {"me": 0, "t": "Yes it is. Water tank and backup power are included.", "time": "09:20"}, {"me": 1, "t": "Great, I booked a viewing for Saturday.", "time": "09:24"}, {"me": 0, "t": "See you Saturday at 14:00.", "time": "09:30"}]}, {"name": "Hana M.", "listing": "Cozy studio, Sarbet", "unread": 1, "msgs": [{"me": 1, "t": "Does the rent include water?", "time": "Yesterday"}, {"me": 0, "t": "Yes, the water tank is included.", "time": "Yesterday"}]}, {"name": "Dawit K.", "listing": "Family villa, Ayat", "unread": 0, "msgs": [{"me": 1, "t": "How many cars fit in the parking?", "time": "Mon"}, {"me": 0, "t": "Parking fits two cars.", "time": "Mon"}]}], CHAT_OPEN=0, SEARCH_PRESET=null;
+/* Demo listings start unsaved. Real favorites are loaded from the account API. */
+FAVS.splice(0,FAVS.length);
 /* ---------- extra listing details: furnishing, condition, photo date, floor, year built ... (sample data) ---------- */
 (function(){
  var FU=['Furnished','Semi-furnished','Unfurnished'], CO=['Brand new','Excellent','Excellent','Good','Good','Good','Fair'];
@@ -245,8 +247,7 @@ function cardHTML(h){
   var pbg='background:'+YB_PH_BG;
   if(h.thumb) pbg='background:url("'+String(h.thumb).replace(/["\\()]/g,'')+'") center/cover no-repeat #cfd8dc';
   var ph='<div class="ph" style="'+pbg+'">'+(h.thumb?'':'<span class="yb-phn" style="position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);font:700 12px/1.2 Manrope,sans-serif;letter-spacing:.04em;pointer-events:none">'+YB_PH_ICON+'Photo coming soon</span>')+(h.nophoto?'':'<span class="tag">'+ybEsc(h.tag)+'</span>');
-  var hs=fav?' style="color:#FF8A80;background:rgba(58,27,25,.85)"':'';
-  return '<article class="card" data-id="'+ybEsc(h.id)+'">'+ph+'<button class="heart" data-heart="'+ybEsc(h.id)+'" aria-label="Save to favorites"'+hs+'>'+HEART+'</button></div><div class="body"><div class="price">ETB '+h.price.toLocaleString('en-US')+(h.mode==='rent'?' <span>/ month</span>':'')+'</div><div class="ttl">'+ybEsc(h.title)+'</div><div class="loc">'+ybEsc(h.loc)+'</div><div class="stats"><span>'+ybEsc(h.bd)+' bd</span><span>'+ybEsc(h.ba)+' ba</span><span>'+ybEsc(h.m2)+' m²</span></div>'+ybMeta(h)+'</div></article>';
+  return '<article class="card" data-id="'+ybEsc(h.id)+'">'+ph+'<button class="heart" data-heart="'+ybEsc(h.id)+'" aria-label="'+(fav?'Remove from':'Save to')+' favorites" aria-pressed="'+fav+'">'+HEART+'</button></div><div class="body"><div class="price">ETB '+h.price.toLocaleString('en-US')+(h.mode==='rent'?' <span>/ month</span>':'')+'</div><div class="ttl">'+ybEsc(h.title)+'</div><div class="loc">'+ybEsc(h.loc)+'</div><div class="stats"><span>'+ybEsc(h.bd)+' bd</span><span>'+ybEsc(h.ba)+' ba</span><span>'+ybEsc(h.m2)+' m²</span></div>'+ybMeta(h)+'</div></article>';
 }
 window.YB_SIDE={manual:null};
 /* ---------- location picker (sign up + profile): detect automatically, or choose by dropdowns / on the map ---------- */
@@ -262,6 +263,28 @@ window.YB_COORDS={
  "South Ethiopia|Arba Minch":[6.03,37.55],"South Ethiopia|Jinka":[5.79,36.57],"South Ethiopia|Wolaita Sodo":[6.86,37.76],
  "Central Ethiopia|Butajira":[8.12,38.38],"Central Ethiopia|Durame":[7.23,37.89],"Central Ethiopia|Hosaena":[7.55,37.85],"Central Ethiopia|Worabe":[7.85,38.07],
  "South West Ethiopia|Bonga":[7.27,36.24],"South West Ethiopia|Mizan Teferi":[6.99,35.58],"South West Ethiopia|Tepi":[7.20,35.42]
+};
+window.ybMapLibreLoad=function(doc){
+ var win=doc&&doc.defaultView;
+ if(!win) return Promise.reject(new Error('Map document is unavailable.'));
+ if(win.maplibregl) return Promise.resolve(win.maplibregl);
+ if(!win.__ybMapLibrePromise){
+  win.__ybMapLibrePromise=new Promise(function(resolve,reject){
+   var css=doc.getElementById('yb-maplibre-css');
+   if(!css){ css=doc.createElement('link'); css.id='yb-maplibre-css'; css.rel='stylesheet'; css.href='https://unpkg.com/maplibre-gl@6.15.0/dist/maplibre-gl.css'; (doc.head||doc.documentElement).appendChild(css); }
+   var script=doc.createElement('script'); script.type='module'; script.src='js/maplibre-loader.js?v='+YB_BUILD;
+   script.onload=function(){ if(win.maplibregl) resolve(win.maplibregl); else reject(new Error('MapLibre did not initialize.')); };
+   script.onerror=function(){ reject(new Error('MapLibre could not load.')); };
+   (doc.head||doc.documentElement).appendChild(script);
+  });
+ }
+ return win.__ybMapLibrePromise;
+};
+window.ybOpenGoogleMaps=function(query,lat,lng){
+ var url=(Number.isFinite(+lat)&&Number.isFinite(+lng))
+  ?'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(lat+','+lng)
+  :'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(String(query||'Ethiopia'));
+ window.open(url,'_blank','noopener,noreferrer');
 };
 window.ybLoc=(function(){
  var OUT=[[36.55,14.26],[37.0,14.35],[37.9,14.88],[38.45,14.42],[39.1,14.74],[39.8,14.55],[40.2,14.45],[40.75,14.72],[41.2,13.8],[41.65,13.3],[42.4,12.5],[42.0,12.0],[41.8,11.0],[42.9,11.0],[43.1,10.0],[43.9,9.3],[44.9,8.9],[46.0,8.0],[47.95,8.0],[46.6,6.9],[45.4,5.7],[44.9,4.9],[43.9,4.6],[42.9,4.3],[41.9,3.95],[41.0,3.95],[40.0,4.25],[39.55,3.45],[38.6,3.6],[37.8,3.65],[36.9,4.4],[36.0,4.45],[35.4,4.9],[34.4,4.6],[34.0,4.4],[34.1,5.8],[34.2,6.8],[34.0,7.9],[33.9,8.4],[34.2,9.5],[34.8,10.7],[35.3,11.4],[35.7,12.2],[36.1,12.8]];
@@ -291,8 +314,9 @@ window.ybLoc=(function(){
  +'.yl-tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(var(--ar),.1)}.yl-tabs button{flex:1;padding:9px;border-radius:999px;border:0;background:transparent;color:var(--m);font-weight:800;font-size:13px}.yl-tabs button[aria-pressed=true]{background:var(--a);color:var(--on)}'
  +'.yl-dd{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yl-dd label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--m);font-weight:700;margin:0}'
  +'.yl-dd select{height:48px;border-radius:12px;border:1px solid var(--b);background:rgba(var(--ar),.06);color:var(--t);font:inherit;font-size:15px;font-weight:700;padding:0 10px;width:100%}.yl-dd select:disabled{opacity:.55}.yl-dd option{color:#12263f;background:#fff}'
- +'.yl-mapbox{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--b);background:radial-gradient(circle at 30% 20%,rgba(var(--ar),.14),rgba(var(--ar),.04))}'
- +'.yl-mapbox svg{display:block;width:100%;height:auto;max-height:340px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;animation:ylf .35s ease both}@keyframes ylf{from{opacity:0;transform:scale(.97)}}'
+ +'.yl-mapbox{position:relative;height:min(52vh,420px);min-height:270px;border-radius:16px;overflow:hidden;border:1px solid var(--b);background:rgba(var(--ar),.06)}'
+ +'.yl-mapcanvas{position:absolute;inset:0}.yl-map-pin{width:18px;height:18px;padding:0;border:3px solid #fff;border-radius:50% 50% 50% 0;background:var(--a);box-shadow:0 2px 10px rgba(0,0,0,.38);transform:rotate(-45deg);cursor:pointer}.yl-map-pin:hover,.yl-map-pin:focus-visible{width:22px;height:22px;outline:2px solid var(--a);outline-offset:2px}'
+ +'.yl-mapbox .maplibregl-ctrl-group{border-radius:12px;overflow:hidden}.yl-mapbox .maplibregl-ctrl button{min-height:30px}.yl-map-status{position:absolute;z-index:2;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:7px 10px;border-radius:10px;background:rgba(12,20,24,.84);color:#fff;font:600 12px/1.35 system-ui,sans-serif;pointer-events:none}'
  +'.yl-land{fill:rgba(var(--ar),.16);stroke:var(--a);stroke-width:1.6;stroke-linejoin:round}.yl-grid{stroke:rgba(var(--ar),.14);stroke-width:1}'
  +'.yl-pin{cursor:pointer;outline:none}.yl-pin circle.d{fill:var(--a);stroke:#fff;stroke-width:2;transition:r .2s}.yl-pin:hover circle.d,.yl-pin:focus circle.d{r:10}.yl-pin circle.h{fill:transparent}'
  +'.yl-pin.sel circle.d{fill:var(--on);stroke:var(--a);stroke-width:4;r:10}.yl-pin.sel .pu{animation:ylr 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}.yl-pin .pu{fill:none;stroke:var(--a);stroke-width:2;opacity:0}'
@@ -352,23 +376,37 @@ window.ybLoc=(function(){
   function pins(){ var out=[]; if(view==='addis'){ for(var k in YB_COORDS){ if(k.indexOf('Addis Ababa|')===0){ var c=YB_COORDS[k]; out.push({region:'Addis Ababa',sub:k.split('|')[1],lat:c[0],lng:c[1],big:1}); } } }
    else { var a=false; for(var k2 in YB_COORDS){ var p=k2.split('|'),c2=YB_COORDS[k2]; if(p[0]==='Addis Ababa'){ if(!a){ a=true; out.push({region:'Addis Ababa',sub:null,lat:9.03,lng:38.75,big:1}); } continue; } out.push({region:p[0],sub:p[1],lat:c2[0],lng:c2[1],big:BIG[p[1]]}); } }
    return out; }
-  function drawMap(){
-   if(tab!=='map'){ return; }
-   var s='<svg viewBox="0 0 600 480" role="group" aria-label="Map of Ethiopia">';
-   var i,g='';
-   if(view==='country'){ var d='M'+OUT.map(function(q){ var p=P(q[0],q[1]); return p[0].toFixed(1)+' '+p[1].toFixed(1); }).join('L')+'Z'; for(i=1;i<15;i++){ g+='<path class="yl-grid" d="M'+(i*40)+' 0V480M0 '+(i*40)+'H600"/>'; } s+=g+'<path class="yl-land" d="'+d+'"/>'; }
-   else { for(i=1;i<12;i++){ g+='<path class="yl-grid" d="M'+(i*50)+' 0V480M0 '+(i*50)+'H600"/>'; } s+=g+'<ellipse cx="300" cy="250" rx="285" ry="235" class="yl-land" style="stroke-dasharray:6 6"/>'; }
-   pins().forEach(function(p,n){ var xy=P(p.lng,p.lat), sel=val&&val.region===p.region&&(p.sub?val.sub===p.sub:(val.region==='Addis Ababa')); var nm=p.sub||p.region, isAddisHub=!p.sub, lf=view==='addis'&&(p.sub==='Addis Ketema'||p.sub==='Lemi Kura'||p.sub==='Gullele'), bl=view==='addis'&&p.sub==='Kolfe Keranio';
-    s+='<g class="yl-pin'+(sel?' sel':'')+'" data-n="'+n+'" tabindex="0" role="button" aria-label="'+nm+'" transform="translate('+xy[0].toFixed(1)+' '+xy[1].toFixed(1)+')"><circle class="pu" r="10"/><circle class="h" r="14"/><circle class="d" r="'+(isAddisHub?11:7)+'"/>'+((view==='addis'||p.big||sel)?'<text x="'+(bl?0:(lf?-12:12))+'" y="'+(bl?32:6)+'"'+((lf||bl)?' text-anchor="'+(bl?'middle':'end')+'"':'')+'>'+nm+'</text>':'')+'</g>'; });
-   s+='</svg>'; el.box.innerHTML=s;
-   var list=pins(), svg=el.box.querySelector('svg');
-   function pick(p){ if(!p.sub){ view='addis'; el.zoom.hidden=false; el.hint.textContent='Tap a subcity'; drawMap(); return; } setVal(build(p.region,p.sub,'map')); }
-   [].forEach.call(svg.querySelectorAll('.yl-pin'),function(g){ var p=list[+g.getAttribute('data-n')];
-    g.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(p); } }); });
-   svg.addEventListener('click',function(e){ var r=svg.getBoundingClientRect(), sc=Math.min(r.width/600,r.height/480), x=(e.clientX-r.left-(r.width-600*sc)/2)/sc, y=(e.clientY-r.top-(r.height-480*sc)/2)/sc, best=null, bd=1e9;
-    list.forEach(function(p){ var q=P(p.lng,p.lat), d=Math.sqrt((q[0]-x)*(q[0]-x)+(q[1]-y)*(q[1]-y)); if(d<bd){bd=d;best=p;} }); if(best) pick(best); });
+  var map=null, markers=[];
+  function pickMapPlace(p){
+   if(!p.sub){view='addis';el.zoom.hidden=false;el.hint.textContent='Tap the map or a marker to select a subcity';if(map)map.flyTo({center:[38.75,9.03],zoom:11.4});drawMap();return;}
+   setVal(build(p.region,p.sub,'map',p.lat,p.lng));
   }
-  el.zoom.addEventListener('click',function(){ view='country'; el.zoom.hidden=true; el.hint.textContent='Tap the map to pick the nearest place'; drawMap(); });
+  function updateMapMarkers(lib){
+   markers.forEach(function(m){m.remove();});markers=[];
+   pins().forEach(function(p){
+    var label=p.sub||p.region,button=doc.createElement('button');button.type='button';button.className='yl-map-pin';button.setAttribute('aria-label',label);button.title=label;
+    if(val&&val.region===p.region&&val.sub===p.sub)button.style.background='var(--onac,#fff)';
+    button.addEventListener('click',function(e){e.stopPropagation();pickMapPlace(p);});
+    var popup=new lib.Popup({offset:16,closeButton:false,closeOnClick:false}).setText(label);
+    markers.push(new lib.Marker({element:button,anchor:'bottom'}).setLngLat([p.lng,p.lat]).setPopup(popup).addTo(map));
+   });
+  }
+  function drawMap(){
+   if(tab!=='map')return;
+   if(!el.box.querySelector('.yl-mapcanvas'))el.box.innerHTML='<div class="yl-mapcanvas" role="application" aria-label="Map of Ethiopia"></div><div class="yl-map-status" role="status">Loading the interactive map…</div>';
+   var canvas=el.box.querySelector('.yl-mapcanvas'),status=el.box.querySelector('.yl-map-status');
+   function setStatus(s){if(status)status.textContent=s;}
+   if(map){map.resize();updateMapMarkers(doc.defaultView.maplibregl);map.flyTo({center:view==='addis'?[38.75,9.03]:[39.5,9.1],zoom:view==='addis'?11.4:5.4});return;}
+   parent.ybMapLibreLoad(doc).then(function(lib){
+    if(!el.box.isConnected||tab!=='map')return;
+    map=new lib.Map({container:canvas,style:'https://tiles.openfreemap.org/styles/liberty',center:view==='addis'?[38.75,9.03]:[39.5,9.1],zoom:view==='addis'?11.4:5.4});
+    map.addControl(new lib.NavigationControl({showCompass:false}),'top-right');
+    map.on('load',function(){setStatus('Select a marker or tap the map');updateMapMarkers(lib);map.resize();});
+    map.on('click',function(event){var place=nearest(event.lngLat.lat,event.lngLat.lng);if(!place||place.km>150){setStatus('Choose a place in Ethiopia.');return;}var coords=YB_COORDS[place.region+'|'+place.sub];if(place.region==='Addis Ababa'&&view==='country'){pickMapPlace({region:'Addis Ababa',sub:null,lat:9.03,lng:38.75});return;}pickMapPlace({region:place.region,sub:place.sub,lat:coords[0],lng:coords[1]});});
+    map.on('error',function(){if(status&&!map.loaded())setStatus('Map tiles are unavailable. Choose an area from the dropdown instead.');});
+   }).catch(function(){setStatus('Map could not load. Choose an area from the dropdown instead.');});
+  }
+  el.zoom.addEventListener('click',function(){view='country';el.zoom.hidden=true;el.hint.textContent='Tap a marker or the map to pick a place';if(map)map.flyTo({center:[39.5,9.1],zoom:5.4});drawMap();});
   /* tabs / manual panel */
   function setTab(t){ tab=t; [].forEach.call(host.querySelectorAll('.yl-tabs button'),function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-t')===t)); }); el.dd.hidden=t!=='dd'; el.mp.hidden=t!=='map'; if(t==='map') drawMap(); }
   [].forEach.call(host.querySelectorAll('.yl-tabs button'),function(b){ b.addEventListener('click',function(){ setTab(b.getAttribute('data-t')); }); });
@@ -442,7 +480,7 @@ window.YB_API=(function(){
   if(tok) h.Authorization='Bearer '+tok;
   try{ h['Accept-Language']=(window.LANG==='am'?'am':'en'); }catch(e){}
   if(opt.headers) for(var k in opt.headers) h[k]=opt.headers[k];
-  return fetch(C.apiBase.replace(/\/$/,'')+path,{method:method,credentials:'include',signal:ctl.signal,headers:h,body:body==null?undefined:JSON.stringify(body),keepalive:!!opt.keepalive})
+  return fetch((opt.base||C.apiBase).replace(/\/$/,'')+path,{method:method,credentials:'include',signal:ctl.signal,headers:h,body:body==null?undefined:JSON.stringify(body),keepalive:!!opt.keepalive})
    .then(function(r){ clearTimeout(to);
     return r.text().then(function(x){ var j=null; try{ j=x?JSON.parse(x):null; }catch(e){}
      var res={status:r.status,ok:r.ok,body:j,etag:r.headers.get('ETag'),retryAfter:r.headers.get('Retry-After')};
@@ -516,11 +554,19 @@ window.YB_API=(function(){
   favGet:function(){ return req('GET','/me/favorites').then(function(r){ return (r&&r.ids)||[]; }); },
   favAdd:function(id){ return req('PUT','/me/favorites/'+e(id)); },
   favDel:function(id){ return req('DELETE','/me/favorites/'+e(id)); },
+  profileGet:function(){ return req('GET','/me/profile').then(function(r){ return (r&&r.data)||{}; }); },
+  profilePut:function(data){ return req('PUT','/me/profile',{data:data}).then(function(r){ return (r&&r.data)||{}; }); },
+  viewings:function(owner){ return req('GET',owner?'/owner/viewings':'/me/viewings').then(function(r){ return (r&&r.items)||[]; }); },
+  viewingCreate:function(listingId,scheduledAt,notifyOwner){ return req('POST','/listings/'+e(listingId)+'/viewings',{scheduledAt:scheduledAt,notifyOwner:notifyOwner!==false}); },
+  viewingReschedule:function(id,scheduledAt,notifyOwner){ return req('PATCH','/me/viewings/'+e(id),{scheduledAt:scheduledAt,notifyOwner:notifyOwner!==false}); },
   /* chat */
   threads:function(){ return req('GET','/chat/threads'); },
   messages:function(id,cursor){ return req('GET','/chat/threads/'+e(id)+'/messages'+qs({cursor:cursor})); },
   sendMessage:function(id,text){ return req('POST','/chat/threads/'+e(id)+'/messages',{text:text}); },
   markRead:function(id){ return req('POST','/chat/threads/'+e(id)+'/read'); },
+  notifications:function(){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('GET','/api/contracts/notifications',null,{base:base}).then(function(r){ return r.data||[]; }); },
+  notificationRead:function(id){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/'+e(id)+'/read',null,{base:base}); },
+  notificationsReadAll:function(){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/read-all',null,{base:base}); },
   /* AI assistant goes through the backend, so no key lives in the browser */
   aiChat:function(messages,page,role){ return req('POST','/ai/chat',{messages:messages,page:page,role:role}); },
   /* owner workspace */
@@ -538,6 +584,10 @@ window.YB_API=(function(){
  };
  return A;
 })();
+function ybLoadCalendarPreference(){
+ if(!YB_API.live||!ybUserNow()) return Promise.resolve();
+ return YB_API.profileGet().then(function(profile){if(profile&&profile.calendar&&window.ybEC)window.ybEC.setPref(profile.calendar,true);}).catch(function(){});
+}
 /* the sign-up code step already looks for these two hooks; they exist only in live mode so demo mode keeps its on-screen code */
 if(window.YB_API.live){
  window.YB_SEND_CODE=function(ch,to){ return YB_API.sendCode(ch,to); };
@@ -1446,13 +1496,53 @@ window.ybModeSwitch=function(win){
 };
 window.ybAttach=function(win){
   try{ ybTourHook(win); }catch(e){}
-  try{ ybDark2(win); ybToastUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win);
+  try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win);
     if(!win.__ybObs){ var tm=0;
       win.__ybObs=new win.MutationObserver(function(){ win.clearTimeout(tm); tm=win.setTimeout(function(){ trWin(win); },30); }); }
     trWin(win);
     win.addEventListener('DOMContentLoaded',function(){ trWin(win); });
   }catch(e){}
 };
+
+function ybFavoriteUX(win){
+  try{
+    var d=win.document;
+    if(d.__ybFavoriteUX) return;
+    d.__ybFavoriteUX=true;
+    var css=d.createElement('style');
+    css.textContent='.heart svg{fill:none;transition:fill .18s ease,stroke .18s ease,transform .18s cubic-bezier(.2,.8,.2,1)}.heart[aria-pressed=true] svg,.heart[aria-pressed=true] svg path{fill:#E53935!important;stroke:#E53935!important}.heart.yb-fav-pop svg{animation:ybFavPop .24s ease-out}@keyframes ybFavPop{50%{transform:scale(1.22)}}@media(prefers-reduced-motion:reduce){.heart svg{transition:none}.heart.yb-fav-pop svg{animation:none}}';
+    d.head.appendChild(css);
+    d.addEventListener('click',function(e){
+      var button=e.target.closest&&e.target.closest('button.heart');
+      if(!button) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if(window.ybGuestFav&&window.ybGuestFav()) return;
+      var id=Number(button.getAttribute('data-heart')||button.closest('[data-id]')&&button.closest('[data-id]').getAttribute('data-id'));
+      if(!id){
+        var card=button.closest('.card'),title=card&&card.querySelector('.ttl'),name=title&&(title.textContent||'').trim();
+        var home=name&&HOMES.filter(function(item){ return item.title===name; })[0];
+        id=home&&Number(home.id);
+      }
+      if(!id) return;
+      var index=FAVS.indexOf(id),saved=index<0;
+      if(saved) FAVS.push(id); else FAVS.splice(index,1);
+      d.querySelectorAll('button.heart').forEach(function(heart){
+        var hid=Number(heart.getAttribute('data-heart')||heart.closest('[data-id]')&&heart.closest('[data-id]').getAttribute('data-id'));
+        if(!hid){ var title=heart.closest('.card')&&heart.closest('.card').querySelector('.ttl'); var h=title&&HOMES.filter(function(item){return item.title===(title.textContent||'').trim();})[0]; hid=h&&Number(h.id); }
+        if(hid!==id) return;
+        heart.setAttribute('aria-pressed',String(saved));
+        heart.setAttribute('aria-label',(saved?'Remove from':'Save to')+' favorites');
+        heart.classList.remove('yb-fav-pop');
+        if(saved){ void heart.offsetWidth; heart.classList.add('yb-fav-pop'); }
+      });
+      if(!saved&&CUR==='favs'){
+        var article=button.closest('article');
+        if(article){ article.style.transition='opacity .16s ease,transform .16s ease'; article.style.opacity='0'; article.style.transform='scale(.98)'; }
+        win.setTimeout(function(){ if(CUR==='favs') go('favs',true); },170);
+      }
+    },true);
+  }catch(e){}
+}
 
 /* ---------- custom accent colour ----------
    Builds the same set of CSS variables the five preset accents define, from a single #rrggbb value,
@@ -1505,6 +1595,9 @@ function ybAccentHex(){ return ACCENT==='brown' ? '#8b5a2b' : ((ACCENT==='custom
 function ybAccentTag(){ var h=ybAccentHex(); return h ? '<style id="yb-custom-accent">'+ybAccentCSS(h,ACCENT)+'</style>' : ''; }
 function ybCustomAccent(win){ try{
   var d=win.document; if(!d||!d.head) return;
+  var footer=d.getElementById('yb-accent-footer');
+  if(!footer){ footer=d.createElement('style'); footer.id='yb-accent-footer'; d.head.appendChild(footer); }
+  footer.textContent='#ybF{background:color-mix(in srgb,var(--ac) 9%,var(--bg))!important;border-top:1px solid color-mix(in srgb,var(--ac) 28%,transparent)!important;color:var(--tx)!important;transition:background-color .25s ease,border-color .25s ease}#ybF .yfgrid{background:transparent!important;border:0!important;box-shadow:none!important}#ybF .yfr{border-color:color-mix(in srgb,var(--ac) 22%,transparent)!important}';
   var st=d.getElementById('yb-custom-accent'), hx=ybAccentHex(), on=!!hx;
   if(!on && !st) return;
   var css=on ? ybAccentCSS(hx,ACCENT) : '';
@@ -1540,7 +1633,7 @@ window.setCustomAccent=function(h){
     eachFrame(function(w){ w.document.documentElement.setAttribute('data-accent',ACCENT); ybCustomAccent(w); if(w.markTheme) w.markTheme(); });
   });
 };
-window.setLang=function(l){ if(l!=='en'&&l!=='am') return; LANG=l; try{ localStorage.setItem('yb-lang',l); }catch(e){} eachFrame(function(w){ trWin(w); if(w.markTheme) w.markTheme(); }); };
+window.setLang=function(l){ if(l!=='en'&&l!=='am') return; LANG=l; try{ localStorage.setItem('yb-lang',l); }catch(e){} eachFrame(function(w){ trWin(w); if(w.markTheme) w.markTheme(); }); try{ window.dispatchEvent(new Event('yb:language')); }catch(e){} };
 window.toggleTheme=function(){ window.setTheme(THEME==='dark'?'light':'dark'); };
 /* profile photo (kept in this shell so every page and every reload sees it) */
 window.YB_PHOTO=null; try{ window.YB_PHOTO=localStorage.getItem('yb-photo')||null; }catch(e){}
@@ -2757,10 +2850,10 @@ window.ybCallOwner=function(listingId){
  return window.ybOwnerPhone(listingId)||null;
 };
 /* Book a viewing from the listing page: sends the chosen day and time to the owner (live) or prefills the chat (demo) */
-window.ybBookViewing=function(listingId,text){
- if(guestNow()){ askLogin(null,'Sign in to book a viewing',function(){ window.ybBookViewing(listingId,text); }); return; }
+window.ybBookViewing=function(listingId,text,scheduledAt){
+ if(guestNow()){ askLogin(null,'Sign in to book a viewing',function(){ window.ybBookViewing(listingId,text,scheduledAt); }); return; }
  if(ybLiveOn()&&listingId&&window.YB_LIVE){
-  return YB_LIVE.bookViewing(listingId,text).then(function(ok){ if(ok) ybNote('Viewing request sent to the owner','ok'); });
+  return YB_LIVE.bookViewing(listingId,scheduledAt).then(function(ok){ if(ok) ybNote('Viewing request sent to the owner','ok'); });
  }
  window.YB_PREFILL=text; CHAT_OPEN=0; go('chat');
  ybNote('Viewing request added to your message. Press send to confirm.','ok');
@@ -2832,13 +2925,10 @@ window.YB_LIVE=(function(){
    return loadThreads().then(function(){ var idx=-1; CHATS.forEach(function(x,i){ if(x.id===r.threadId) idx=i; }); CHAT_OPEN=idx>-1?idx:0; go('chat'); });
   },function(e){ ybNote(e.message||'Could not send your message.'); });
  }
- function bookViewing(listingId,text){
-  var c=null; CHATS.forEach(function(x){ if(+x.listingId===+listingId) c=x; });
-  if(c){ return send(c,text).then(function(){ CHAT_OPEN=CHATS.indexOf(c); go('chat'); return true; },function(e){ ybNote((e&&e.message)||'Could not send your message.'); return false; }); }
+ function bookViewing(listingId,scheduledAt){
   var u=ybUserNow(); if(!u) return Promise.resolve(false);
-  return YB_API.contact(listingId,text,u.phone||undefined).then(function(r){
-   return loadThreads().then(function(){ var idx=-1; CHATS.forEach(function(x,i){ if(x.id===r.threadId) idx=i; }); CHAT_OPEN=idx>-1?idx:0; go('chat'); return true; });
-  },function(e){ ybNote((e&&e.message)||'Could not send your message.'); return false; });
+  if(!scheduledAt){ ybNote('Choose a viewing date and time first.'); return Promise.resolve(false); }
+  return YB_API.viewingCreate(listingId,scheduledAt,true).then(function(){ return true; },function(e){ ybNote((e&&e.message)||'Could not book this viewing.'); return false; });
  }
  function send(c,text){
   return YB_API.sendMessage(c.id,text).then(function(m){ var u=ybUserNow()||{}; c.msgs.push({id:m.id,me:1,t:m.text||text,time:hhmm(m.ts||Date.now()),ts:m.ts||Date.now()}); c.lastTs=m.ts||Date.now(); return m; });
@@ -2862,12 +2952,12 @@ window.YB_LIVE=(function(){
    if(!u) return null;
    var m=ybMapUser(u); ybSetUser(m); return m;
   },function(){ return null; });
-  return rest.then(function(){ return Promise.all([loadListings().catch(function(){ ybNote('We could not load homes. Check your connection and refresh.'); }),ybUserNow()?start():null]); }).then(function(){
+  return rest.then(function(){ return Promise.all([loadListings().catch(function(){ ybNote('We could not load homes. Check your connection and refresh.'); }),ybUserNow()?start():null,ybUserNow()?ybLoadCalendarPreference():null]); }).then(function(){
    if(ybIsOwner()) return YBO.hydrate().catch(function(){});
   });
  }
  /* a person just signed in or signed up in the landing page */
- function afterAuth(){ stop(); return Promise.all([loadListings().catch(function(){}),start()]).then(function(){ if(ybIsOwner()) return YBO.hydrate().catch(function(){}); }).then(function(){ try{ Object.keys(loaded).forEach(function(k){ if(k!=='landing') loaded[k]=0; }); }catch(e){} }); }
+ function afterAuth(){ stop(); return Promise.all([loadListings().catch(function(){}),start(),ybLoadCalendarPreference()]).then(function(){ if(ybIsOwner()) return YBO.hydrate().catch(function(){}); }).then(function(){ try{ Object.keys(loaded).forEach(function(k){ if(k!=='landing') loaded[k]=0; }); }catch(e){} }); }
  return {on:on,boot:boot,afterAuth:afterAuth,start:start,stop:stop,has:has,fetchOne:fetchOne,openFor:openFor,bookViewing:bookViewing,send:send,opened:opened,view:view,refreshChat:loadThreads,reloadPages:reloadPages,map:mapListing,loadListings:loadListings};
 })();
 window.addEventListener('yb:unauthorized',function(){

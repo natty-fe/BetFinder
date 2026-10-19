@@ -64,7 +64,7 @@ main.own .bar i{display:block;height:100%;border-radius:99px;transition:width .6
 main.own #schCard:hover,main.own #cmCard:hover{transform:none !important;box-shadow:none !important}</style>
 <script>
 (function(){
-var Y=parent.YBO;
+var Y=parent.YBO, backendNotifs=null, backendLoading=false;
 function $(s,r){return (r||document).querySelector(s)}
 function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -196,20 +196,24 @@ document.addEventListener('keydown',function(e){var k=e.key==='Enter'&&e.target.
 function render(){
  sync();
  if(PS&&!SDIRTY) SD=PS.read('o');
- var D=Y.get(),un=D.notifs.filter(function(n){return !n.read}).length;
+ var D=Y.get(),api=parent.YB_API,online=!!(api&&api.live&&api.hasSession()),notifs=online?(backendNotifs||[]):D.notifs;
+ var un=notifs.filter(function(n){return online?!n.read_at:!n.read}).length;
  var h=hdr('Alerts about your listings, tenants and payments','Your <span>notifications</span>','<button class="b" data-a="all"'+(un?'':' disabled style="opacity:.5"')+'>Mark all as read</button>');
  h+='<div class="grid2"><section class="card"><div class="row"><h2>Recent</h2><span class="chip '+(un?'pending':'')+'">'+un+' unread</span></div>'
-  +(D.notifs.length?D.notifs.slice().sort(function(a,b){return b.ts-a.ts}).map(function(n){return '<div class="item" style="'+(n.read?'':'background:rgba(var(--acr),.07);margin:0 -12px;padding:14px 12px;border-radius:14px;border-top-color:transparent')+'"><span class="ic">'+(ICO[n.t]||ICN.bell)+'</span><div class="tx"><b style="font-weight:'+(n.read?600:800)+'">'+esc(n.text)+'</b><small>'+ago(n.ts)+'</small></div>'+(n.read?'':'<button class="b sm" data-a="read" data-id="'+n.id+'">Mark read</button>')+'</div>'}).join(''):'<div class="empty"><b>No notifications</b>New activity shows up here.</div>')
+  +(notifs.length?notifs.slice().sort(function(a,b){return online?new Date(b.created_at)-new Date(a.created_at):b.ts-a.ts}).map(function(n){var read=online?!!n.read_at:!!n.read,text=online?(n.title+(n.body?': '+n.body:'')):n.text,ts=online?new Date(n.created_at).getTime():n.ts;return '<div class="item" style="'+(read?'':'background:rgba(var(--acr),.07);margin:0 -12px;padding:14px 12px;border-radius:14px;border-top-color:transparent')+'"><span class="ic">'+(ICO[n.t]||ICN.bell)+'</span><div class="tx"><b style="font-weight:'+(read?600:800)+'">'+esc(text)+'</b><small>'+ago(ts)+'</small></div>'+(read?'':'<button class="b sm" data-a="read" data-id="'+esc(n.id)+'">Mark read</button>')+'</div>'}).join(''):'<div class="empty"><b>No notifications</b>New activity shows up here.</div>')
   +'</section><section class="card"><h2>What to be alerted about</h2>'+PR.map(function(p){return '<label class="tog"><div class="tx" style="min-width:0"><b style="font-size:14px">'+p[1]+'</b><small>'+p[2]+'</small></div><span class="sw"><input type="checkbox" data-p="'+p[0]+'"'+(D.prefs[p[0]]?' checked':'')+' aria-label="'+p[1]+'"><i></i></span></label>'}).join('')+'</section></div>';
  h+='<div class="grid2">'+sdHtml(D)+cmHtml(D)+'</div>';
  $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
 }
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),D=Y.get();
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),D=Y.get(),api=parent.YB_API,online=!!(api&&api.live&&api.hasSession());
+ if(a==='all'&&online){api.notificationsReadAll().then(loadBackend).catch(function(err){toast(err.message||'Could not update notifications')});return}
+ if(a==='read'&&online){api.notificationRead(b.getAttribute('data-id')).then(loadBackend).catch(function(err){toast(err.message||'Could not update notification')});return}
  if(a==='all'){D.notifs.forEach(function(n){n.read=true})}
  else if(a==='read'){var n=D.notifs.filter(function(z){return z.id===+b.getAttribute('data-id')})[0];if(n)n.read=true}else return;
  Y.save();render();try{parent.ybOwnerBadge&&parent.ybOwnerBadge()}catch(x){}});
 document.addEventListener('change',function(e){var p=e.target.getAttribute&&e.target.getAttribute('data-p');if(!p)return;Y.get().prefs[p]=e.target.checked;if(p==='rent'||p==='contract'){sync();render()}toast('Saving…');Y.commit().then(function(){toast('Saved')},function(){toast('Not saved. Check your connection and try again.')})});
-render();
+function loadBackend(){var api=parent.YB_API;if(!api||!api.live||!api.hasSession()||backendLoading)return;backendLoading=true;api.notifications().then(function(rows){backendNotifs=rows;render()}).catch(function(err){console.warn('[yenebet] could not load notifications',err)}).then(function(){backendLoading=false})}
+render();loadBackend();setInterval(loadBackend,30000);
 
 })();
 </script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
