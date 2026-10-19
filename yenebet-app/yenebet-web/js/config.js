@@ -1,6 +1,6 @@
 /* Yenebet runtime settings. Edit this file, not the app code. */
 window.YB_CONFIG = {
-  apiBase: 'https://yenebet-backend.vercel.app/v1', /* Public backend API. Secrets remain on the backend only. */
+  apiBase: '',            /* Injected by Vercel from YENEBET_API_BASE. Empty keeps local demo mode. */
   timeoutMs: 15000,
   saveDebounceMs: 600,
   demoMode: false,        /* true = show the sign-up code on screen and fake ID checks. For local testing only, never in production. */
