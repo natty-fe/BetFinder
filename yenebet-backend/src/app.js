@@ -49,7 +49,11 @@ export function createApp() {
   );
 
   app.get('/health', (req, res) => {
-    res.json({ status: 'ok' });
+    // Expose only integration readiness, never credentials or provider details.
+    res.json({
+      status: 'ok',
+      email: env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL ? 'configured' : 'unavailable',
+    });
   });
 
   // Proves the auth middleware chain end-to-end: a valid Supabase JWT
