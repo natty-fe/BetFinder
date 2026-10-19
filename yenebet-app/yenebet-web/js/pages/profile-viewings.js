@@ -53,7 +53,7 @@
   }
   function refreshCalendar() {
     if (calendarLabel) calendarLabel.textContent = calPref() === 'ec' ? tr('Ethiopian', 'ኢትዮጵያዊ') : tr('Gregorian', 'ግሪጎሪያን');
-    if (calendarHint) calendarHint.textContent = tr('Viewing dates follow this calendar and the selected language.', 'የቀጠሮ ቀኖች የተመረጠውን ቀን አቆጣጠርና ቋንቋ ይከተላሉ።');
+    if (calendarHint) calendarHint.textContent = tr('This setting applies to all dates, including viewings, contract end dates and rent due dates. You can change it here at any time.', 'የጉብኝት፣ የውል ማብቂያ እና የኪራይ ክፍያ ቀኖችን ጨምሮ በየኔቤት ውስጥ ያሉ ሁሉም ቀኖች ይህን ቀን አቆጣጠር ይከተላሉ። በማንኛውም ጊዜ እዚህ መቀየር ይችላሉ።');
   }
   if (control && P.ybEC) control.appendChild(P.ybEC.switcher(d));
   refreshCalendar();

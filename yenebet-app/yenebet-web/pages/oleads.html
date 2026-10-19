@@ -79,7 +79,9 @@ function render(){
  h+='<div class="tabs"><button data-t="leads" aria-pressed="'+(tab==='leads')+'">Contacts<i>'+pend+' new</i></button><button data-t="tenants" aria-pressed="'+(tab==='tenants')+'">Tenants &amp; rent<i>'+D.tenants.length+'</i></button></div>';
  h+=tab==='leads'?leads(D):tenants(D);
  $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
-try{parent.ybEC.attach($('#t-e'));}catch(e){}
+ var dueInput=$('#t-d');
+ if(dueInput&&!dueInput.value){var dueDate=new Date(Y.day(30));dueInput.value=dueDate.getFullYear()+'-'+('0'+(dueDate.getMonth()+1)).slice(-2)+'-'+('0'+dueDate.getDate()).slice(-2);}
+try{parent.ybEC.attach($('#t-e'));parent.ybEC.attach($('#t-d'));}catch(e){}
 }
 function grp(title,arr,D){
  if(!arr.length)return '';
@@ -99,7 +101,7 @@ function tenants(D){
  var h='<div class="row"><span class="sub" style="margin:0">Track rent and contract dates for homes you have rented out.</span><span class="sp"></span><button class="b p sm" data-a="addt">'+(addOpen?'Close':'+ Record a tenant')+'</button></div>';
  if(addOpen){
   var opts=D.listings.filter(function(l){return l.mode==='rent'&&l.status!=='draft'&&!D.tenants.some(function(t){return t.lid===l.id})}).map(function(l){return '<option value="'+l.id+'">'+esc(l.title)+'</option>'}).join('');
-  h+='<section class="card"><h2>Record a tenant</h2>'+(opts?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><label class="f" style="grid-column:1/-1">PROPERTY<select id="t-l">'+opts+'</select></label><label class="f">TENANT NAME<input type="text" id="t-n"></label><label class="f">PHONE<input type="tel" id="t-p"></label><label class="f">MONTHLY RENT (ETB)<input type="number" id="t-r" min="1"></label><label class="f">CONTRACT ENDS<input type="date" id="t-e"></label></div><div class="em" id="t-err" style="margin-top:8px"></div><div class="acts" style="margin-top:14px"><button class="b p" data-a="savet">Save tenant</button></div>':'<div class="empty">Every rental listing already has a tenant.</div>')+'</section>';
+  h+='<section class="card"><h2>Record a tenant</h2>'+(opts?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><label class="f" style="grid-column:1/-1">PROPERTY<select id="t-l">'+opts+'</select></label><label class="f">TENANT NAME<input type="text" id="t-n"></label><label class="f">PHONE<input type="tel" id="t-p"></label><label class="f">MONTHLY RENT (ETB)<input type="number" id="t-r" min="1"></label><label class="f">NEXT RENT DUE<input type="date" id="t-d"></label><label class="f" style="grid-column:1/-1">CONTRACT ENDS<input type="date" id="t-e"></label></div><div class="sub" style="margin-top:10px">You can change the Gregorian or Ethiopian calendar for every date in your profile settings.</div><div class="em" id="t-err" style="margin-top:8px"></div><div class="acts" style="margin-top:14px"><button class="b p" data-a="savet">Save tenant</button></div>':'<div class="empty">Every rental listing already has a tenant.</div>')+'</section>';
  }
  if(!D.tenants.length)return h+'<section class="card"><div class="empty"><b>No tenants recorded</b>Mark a listing as rented or record a tenant to start tracking rent.</div></section>';
  return h+D.tenants.map(function(t){
@@ -126,9 +128,10 @@ document.addEventListener('click',function(e){
  if(a==='renew'&&t){t.end=t.end+365*864e5;toast('Renewal offered. Contract end moved one year, pending '+t.name+'’s reply')}
  if(a==='end'&&t){if(endPend!==id){endPend=id;render();return}endPend=0;D.tenants=D.tenants.filter(function(z){return z.id!==id});Y.upd(t.lid,{status:'active'});toast('Tenancy ended. Listing is active again.')}
  if(a==='addt'){addOpen=!addOpen;return render()}
- if(a==='savet'){var n=$('#t-n').value.trim(),r=+$('#t-r').value,en=$('#t-e').value,ln=+$('#t-l').value;
-  if(!n||!(r>0)||!en){$('#t-err').textContent='Enter the tenant’s name, the rent and the contract end date.';return}
-  D.tenants.push({id:D.next++,name:n,phone:$('#t-p').value.trim()||'–',lid:ln,rent:r,due:Y.day(30),paid:true,since:Y.day(0),end:new Date(en+'T00:00:00').getTime(),remind:0});Y.upd(ln,{status:'rented'});addOpen=false;toast('Tenant recorded. Listing marked as rented.')}
+ if(a==='savet'){var n=$('#t-n').value.trim(),r=+$('#t-r').value,due=$('#t-d').value,en=$('#t-e').value,ln=+$('#t-l').value;
+  if(!n||!(r>0)||!due||!en){$('#t-err').textContent='Enter the tenant’s name, rent, next rent due date and contract end date.';return}
+  if(new Date(due+'T00:00:00').getTime()>new Date(en+'T00:00:00').getTime()){$('#t-err').textContent='The next rent due date must be on or before the contract end date.';return}
+  D.tenants.push({id:D.next++,name:n,phone:$('#t-p').value.trim()||'–',lid:ln,rent:r,due:new Date(due+'T00:00:00').getTime(),paid:true,since:Y.day(0),end:new Date(en+'T00:00:00').getTime(),remind:0});Y.upd(ln,{status:'rented'});addOpen=false;toast('Tenant recorded. Listing marked as rented.')}
  Y.save();render();
 });
 render();

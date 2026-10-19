@@ -276,6 +276,21 @@ function saveProfile(D){
  });
 }
 var editing=false,ownerLocWidget=null;
+function mountOwnerCalendar(){
+ var host=document.getElementById('owner-calendar');
+ if(!host||!parent.ybEC) return;
+ host.appendChild(parent.ybEC.switcher(document));
+ if(window.__ybOwnerCalendarBound) return;
+ window.__ybOwnerCalendarBound=true;
+ parent.addEventListener('yb:calendar-change',function(){
+  try{
+   if(!parent.YB_API||!parent.YB_API.live||!parent.YB_API.profileGet||!parent.YB_API.profilePut) return;
+   parent.YB_API.profileGet().then(function(profile){
+    return parent.YB_API.profilePut(Object.assign({},profile||{},{calendar:parent.ybEC.pref()}));
+   }).catch(function(){ toast('Your calendar preference could not be saved. Please try again.'); });
+  }catch(e){}
+ });
+}
 function mountOwnerLocation(u){
  var host=document.getElementById('p-loc-mount'),inp=document.getElementById('p-loc');
  if(!host||!inp||!parent.ybLoc) return;
@@ -296,9 +311,11 @@ function render(){
   +(editing?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><label class="f">FULL NAME<input type="text" id="p-n" value="'+esc(nm)+'"></label><label class="f">PHONE<input type="tel" id="p-p" value="'+esc(u.phone||'')+'"></label><label class="f" style="grid-column:1/-1">EMAIL<input type="email" id="p-e" value="'+esc(u.email||'')+'"></label><div class="f" style="grid-column:1/-1">LOCATION<input type="hidden" id="p-loc" value="'+esc(u.loc&&u.loc.label||u.loc||'')+'"><div id="p-loc-mount"></div></div><label class="f">I LIST AS<select id="p-k"><option'+(pr.kind==='Individual owner'?' selected':'')+'>Individual owner</option><option'+(pr.kind==='Real estate company'?' selected':'')+'>Real estate company</option></select></label><label class="f">COMPANY NAME<input type="text" id="p-c" value="'+esc(pr.company)+'" placeholder="Optional"></label><label class="f">PREFERRED CONTACT<select id="p-ct"><option'+(pr.contact==='Chat and phone'?' selected':'')+'>Chat and phone</option><option'+(pr.contact==='Chat only'?' selected':'')+'>Chat only</option></select></label><label class="f" style="grid-column:1/-1">ABOUT YOU<textarea id="p-b" maxlength="300" placeholder="A short note renters/buyers will see on your listings">'+esc(pr.bio)+'</textarea></label></div><div class="acts" style="margin-top:14px"><button class="b p" data-a="save">Save changes</button><button class="b" data-a="cancel">Cancel</button></div>'
    :'<div style="margin-top:8px">'+[['PHONE',u.phone||'–'],['EMAIL',u.email||u.contact||'–'],['LOCATION',u.loc&&u.loc.label?u.loc.label:(u.loc&&u.loc.region?u.loc.region:'–')],['LISTS AS',pr.kind+(pr.company?' · '+pr.company:'')],['PREFERRED CONTACT',pr.contact]].map(function(r){return '<div class="item" style="padding:11px 0"><div class="tx"><small style="margin:0;font-weight:800;letter-spacing:.03em">'+r[0]+'</small><b style="font-weight:700;overflow-wrap:anywhere">'+esc(String(r[1]))+'</b></div></div>'}).join('')+(pr.bio?'<div class="item" style="padding:11px 0"><div class="tx"><small style="margin:0;font-weight:800">ABOUT</small><b style="font-weight:600">'+esc(pr.bio)+'</b></div></div>':'')+'</div>')
   +'</section></div>';
+ h+='<section class="card"><h2>Date calendar</h2><div class="sub" style="line-height:1.55">Choose Gregorian or Ethiopian dates for every date in Yenebet, including property availability, contract end dates, rent due dates and viewings. You can change this setting here at any time.</div><div id="owner-calendar"></div></section>';
  h+='<section class="card"><h2>Account mode</h2><div class="sub" style="line-height:1.55">You are in owner/seller mode. You can list, rent out and sell properties, and talk to renters and buyers. You can switch to renter/buyer mode at any time with the same account to search, rent or buy.</div><div class="acts" style="margin-top:14px"><button class="b" data-a="mode">Switch to renter/buyer mode</button> <button class="b" data-a="chpw">Change password</button> <button class="b" data-a="out">Sign out</button> <button class="b" data-a="delacct" style="color:#E5484D;border-color:#E5484D">Delete account</button></div></section>';
  $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
  if(editing) mountOwnerLocation(u);
+ mountOwnerCalendar();
 }
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),D=Y.get();if(!a)return;
  if(a==='photo'){openMenu(b);return}

@@ -114,7 +114,34 @@ window.ybEC=(function(){
   b.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); setPref(pref()==='ec'?'gc':'ec'); };
   sws.push({el:el,update:update}); update(); return el;
  }
- return {str:str,attach:attach,switcher:switcher,fromDate:fromDate,toDate:toDate,names:EN,pref:pref,setPref:setPref};
+ /* Attach every native date field in a page. The hidden native field retains
+    its Gregorian ISO value so API requests do not depend on the chosen view. */
+ function attachAll(root,opts){
+  try{
+   var host=root&&root.querySelectorAll?root:document;
+   var fields=host.querySelectorAll('input[type="date"]:not([data-yb-calendar="off"])');
+   for(var i=0;i<fields.length;i++) attach(fields[i],opts);
+  }catch(e){}
+ }
+ /* Pages render forms after navigation, so observe each frame for new date fields. */
+ function watch(root,opts){
+  try{
+   var doc=root&&root.nodeType===9?root:document;
+   attachAll(doc,opts);
+   if(doc.__ybEcWatch) return;
+   doc.__ybEcWatch=1;
+   var observer=new MutationObserver(function(records){
+    records.forEach(function(record){
+     for(var i=0;i<record.addedNodes.length;i++){
+      var node=record.addedNodes[i];
+      if(node&&node.nodeType===1) attachAll(node,opts);
+     }
+    });
+   });
+   observer.observe(doc.documentElement||doc.body,{childList:true,subtree:true});
+  }catch(e){}
+ }
+ return {str:str,attach:attach,attachAll:attachAll,watch:watch,switcher:switcher,fromDate:fromDate,toDate:toDate,names:EN,pref:pref,setPref:setPref};
 })();
 
 
@@ -138,7 +165,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Get it on":"በዚህ ያግኙ","Download on the":"ያውርዱ በ","Coming soon":"በቅርቡ"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="142";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="143";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1497,6 +1524,7 @@ window.ybModeSwitch=function(win){
 window.ybAttach=function(win){
   try{ ybTourHook(win); }catch(e){}
   try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win);
+    try{ if(window.ybEC) window.ybEC.watch(win.document); }catch(e){}
     if(!win.__ybObs){ var tm=0;
       win.__ybObs=new win.MutationObserver(function(){ win.clearTimeout(tm); tm=win.setTimeout(function(){ trWin(win); },30); }); }
     trWin(win);
