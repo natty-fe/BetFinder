@@ -2783,11 +2783,26 @@ window.ybAISync=function(r){ try{ ybAI.sync(r); }catch(e){} };
    While YB_CONFIG.apiBase is empty none of this runs and the app keeps using browser storage and sample data. */
 window.ybNote=function(msg,kind,ms){
  try{
+  var raw=String(msg||'');
+  // Do not expose database or transport diagnostics to customers.
+  function friendly(message){
+   var s=String(message||'').toLowerCase();
+   if(/schema cache|\bpublic\.|\btable\b|\bcolumn\b|postgres|supabase|relation .* does not exist/.test(s)) return 'This feature is temporarily unavailable. Please try again shortly.';
+   if(/\b404\b|not found|does not exist/.test(s)) return 'We could not find that item. It may have been removed.';
+   if(/\b401\b|unauthori[sz]ed|session has ended|invalid token/.test(s)) return 'Your session has ended. Please sign in again.';
+   if(/\b403\b|permission denied|forbidden|not allowed/.test(s)) return "You don't have permission to do that.";
+   if(/\b409\b|already exists|duplicate/.test(s)) return 'That information is already in use. Please check it and try again.';
+   if(/\b429\b|too many requests|rate limit/.test(s)) return 'Too many requests. Please wait a moment and try again.';
+   if(/\b5\d\d\b|internal server|server error/.test(s)) return 'Something went wrong on our side. Please try again shortly.';
+   if(/network|failed to fetch|connection|timeout/.test(s)) return 'We could not connect right now. Check your connection and try again.';
+   return raw||'Something went wrong. Please try again.';
+  }
   var b=document.getElementById('ybNote'); if(b) b.remove();
   b=document.createElement('div'); b.id='ybNote'; b.setAttribute('role',kind==='ok'?'status':'alert');
-  var bad=kind!=='ok'; b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:99999;max-width:560px;margin:0 auto;padding:14px 16px;border-radius:14px;background:'+(bad?'#3A1B19':'#14391F')+';color:'+(bad?'#FFD9D5':'#D7F5E0')+';font:600 14px Manrope,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer';
-  b.textContent=(window.LANG==='am'&&window.trText)?(function(){ try{ return trText(msg); }catch(e){ return msg; } })():msg;
-  b.onclick=function(){ b.remove(); }; document.body.appendChild(b); setTimeout(function(){ try{ b.remove(); }catch(e){} },ms||7000);
+  var bad=kind!=='ok', text=friendly(raw); b.style.cssText='position:fixed;left:12px;right:12px;top:calc(78px + env(safe-area-inset-top,0px));z-index:99999;max-width:560px;margin:0 auto;padding:13px 48px 13px 16px;border-radius:12px;background:'+(bad?'#3A1B19':'#14391F')+';color:'+(bad?'#FFD9D5':'#D7F5E0')+';font:600 14px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.28)';
+  var label=document.createElement('span'); label.textContent=(window.LANG==='am'&&window.trText)?(function(){ try{return trText(text);}catch(e){return text;} })():text;
+  var close=document.createElement('button'); close.type='button'; close.setAttribute('aria-label','Dismiss message'); close.textContent='×'; close.style.cssText='position:absolute;right:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:inherit;font:700 22px/24px system-ui;cursor:pointer'; close.onclick=function(){b.remove();};
+  b.appendChild(label); b.appendChild(close); document.body.appendChild(b); setTimeout(function(){ try{ b.remove(); }catch(e){} },ms||5200);
  }catch(e){}
 };
 window.ybLiveOn=function(){ return !!(window.YB_API&&YB_API.live); };
