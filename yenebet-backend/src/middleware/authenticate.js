@@ -25,9 +25,12 @@ export async function authenticate(req, res, next) {
       .from('profiles')
       .select('role, active_role')
       .eq('id', authData.user.id)
-      .single();
+      .maybeSingle();
 
-    if (error || !profile) {
+    if (error) {
+      throw error;
+    }
+    if (!profile) {
       throw new UnauthorizedError('No profile found for this user.');
     }
 
