@@ -11,6 +11,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(4000),
 
   SUPABASE_URL: z.string().url(),
+  SUPABASE_ANON_KEY: z.string().min(1).optional(),
 
   // The service_role key bypasses Row Level Security entirely. It must
   // exist ONLY here, in this backend's environment — never in the
@@ -34,6 +35,12 @@ const envSchema = z.object({
   BREVO_SENDER_EMAIL: z.string().email().optional(),
   BREVO_SENDER_NAME: z.string().min(1).default('የኔ ቤት'),
   YENEBET_WEB_ORIGIN: z.string().url().optional(),
+  TELEGRAM_BOT_TOKEN: z.string().min(1).optional(),
+  TELEGRAM_BOT_USERNAME: z.string().regex(/^[A-Za-z0-9_]{5,32}$/).optional(),
+  TELEGRAM_GROUP_CHAT_ID: z.string().min(1).default('@yeneebet'),
+  TELEGRAM_WEBHOOK_SECRET: z.string().min(16).optional(),
+  TELEGRAM_WEBHOOK_URL: z.string().url().optional(),
+  GOOGLE_OAUTH_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -673,6 +673,8 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
   <div class="f" id="gId"><label for="fId">Email or phone number <span class="req" aria-hidden="true">*</span></label><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><input id="fId" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="09… or name@email.com"></div>
   <div class="f" id="gPhone" hidden><label for="fPhone">Phone number <span class="req" aria-hidden="true">*</span></label><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><input id="fPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="09…"><p class="vmsg" id="phMsg" role="status" aria-live="polite" hidden><span></span></p></div>
   <div class="f" id="gEmail" hidden><label for="fEmail">Email <span class="req" aria-hidden="true">*</span></label><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/></svg></span><input id="fEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="name@email.com"><p class="vmsg" id="emMsg" role="status" aria-live="polite" hidden><span></span> <button type="button" class="lnk" id="emFix" hidden></button></p><p class="hint" id="emailHint">Use your primary email account. Password reset and every other update is sent only to this email.</p></div>
+  <div class="f" id="gVerifyMethod" hidden><label>Verification method</label><div class="auth-method"><button type="button" data-verify="email" aria-pressed="true">Email</button><button type="button" data-verify="telegram" aria-pressed="false">Telegram</button></div></div>
+  <div class="f" id="gRecovery" hidden><label>Send reset link by</label><div class="auth-method"><button type="button" data-recovery="email" aria-pressed="true">Email</button><button type="button" data-recovery="telegram" aria-pressed="false">Telegram</button></div></div>
   <div class="f" id="gLoc" hidden><label>Your location <span class="req" style="font-weight:600;opacity:.75">(Optional)</span></label><div id="locMount"></div><p class="hint" style="margin:6px 0 0;font-size:max(12px,.82rem);opacity:.8">You can change it later in your profile.</p></div>
   <div class="f" id="gPw"><label for="fPw">Password <span class="req" aria-hidden="true">*</span></label><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><input id="fPw" type="password" autocomplete="current-password" placeholder="Your password"><button type="button" class="eye" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
   <div class="pwr" id="pwRules" hidden><p class="pwr-h"><span>Password requirement:</span> <b id="pwStr">—</b></p><div class="pwr-bar" aria-hidden="true"><i></i></div><ul><li data-r="len">At least 6 characters</li><li>Numbers, letters and symbols are all allowed</li></ul></div>
@@ -680,9 +682,11 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
   <p id="pwMatch" role="status" aria-live="polite" style="min-height:1.2em;margin:-4px 0 8px;font-size:max(12px,.84rem);font-weight:700"></p>
   <div class="fgrow" id="gForgot"><button type="button" class="lnk" id="fgBtn">Forgot password?</button></div>
   <div class="f" id="gCode" hidden><p class="sg-desc" id="cdWhat">Enter the 6-digit code we sent to your email.</p><p class="vmsg" style="text-align:center;font-size:max(12px,.98rem)"><b id="cdTo"></b></p><p class="vmsg" id="cdExpiry">This code expires in 10:00.</p><label for="fCode">Verification code</label><input id="fCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><p class="vmsg demo" id="cdDemo" hidden><span>Demo mode: your email verification code is shown here:</span> <b id="cdCode"></b></p><p class="vmsg" id="cdRs"><span id="rsWait"><span>Resend available in</span> <b id="rsN"></b></span><button type="button" class="lnk" id="cdResend" hidden>Resend email code</button></p><button type="button" class="lnk" id="cdBack">Back</button></div>
+  <div class="f" id="gTelegram" hidden><p class="sg-desc">Open the Yenebet bot and press Start. Keep this page open while we confirm your Telegram account.</p><a class="sg-go auth-tg-link" id="tgVerifyLink" target="_blank" rel="noopener">Open Telegram</a><p id="tgVerifyStatus" class="vmsg" role="status" aria-live="polite">Waiting for Telegram confirmation…</p><button type="button" class="lnk" id="tgVerifyBack">Back</button></div>
   <p class="merr" id="mErr" role="alert"></p>
   <button class="sg-go" id="mGo" type="submit">Sign in</button>
  </form>
+ <button class="google-go" id="googleBtn" type="button" hidden><span aria-hidden="true">G</span> Continue with Google</button>
  <p class="sg-sw"><span id="swQ">Don't have an account?</span> <button type="button" class="lnk" id="swBtn">Create account</button></p>
 </div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1090,7 +1094,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  var P=window.parent,doc=document,root=doc.documentElement;
  function $(s){return doc.querySelector(s)} function $$(s){return [].slice.call(doc.querySelectorAll(s))}
  var user=null; try{ user=P.YB_USER||JSON.parse(sessionStorage.getItem('yb_user')||'null'); }catch(e){}
- var mode='in',role='Renter',pending=null,last=null,tt=0,toast=$('#toast'),modal=$('#modal'),dlg=$('#sg');
+ var mode='in',role='Renter',pending=null,last=null,tt=0,telegramPoll=0,verifyMethod='email',recoveryMethod='email',toast=$('#toast'),modal=$('#modal'),dlg=$('#sg');
  var DESC={Renter:'Find homes and chat with owners/sellers directly. You can switch to owner mode anytime.',Owner:'List homes and chat with renters/buyers directly. You can switch to renter mode anytime.'};
  try{ if(typeof LOGO!=='undefined') $('#sgLogo').src=LOGO; }catch(e){}
  function note(s){ var t=s; try{ if(P.LANG==='am'&&P.trText) t=P.trText(s); }catch(e){} toast.textContent=t; toast.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){ toast.classList.remove('show'); },2600); }
@@ -1112,13 +1116,15 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   $('#mTitle').textContent=up?'Create your account':(fg?'Reset password':'Sign in');
   $('#mGo').textContent=up?'Create account':(fg?'Send reset link':'Sign in');
   $('#roleLbl').textContent=up?'Creating account as':'Signing in as';
-  show('rt',up); show('sgRole',false); show('roleDesc',up); show('fgNote',fg);
+  show('rt',up); show('sgRole',false); show('roleDesc',up); show('fgNote',fg); show('gVerifyMethod',up&&liveOn()); show('gRecovery',fg); show('googleBtn',inn);
   show('gName',up); show('gId',inn); show('gPhone',up); show('gEmail',up||fg); show('gLoc',up); show('gPw',!fg); show('gPw2',up); $('#pwMatch').hidden=!up; $('#fPw2').value=''; $('#pwMatch').textContent=''; ['fPw','fPw2'].forEach(function(i){ $('#'+i).type='password'; }); ['eye','eye2'].forEach(function(i){ $('#'+i).classList.remove('on'); $('#'+i).setAttribute('aria-label','Show password'); }); show('gForgot',inn);
   $('#fPw').setAttribute('autocomplete',up?'new-password':'current-password');
   $('#swQ').textContent=inn?"Don't have an account?":(up?'Already have an account?':'');
   $('#swBtn').textContent=inn?'Create account':(up?'Sign in':'Back to sign in');
   $('#mErr').textContent='';
-  $('#gCode').hidden=true; $('#pwRules').hidden=!up; clearInterval(rsT); clearInterval(expT); vq=null; setMsg('phMsg','',''); setMsg('emMsg','',''); $('#emFix').hidden=true; pwRulesLive();
+  $('#gCode').hidden=true; $('#gTelegram').hidden=true; $('#mGo').hidden=false; $('#mGo').disabled=false; $('#pwRules').hidden=!up; clearInterval(rsT); clearInterval(expT); clearInterval(telegramPoll); telegramPoll=0; vq=null; setMsg('phMsg','',''); setMsg('emMsg','',''); $('#emFix').hidden=true; pwRulesLive();
+  $$('[data-verify]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.verify===verifyMethod));});
+  $$('[data-recovery]').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.recovery===recoveryMethod));});
  }
  function open(m,why,after){
   last=doc.activeElement; pending=after||null; setMode(m);
@@ -1196,7 +1202,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
 
  /* ---------- verification code step ---------- */
  var vq=null, rsT=0, expT=0, codeRequest=null;
- var VHIDE=['rt','sgRole','roleDesc','fgNote','gName','gId','gPhone','gEmail','gLoc','gPw','gPw2','pwMatch','pwRules','gForgot'];
+ var VHIDE=['rt','sgRole','roleDesc','fgNote','gName','gId','gPhone','gEmail','gLoc','gPw','gPw2','pwMatch','pwRules','gForgot','gVerifyMethod','gRecovery','gTelegram'];
  function liveOn(){ try{ return !!(P.YB_API&&P.YB_API.live); }catch(e){ return false; } }
  function busy(on){ var b=$('#mGo'); if(b){ b.disabled=!!on; b.style.opacity=on?'.6':''; } }
  function realCodes(){ return typeof P.YB_SEND_CODE==='function' && typeof P.YB_CHECK_CODE==='function'; }
@@ -1226,18 +1232,35 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   $('#cdResend').textContent='Try sending email again';
   fail("We can't send a verification code right now. Please try again later.",'#fCode');
  }
+ function duplicateSignup(error){
+  var isPhone=error&&error.code==='phone_taken';
+  clearInterval(rsT); clearInterval(expT); vq=null; setMode('up');
+  var message=isPhone?'An account with this phone number already exists. Sign in instead.':'An account with this email address already exists. Sign in instead.';
+  if(P.LANG==='am') message=isPhone?'በዚህ ስልክ ቁጥር መለያ አለ። በምትኩ ይግቡ።':'በዚህ ኢሜይል አድራሻ መለያ አለ። በምትኩ ይግቡ።';
+  fail(message,isPhone?'#fPhone':'#fEmail');
+ }
  function startVerify(){
   var addr=vq.d.email;
   mode='verify'; dlg.setAttribute('data-mode','verify');
   VHIDE.forEach(function(i){ $('#'+i).hidden=true; });
-  $('#gCode').hidden=false; $('#mErr').textContent='';
-  $('#mTitle').textContent='Verify your email';
-  $('#mGo').textContent='Verify';
-  $('#cdWhat').textContent='Enter the 6-digit code we sent to your email.';
-  $('#cdTo').textContent=addr; $('#fCode').value='';
-  $('#cdDemo').hidden=realCodes()||!demoOn();
+  $('#mErr').textContent='';
+  if(vq.d.method==='telegram'){
+   $('#gTelegram').hidden=false; $('#mGo').hidden=true; $('#mTitle').textContent='Verify with Telegram';
+   $('#tgVerifyStatus').textContent='Opening a secure verification request…';
+   P.YB_API.telegramSignupStart(addr,vq.d.phone).then(function(r){
+    if(mode!=='verify'||!vq)return;
+    vq.telegramChallengeId=r.id; $('#tgVerifyLink').href=r.url; $('#tgVerifyStatus').textContent='Open the bot and press Start. This page will update when verification is complete.';
+    telegramPoll=setInterval(function(){ P.YB_API.telegramSignupStatus(r.id).then(function(s){
+     if(s.verified&&!vq.finishing){ clearInterval(telegramPoll); telegramPoll=0; vq.finishing=true; $('#tgVerifyStatus').textContent='Telegram verified. Creating your account…'; finishSignup(); }
+    }).catch(function(e){ if(e.status===410){ clearInterval(telegramPoll); telegramPoll=0; $('#tgVerifyStatus').textContent='This verification request expired. Go back and try again.'; $('#tgVerifyBack').hidden=false; } }); },10000);
+   }).catch(function(e){ $('#tgVerifyStatus').textContent=e.message||'Telegram verification is unavailable right now. Please try again later.'; $('#tgVerifyBack').hidden=false; });
+   return;
+  }
+  $('#gCode').hidden=false; $('#mGo').hidden=false; $('#mTitle').textContent='Verify your email';
+  $('#mGo').textContent='Verify'; $('#cdWhat').textContent='Enter the 6-digit code we sent to your email.';
+  $('#cdTo').textContent=addr; $('#fCode').value=''; $('#cdDemo').hidden=realCodes()||!demoOn();
   sendCode(function(ok,info,error){
-   if(!ok){ codeSendFailed(error); return; }
+   if(!ok){ if(error&&(error.status===409||error.code==='email_taken'||error.code==='phone_taken')) duplicateSignup(error); else codeSendFailed(error); return; }
    $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); setTimeout(function(){ $('#fCode').focus(); },30);
   });
  }
@@ -1245,7 +1268,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   var d=vq.d;
   if(liveOn()){
    busy(true); $('#mErr').textContent='';
-   P.YB_API.signUp({fullName:d.name,email:d.email,phone:d.phone,password:d.pw,role:d.role,loc:d.loc||undefined}).then(function(r){
+    P.YB_API.signUp({fullName:d.name,email:d.email,phone:d.phone,password:d.pw,role:d.role,loc:d.loc||undefined,verificationMethod:d.method||'email',telegramChallengeId:vq.telegramChallengeId}).then(function(r){
     busy(false); vq=null; clearInterval(rsT); clearInterval(expT);
     user=P.ybMapUser(r.user,d.role); if(d.loc&&!user.loc) user.loc=d.loc;
     if(user.loc){ try{ P.YB_LOC=user.loc; localStorage.setItem('yb-loc',JSON.stringify(user.loc)); }catch(x){} }
@@ -1253,8 +1276,8 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
     enterApp(true);
    },function(e){
     busy(false);
-    if(e.code==='code_not_verified'||e.status===422){ vq.idx=0; startVerify(); setTimeout(function(){ fail('Please verify your email to finish.','#fCode'); },80); return; }
-    if(e.status===409||/taken/.test(e.code||'')){ var d2=vq.d; vq=null; clearInterval(rsT); clearInterval(expT); setMode('up'); fail(e.message||'An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
+    if(e.code==='code_not_verified'||e.code==='telegram_not_verified'||e.status===422){ vq.idx=0; startVerify(); return; }
+    if(e.status===409||/taken/.test(e.code||'')){ duplicateSignup(e); return; }
     fail(e.message||'We could not create your account. Try again.','#fCode');
    });
    return;
@@ -1274,6 +1297,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   note((up?'Welcome to Yenebet, ':'Welcome back, ')+user.name);
   var go2=function(){ setTimeout(function(){ if(run) run(); else { try{ P.go('home'); }catch(x){} } },run?250:450); };
   if(liveOn()&&P.YB_LIVE){ P.YB_LIVE.afterAuth().then(go2,go2); } else go2();
+   if(!up&&P.ybOfferTelegramUpdates) setTimeout(function(){ P.ybOfferTelegramUpdates(user); },900);
  }
  function codeFail(msg){ fail(msg,'#fCode'); $('#fCode').select(); }
  var bad=0, lockUntil=0;
@@ -1296,7 +1320,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
    if(mailFix(em)){ emailLive(true); fail('Check the email address for a typo.','#fEmail'); return; }
    if(!liveOn()){ fail('Password reset needs the online service. It is not available in this offline demo.','#fEmail'); return; }
    busy(true);
-   P.ybForgotPassword(em).then(function(){ busy(false); note('If that email has an account, a reset link is on its way.'); setMode('in'); $('#fId').value=em; },function(e){ busy(false); fail(e.message||'We could not send the reset link. Try again.','#fEmail'); });
+   P.ybForgotPassword(em,recoveryMethod).then(function(){ busy(false); note('If that account is registered, a secure reset link is on its way.'); setMode('in'); $('#fId').value=em; },function(e){ busy(false); fail(e.message||'We could not send the reset link. Try again.','#fEmail'); });
    return;
   }
   if(mode==='up'){
@@ -1312,7 +1336,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
    if(pw.length<6){ fail('Password must be at least 6 characters.','#fPw'); return; }
    if(pw!==$('#fPw2').value){ fail("Passwords don't match.",'#fPw2'); return; }
    if(!liveOn()&&acctExists(email,phone)){ fail('An account with this email or phone number already exists. Sign in instead.','#fEmail'); return; }
-   vq={queue:['email'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal}};
+   vq={queue:['email'],idx:0,d:{name:n,email:email,phone:phone,pw:pw,role:role,loc:locVal,method:verifyMethod}};
    /* Email verification is required whenever a backend is set; demo mode follows the same flow when enabled. */
    if(liveOn()||(demoOn()&&!(P.YB_CONFIG&&P.YB_CONFIG.requireVerification===false))){ startVerify(); } else { finishSignup(); }
    return;
@@ -1350,7 +1374,11 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  $('#emFix').addEventListener('click',function(){ $('#fEmail').value=this.textContent; emailLive(true); $('#mErr').textContent=''; });
  $('#fPw').addEventListener('input',pwRulesLive);
  $('#fCode').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); });
- $('#cdResend').addEventListener('click',function(){ if(!vq||codeRequest) return; this.disabled=true; sendCode(function(ok,info,error){ $('#cdResend').disabled=false; if(!ok){ codeSendFailed(error); return; } $('#mErr').textContent=''; $('#cdResend').textContent='Resend email code'; $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); $('#fCode').value=''; $('#fCode').focus(); note('A new email code was sent.'); }); });
+ $('#cdResend').addEventListener('click',function(){ if(!vq||codeRequest) return; this.disabled=true; sendCode(function(ok,info,error){ $('#cdResend').disabled=false; if(!ok){ if(error&&(error.status===409||error.code==='email_taken'||error.code==='phone_taken')) duplicateSignup(error); else codeSendFailed(error); return; } $('#mErr').textContent=''; $('#cdResend').textContent='Resend email code'; $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); $('#fCode').value=''; $('#fCode').focus(); note('A new email code was sent.'); }); });
+ $$('[data-verify]').forEach(function(b){b.addEventListener('click',function(){verifyMethod=b.dataset.verify;$$('[data-verify]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});});
+ $$('[data-recovery]').forEach(function(b){b.addEventListener('click',function(){recoveryMethod=b.dataset.recovery;$$('[data-recovery]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});$('#fgNote').textContent=recoveryMethod==='telegram'?'Enter the email on your account. We will send the reset link to its connected Telegram account.':'Enter your email and we will send a reset link.';});});
+ $('#googleBtn').addEventListener('click',function(){if(!liveOn())return;busy(true);P.YB_API.googleAuthUrl().then(function(url){window.top.location.href=url;},function(e){busy(false);fail(e.message||'Google sign-in is unavailable right now. Please try again later.','#fId');});});
+ $('#tgVerifyBack').addEventListener('click',function(){clearInterval(telegramPoll);telegramPoll=0;var p2=$('#fPw2').value;vq=null;setMode('up');$('#fPw2').value=p2;});
  $('#cdBack').addEventListener('click',function(){ var p2=$('#fPw2').value; clearInterval(rsT); clearInterval(expT); vq=null; setMode('up'); $('#fPw2').value=p2; pwLive(); pwRulesLive(); });
  $('#eye2').addEventListener('click',function(){ var p=$('#fPw2'),s=p.type==='password'; p.type=s?'text':'password'; this.setAttribute('aria-label',s?'Hide password':'Show password'); this.classList.toggle('on',s); });
  function pwLive(){ var m=$('#pwMatch'),a=$('#fPw').value,b=$('#fPw2').value; if(mode!=='up'||!b){ m.textContent=''; return; } var ok=a===b; m.textContent=ok?tr('Passwords match'):tr("Passwords don't match."); m.style.color=ok?'#2FA96B':'var(--err,#E5604F)'; }
@@ -1520,6 +1548,7 @@ html[data-theme=light] .sg .lnk{color:color-mix(in srgb,var(--ac) 70%,#0B2545)}
 .sg .lnk:hover{text-decoration-color:currentColor}
 .sg .merr{min-height:1.1em;margin:0 0 8px;font-size:max(12px,.84rem);font-weight:600;text-align:center;color:var(--err,#E5604F)}
 .sg .sg-go{width:100%;height:52px;border:0;border-radius:999px;background:var(--ac);color:var(--onac,#04121F);font-family:inherit;font-weight:800;font-size:1rem;cursor:pointer;box-shadow:0 16px 30px -14px rgba(var(--acr),.95);transition:transform .3s,filter .3s}
+.auth-method{display:grid;grid-template-columns:1fr 1fr;gap:8px}.auth-method button,.google-go{min-height:44px;border:1px solid var(--bd,#d5deea);border-radius:12px;background:var(--s1,#fff);color:var(--tx,#172b44);font:700 .92rem inherit;cursor:pointer}.auth-method button[aria-pressed=true]{border-color:var(--ac);box-shadow:0 0 0 2px rgba(var(--acr),.16);color:var(--ac)}.google-go{width:100%;margin-top:10px}.google-go span{font:800 1.1rem Arial,sans-serif;color:#4285f4;margin-right:8px}.sg .auth-tg-link{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .sg .sg-go:hover{transform:translateY(-2px);filter:brightness(1.06)}
 .sg .sg-sw{margin:14px 0 0;text-align:center;font-size:max(12px,.9rem);color:var(--pm)}
 .sg button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}

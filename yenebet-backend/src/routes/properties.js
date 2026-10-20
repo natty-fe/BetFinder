@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 
 import { supabaseAdmin } from '../config/supabaseAdmin.js';
+import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
+import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/AppError.js';
 
 const router = Router();
@@ -142,6 +144,7 @@ router.post('/', authenticate, async (req, res, next) => {
     await replaceAmenities(data.id, amenityIds);
 
     const reloaded = await loadOwnedProperty(data.id, req.user.id);
+    await postPublishedListing(reloaded);
     res.status(201).json({ data: toPropertyResponse(reloaded) });
   } catch (err) {
     next(err);
@@ -206,6 +209,7 @@ router.post('/:id/submit', authenticate, async (req, res, next) => {
       .single();
 
     if (error || !data) throw new NotFoundError('Property not found.');
+    await postPublishedListing(data);
     res.json({ data: toPropertyResponse(data) });
   } catch (err) {
     next(err);
@@ -417,6 +421,52 @@ function toPropertyResponse(row) {
       labelAm: item.amenities?.label_am,
     })),
   };
+}
+
+async function postPublishedListing(property) {
+  if (!telegramConfigured()) return;
+  const { data: prior, error: readError } = await supabaseAdmin
+    .from('yenebet_telegram_listing_posts')
+    .select('status')
+    .eq('property_id', property.id)
+    .maybeSingle();
+  if (readError) {
+    console.error('Telegram listing post state could not be read', { propertyId: property.id, code: readError.code });
+    return;
+  }
+  if (prior?.status === 'sent') return;
+
+  const { error: writeError } = await supabaseAdmin
+    .from('yenebet_telegram_listing_posts')
+    .upsert({ property_id: property.id, status: 'pending', last_error: null }, { onConflict: 'property_id' });
+  if (writeError) {
+    console.error('Telegram listing post could not be queued', { propertyId: property.id, code: writeError.code });
+    return;
+  }
+
+  const location = [property.subcity, property.city, property.region].filter(Boolean).join(', ');
+  const purpose = property.purpose === 'sale' ? 'For sale' : 'For rent';
+  const listingUrl = `${(env.YENEBET_WEB_ORIGIN || 'https://yenebet.vercel.app').replace(/\/$/, '')}/#listing/${encodeURIComponent(property.id)}`;
+  const lines = [
+    `<b>${escapeTelegramHtml(property.title)}</b>`,
+    `${purpose} · ETB ${Number(property.price_etb).toLocaleString('en-US')}${property.purpose === 'rent' ? ' / month' : ''}`,
+    `${Number(property.bedrooms) || 0} bed · ${Number(property.bathrooms) || 0} bath`,
+    escapeTelegramHtml(location),
+    `<a href="${escapeTelegramHtml(listingUrl)}">View listing</a>`,
+  ];
+  try {
+    const sent = await telegramSendMessage(env.TELEGRAM_GROUP_CHAT_ID, lines.join('\n'), { parse_mode: 'HTML', disable_web_page_preview: false });
+    const { error } = await supabaseAdmin.from('yenebet_telegram_listing_posts').update({
+      status: 'sent',
+      telegram_message_id: sent.message_id,
+      sent_at: new Date().toISOString(),
+      last_error: null,
+    }).eq('property_id', property.id);
+    if (error) console.error('Telegram listing post receipt could not be saved', { propertyId: property.id, code: error.code });
+  } catch (error) {
+    await supabaseAdmin.from('yenebet_telegram_listing_posts').update({ status: 'failed', last_error: `Telegram HTTP ${error.status || 'error'}` }).eq('property_id', property.id);
+    console.error('Telegram listing post failed', { propertyId: property.id, status: error.status || null });
+  }
 }
 
 export { router as propertiesRouter };

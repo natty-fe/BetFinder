@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "setup:telegram": "node scripts/set-telegram-webhook.js",
     "lint": "eslint src",
     "test": "node --test"
   },

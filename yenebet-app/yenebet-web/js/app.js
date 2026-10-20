@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="147";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="149";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -564,15 +564,25 @@ window.YB_API=(function(){
   /* auth */
   signUp:function(p){ return req('POST','/auth/signup',p).then(sess); },
   signIn:function(p){ return req('POST','/auth/signin',p).then(sess); },
+  googleAuthUrl:function(){ return req('GET','/auth/oauth/google').then(function(r){ return r.url; }); },
+  oauthSession:function(accessToken,refreshToken){ return req('POST','/auth/oauth/session',{accessToken:accessToken,refreshToken:refreshToken}).then(sess); },
   signOut:function(){ var rt=getRT(); return full('POST','/auth/signout',rt?{refreshToken:rt}:null,{keepalive:true,noRefresh:true}).then(function(){ },function(){ }); },
   me:function(){ return req('GET','/me'); },
   patchMe:function(p){ return req('PATCH','/me',p); },
   deleteMe:function(password){ return req('DELETE','/me',password?{password:password}:null); },
   changePassword:function(cur,next){ return req('POST','/auth/password',{current:cur,next:next}); },
-  forgotPassword:function(email){ return req('POST','/auth/password/forgot',{email:email}); },
+  forgotPassword:function(email,method){ return req('POST','/auth/password/forgot',{email:email,method:method||'email'}); },
   resetPassword:function(token,next){ return req('POST','/auth/password/reset',{token:token,next:next}); },
   sendCode:function(channel,to,phone){ return req('POST','/auth/code/send',{channel:channel,to:to,phone:phone}); },
   checkCode:function(channel,to,code){ return req('POST','/auth/code/check',{channel:channel,to:to,code:code}).then(function(r){ return !!(r&&r.valid); }); },
+  telegramSignupStart:function(email,phone){ return req('POST','/auth/telegram/signup',{email:email,phone:phone}); },
+  telegramSignupStatus:function(id){ return req('GET','/auth/telegram/signup/'+e(id)); },
+  telegramLinkStart:function(){ return req('POST','/me/telegram/link',{}); },
+  telegramLinkStatus:function(id){ return req('GET','/me/telegram/link/'+e(id)); },
+  telegramStatus:function(){ return req('GET','/me/telegram'); },
+  telegramDisconnect:function(){ return req('DELETE','/me/telegram'); },
+  emailVerificationSend:function(){ return req('POST','/me/email/verification/send',{}); },
+  emailVerificationCheck:function(code){ return req('POST','/me/email/verification/check',{code:code}); },
   /* public listings */
   searchListings:function(q){ return req('GET','/listings'+qs(q)).then(function(r){ return Array.isArray(r)?{items:r,nextCursor:null}:(r||{items:[]}); }); },
   getListing:function(id){ return req('GET','/listings/'+e(id)); },
@@ -638,6 +648,26 @@ if(window.YB_API.live){
 })();
 window.YB_OWNER_KEYS=['odash','olist','onew','oleads','onotif','oprof'];
 window.ybUserNow=function(){ try{ var u=window.YB_USER; if(!u){ var j=sessionStorage.getItem('yb_user'); u=j&&JSON.parse(j); } return u||null; }catch(e){ return window.YB_USER||null; } };
+window.ybOfferTelegramUpdates=function(user){
+ user=user||window.ybUserNow(); if(!user)return;
+ var identity=String(user.id||user.email||user.phone||user.contact||'').trim().toLowerCase();
+ if(!identity)return;
+ var key='yb_telegram_invite_seen:'+identity;
+ try{if(localStorage.getItem(key))return;}catch(e){}
+ if(document.getElementById('ybTelegramInvite'))return;
+ var overlay=document.createElement('div'); overlay.id='ybTelegramInvite'; overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true'); overlay.setAttribute('aria-labelledby','ybTelegramInviteTitle');
+ overlay.style.cssText='position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:20px;background:rgba(7,16,25,.62);backdrop-filter:blur(5px)';
+ var panel=document.createElement('section'); panel.style.cssText='width:min(440px,100%);padding:26px;border:1px solid var(--bd2,#2A5442);border-radius:18px;background:var(--bg,#fff);color:var(--tx,#10243A);box-shadow:0 24px 70px rgba(0,0,0,.3);font:600 15px/1.55 Manrope,system-ui,sans-serif';
+ var title=document.createElement('h2'); title.id='ybTelegramInviteTitle'; title.textContent='Get new listings and updates on Telegram'; title.style.cssText='margin:0 0 10px;font:800 22px/1.2 Manrope,system-ui,sans-serif';
+ var body=document.createElement('p'); body.textContent='Join the Yenebet community group for property posts and important updates.'; body.style.cssText='margin:0 0 20px;color:var(--mu,#5B6B7A)';
+ var actions=document.createElement('div'); actions.style.cssText='display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap';
+ function done(){try{localStorage.setItem(key,'1');}catch(e){} overlay.remove();}
+ var later=document.createElement('button'); later.type='button'; later.textContent='Maybe later'; later.style.cssText='min-height:44px;padding:0 16px;border:1px solid var(--bd2,#B8C6D2);border-radius:10px;background:transparent;color:inherit;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer'; later.addEventListener('click',done);
+ var join=document.createElement('a'); join.href='https://t.me/yeneebet'; join.target='_blank'; join.rel='noopener noreferrer'; join.textContent='Join Telegram'; join.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:10px;background:var(--ac,#2FD9B0);color:var(--onac,#04201A);font:800 14px Manrope,system-ui,sans-serif;text-decoration:none'; join.addEventListener('click',done);
+ actions.append(later,join); panel.append(title,body,actions); overlay.appendChild(panel); overlay.addEventListener('click',function(e){if(e.target===overlay)done();});
+ document.addEventListener('keydown',function esc(e){if(e.key==='Escape'&&overlay.isConnected){done();document.removeEventListener('keydown',esc);}});
+ document.body.appendChild(overlay); later.focus();
+};
 window.ybIsOwner=function(){ var u=ybUserNow(); return !!(u&&u.role==='Owner'); };
 window.YBO=(function(){
  var KB='yb_own_v2', mem=null, memK='', readyK='';
@@ -2869,8 +2899,8 @@ window.ybDeleteAccount=function(pw){
  if(ybLiveOn()) return YB_API.deleteMe(pw).then(function(){ YB_API.clearSession(); wipeLocal(); });
  return new Promise(function(res,rej){ var ok=null; try{ ok=ybPw.check(ids,pw); }catch(e){} if(ok===false){ return rej(new Error('Incorrect password.')); } wipeLocal(); res(); });
 };
-window.ybForgotPassword=function(email){
- if(ybLiveOn()) return YB_API.forgotPassword(email).then(function(){ return {sent:true}; });
+window.ybForgotPassword=function(email,method){
+ if(ybLiveOn()) return YB_API.forgotPassword(email,method).then(function(){ return {sent:true}; });
  return Promise.resolve({sent:false,demo:true});
 };
 window.ybReportListing=function(id,reason){
@@ -3019,7 +3049,20 @@ window.addEventListener('yb:conflict',function(e){
  try{ var s=e&&e.detail&&e.detail.state; if(s&&s.listings){ YBO.adopt(s); ybNote('This was changed on another device. We loaded the latest version.'); Object.keys(loaded).forEach(function(k){ if(k[0]==='o') loaded[k]=0; }); if(CUR&&CUR[0]==='o') go(CUR,true); } }catch(x){}
 });
 
-(function(){ var start=function(){ go((location.hash||'#landing').slice(1),true); }; if(YB_API.live){ YB_LIVE.boot().then(start,start); } else start(); })();
+window.__YB_OAUTH_CALLBACK=null;
+(function(){
+ var p=new URLSearchParams((location.hash||'').replace(/^#/,'')),access=p.get('access_token'),refreshToken=p.get('refresh_token');
+ if(!access||!refreshToken)return;
+ history.replaceState(null,'',location.pathname+location.search+'#landing');
+ window.__YB_OAUTH_CALLBACK=YB_API.oauthSession(access,refreshToken).then(function(r){
+  window.YB_USER=r.user; try{sessionStorage.setItem('yb_user',JSON.stringify(r.user));}catch(e){}
+   return YB_LIVE.afterAuth().then(function(){go('home',true);setTimeout(function(){window.ybOfferTelegramUpdates(r.user);},900);});
+ }).catch(function(error){
+  YB_API.clearSession(); console.warn('[yenebet] Google sign-in did not complete',error&&error.status||'');
+  go('landing',true);
+ });
+})();
+(function(){ var start=function(){ go((location.hash||'#landing').slice(1),true); }; if(window.__YB_OAUTH_CALLBACK){ return; } if(YB_API.live){ YB_LIVE.boot().then(start,start); } else start(); })();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"I want to": "ፈልጌያለሁ", "Buy instead": "በምትኩ ግዢ", "Rent instead": "በምትኩ ኪራይ", "Rent out instead": "በምትኩ አከራይ", "Sell instead": "በምትኩ ሽጥ", "For rent instead": "በምትኩ ለኪራይ", "For sale instead": "በምትኩ ለሽያጭ", "Location": "አካባቢ", "Home details": "የቤቱ ዝርዝር", "Order": "ቅደም ተከተል", "Budget": "በጀት", "READY TO MOVE IN FROM": "መግባት የሚቻልበት ቀን", "Only rent terms are shown.": "የኪራይ ውሎች ብቻ ይታያሉ።", "Only sale terms are shown.": "የሽያጭ ውሎች ብቻ ይታያሉ።", "Rooms and size, then how it is finished.": "ክፍሎችና መጠን፣ ከዚያ የአጨራረስ ሁኔታ።"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t)}}catch(e){}},50)})();
 
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){if(!I18N.dict['Sort by'])I18N.dict['Sort by']='ደርድር በ';clearInterval(t)}}catch(e){}},50)})();
