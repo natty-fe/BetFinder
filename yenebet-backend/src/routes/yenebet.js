@@ -527,7 +527,7 @@ yenebetRouter.get('/auth/oauth/google', async (req, res, next) => {
 });
 yenebetRouter.post('/auth/oauth/session', async (req, res, next) => {
   try {
-    const body = parse(z.object({ accessToken: z.string().min(20), refreshToken: z.string().min(20) }), req.body, res); if (!body) return;
+    const body = parse(z.object({ accessToken: z.string().min(20), refreshToken: z.string().trim().min(1) }), req.body, res); if (!body) return;
     const { data: validated, error: validationError } = await supabaseAdmin.auth.getUser(body.accessToken);
     if (validationError || !validated.user) return fail(res, 401, 'Google sign-in could not be verified. Please try again.', 'oauth_invalid');
     if (!env.SUPABASE_ANON_KEY) return fail(res, 503, 'Google sign-in is temporarily unavailable.', 'google_unavailable');
