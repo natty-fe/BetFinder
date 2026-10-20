@@ -529,11 +529,11 @@ window.YB_API=(function(){
  /* one request. A 401 on a normal call triggers one token refresh and one retry; only if that fails is the person signed out */
  function full(method,path,body,opt){
   return raw(method,path,body,opt).then(function(r){
-   if(r.status===401&&!/^\/auth\/(signin|signup|refresh|password\/forgot|password\/reset)/.test(path)&&!(opt&&opt.noRefresh)){
+   if(r.status===401&&!/^\/auth\/(signin|signup|refresh|oauth\/session|password\/forgot|password\/reset)/.test(path)&&!(opt&&opt.noRefresh)){
     return refresh().then(function(){ return raw(method,path,body,opt); },function(){ fire('yb:unauthorized'); return r; });
    }
    return r;
-  }).then(function(r){ if(r.status===401&&!(opt&&opt.noRefresh)&&!/^\/auth\/(signin|signup|password)/.test(path)) fire('yb:unauthorized'); return r; });
+  }).then(function(r){ if(r.status===401&&!(opt&&opt.noRefresh)&&!/^\/auth\/(signin|signup|oauth\/session|password)/.test(path)) fire('yb:unauthorized'); return r; });
  }
  function req(method,path,body,opt){ return full(method,path,body,opt).then(function(r){ if(!r.ok) throw fail(r); return r.body; }); }
  function qs(o){ var u=new URLSearchParams(); for(var k in (o||{})){ if(o[k]!=null&&o[k]!=='') u.set(k,o[k]); } var s=u.toString(); return s?'?'+s:''; }
@@ -3052,7 +3052,9 @@ window.addEventListener('yb:conflict',function(e){
 window.__YB_OAUTH_CALLBACK=null;
 (function(){
  var p=new URLSearchParams((location.hash||'').replace(/^#/,'')),access=p.get('access_token'),refreshToken=p.get('refresh_token');
- if(!access||!refreshToken)return;
+ var oauthError=p.get('error_description')||p.get('error');
+ if(oauthError){ history.replaceState(null,'',location.pathname+location.search+'#landing'); ybNote('Google sign-in could not be completed. Please try again.'); return; }
+ if(!access||!refreshToken){ if((location.hash||'').indexOf('#oauth-callback')===0){ history.replaceState(null,'',location.pathname+location.search+'#landing'); ybNote('Google sign-in did not finish. Please try again.'); } return; }
  history.replaceState(null,'',location.pathname+location.search+'#landing');
  window.__YB_OAUTH_CALLBACK=YB_API.oauthSession(access,refreshToken).then(function(r){
   window.YB_USER=r.user; try{sessionStorage.setItem('yb_user',JSON.stringify(r.user));}catch(e){}
@@ -3061,7 +3063,8 @@ window.__YB_OAUTH_CALLBACK=null;
     ybNote('You are signed in, but some information could not load. Refresh the page to try again.');
    }).then(function(){go('home',true);setTimeout(function(){window.ybOfferTelegramUpdates(r.user);},900);});
  }).catch(function(error){
-  YB_API.clearSession(); console.warn('[yenebet] Google sign-in did not complete',error&&error.status||'');
+  YB_API.clearSession(); console.warn('[yenebet] Google sign-in did not complete',error&&error.status||'',error&&error.code||'');
+  ybNote(error&&error.message||'Google sign-in could not be completed. Please try again.');
   go('landing',true);
  });
 })();
