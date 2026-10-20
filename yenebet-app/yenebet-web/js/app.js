@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="152";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="153";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -981,6 +981,20 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
  }
  function ybPaidToast(n){ var t=document.createElement('div'); t.setAttribute('role','status'); t.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147483001;background:#12263f;color:#fff;padding:12px 20px;border-radius:999px;font:800 14px Manrope,system-ui,sans-serif'; t.textContent='Thank you. Next rent reminder: '+fmt(n); document.body.appendChild(t); setTimeout(function(){ t.remove(); },3200); }
  window.ybDatesGet=function(){ return load(); };
+ window.ybDatesCheck=function(e,p){
+  if(!e&&!p) return 'Enter at least one date.';
+  if(e&&!parse(e)) return 'Choose a valid contract end date.';
+  if(p&&!parse(p)) return 'Choose a valid rent due date.';
+  if(e&&p&&parse(p)>parse(e)) return 'The rent due date should come before the contract ends.';
+  if(e&&parse(e)<today()) return 'The contract end date has already passed.';
+  return '';
+ };
+ window.ybDatesSet=function(e,p){
+  var error=window.ybDatesCheck(e,p); if(error) return {ok:false,error:error};
+  var d=load(); d.end=e||''; d.pay=p||''; d.shown={}; d.snooze=''; d.skip=''; save(d);
+  try{ ybSchedChanged(); ybRemindCheck(true); }catch(x){}
+  return {ok:true};
+ };
  window.ybRemindCheck=function(force){
   try{
    if(ROOT||!isRenter()) return;
@@ -3061,6 +3075,7 @@ window.addEventListener('yb:conflict',function(e){
 
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"DATE CALENDAR":"የቀን አቆጣጠር","TELEGRAM":"ቴሌግራም","Telegram":"ቴሌግራም","Checking connection…":"ግንኙነቱን በመፈተሽ ላይ…","Connected":"ተገናኝቷል","Not connected":"አልተገናኘም","Status unavailable":"ሁኔታውን ማወቅ አልተቻለም","Connect Telegram":"ቴሌግራምን ያገናኙ","Disconnect":"ግንኙነቱን ያቋርጡ","Connect Telegram for account recovery and Yenebet notifications.":"ለመለያ መልሶ ማግኛ እና ለየነቤት ማሳወቂያዎች ቴሌግራምን ያገናኙ።","Help center":"የእገዛ ማዕከል"};for(var k in a)if(!I18N.dict[k])I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50)})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Open the bot and press Start: ":"ቦቱን ከፍተው Start የሚለውን ይጫኑ፦ ","Open Telegram":"ቴሌግራምን ክፈት",". This page will confirm the link.":"። ይህ ገጽ ግንኙነቱን ያረጋግጣል።","Creating a secure Telegram link…":"ደህንነቱ የተጠበቀ የቴሌግራም ማገናኛ በመፍጠር ላይ…","Telegram opened. Press Start in the bot, then return here.":"ቴሌግራም ተከፍቷል። በቦቱ ውስጥ Start ን ይጫኑ፣ ከዚያ ወደዚህ ይመለሱ።","Telegram is connected to your account.":"ቴሌግራም ከመለያዎ ጋር ተገናኝቷል።","This link expired. Create a new one to try again.":"ይህ ማገናኛ ጊዜው አልፎበታል። እንደገና ለመሞከር አዲስ ይፍጠሩ።","Telegram has been disconnected.":"የቴሌግራም ግንኙነት ተቋርጧል።","Telegram linking is temporarily unavailable. Please try again later.":"የቴሌግራም ማገናኘት ለጊዜው አይገኝም። እባክዎ ቆይተው እንደገና ይሞክሩ።","Could not disconnect Telegram. Please try again.":"የቴሌግራም ግንኙነትን ማቋረጥ አልተቻለም። እንደገና ይሞክሩ።"};for(var k in a)I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50)})();
+(function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Dates & reminders":"ቀኖች እና ማስታወሻዎች","MY DATES":"ቀኖቼ","CONTRACT ENDS":"ውል የሚያበቃበት ቀን","NEXT RENT DUE":"ቀጣይ የኪራይ ክፍያ","Save dates & reminders":"ቀኖችንና ማስታወሻዎችን አስቀምጥ","Choose your contract end and next rent due date. The calendar choice applies across the app and can be changed in Profile.":"የውል ማብቂያና ቀጣይ የኪራይ ቀንዎን ይምረጡ። የቀን አቆጣጠሩ በመላው መተግበሪያ ላይ ይሠራል፤ በመገለጫ ገጽ ሊቀይሩት ይችላሉ።","Choose a valid contract end date.":"ትክክለኛ የውል ማብቂያ ቀን ይምረጡ።","Choose a valid rent due date.":"ትክክለኛ የኪራይ ክፍያ ቀን ይምረጡ።","Your dates could not be saved.":"ቀኖችዎን ማስቀመጥ አልተቻለም።"};for(var k in a)I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000)})();
 window.__YB_OAUTH_CALLBACK=null;
 (function(){
  var p=new URLSearchParams((location.hash||'').replace(/^#/,'')),access=p.get('access_token'),refreshToken=p.get('refresh_token');
