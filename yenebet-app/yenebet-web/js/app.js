@@ -3056,7 +3056,10 @@ window.__YB_OAUTH_CALLBACK=null;
  history.replaceState(null,'',location.pathname+location.search+'#landing');
  window.__YB_OAUTH_CALLBACK=YB_API.oauthSession(access,refreshToken).then(function(r){
   window.YB_USER=r.user; try{sessionStorage.setItem('yb_user',JSON.stringify(r.user));}catch(e){}
-   return YB_LIVE.afterAuth().then(function(){go('home',true);setTimeout(function(){window.ybOfferTelegramUpdates(r.user);},900);});
+   return YB_LIVE.afterAuth().catch(function(error){
+    console.warn('[yenebet] signed in, but post-login data did not fully load',error&&error.status||'');
+    ybNote('You are signed in, but some information could not load. Refresh the page to try again.');
+   }).then(function(){go('home',true);setTimeout(function(){window.ybOfferTelegramUpdates(r.user);},900);});
  }).catch(function(error){
   YB_API.clearSession(); console.warn('[yenebet] Google sign-in did not complete',error&&error.status||'');
   go('landing',true);
