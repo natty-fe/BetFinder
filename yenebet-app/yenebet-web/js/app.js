@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="153";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="154";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -670,7 +670,7 @@ window.ybOfferTelegramUpdates=function(user){
 };
 window.ybIsOwner=function(){ var u=ybUserNow(); return !!(u&&u.role==='Owner'); };
 window.YBO=(function(){
- var KB='yb_own_v2', mem=null, memK='', readyK='';
+ var KB='yb_own_v2', mem=null, memK='', readyK='', hydrateP=null, hydrateK='';
  function K(){ var u=null; try{ u=ybUserNow(); }catch(e){} if(u&&u.id) return KB+':id:'+u.id; var id=u?String(u.email||u.phone||u.contact||u.fullName||u.name||'').trim().toLowerCase():''; if(id.indexOf('@')<0) id=id.replace(/\D/g,'')||id; return KB+':'+id; }
  function day(n){ var t=new Date(); t.setHours(0,0,0,0); t.setDate(t.getDate()+n); return t.getTime(); }
  function seed(){
@@ -693,12 +693,13 @@ window.YBO=(function(){
  function save(){ try{ localStorage.setItem(K(),JSON.stringify(mem||seed())); }catch(e){ try{ window.dispatchEvent(new CustomEvent('yb:storefull')); }catch(x){} } try{ if(YB_API.live){ if(readyK===K()) YB_API.ownerQueueSave(mem||load()); else window.dispatchEvent(new CustomEvent('yb:savefailed',{detail:new Error('Your workspace has not finished loading from the server.')})); } }catch(e){} }
  var Y={
   get:load, save:save, reset:function(){ mem=seed(); save(); },
+  isReady:function(){ return !YB_API.live||readyK===K(); },
   /* save and wait for the server: resolves when saved, rejects when it could not be (the page then says so) */
   commit:function(){ save(); if(!YB_API.live) return Promise.resolve(); if(readyK!==K()) return Promise.reject(new Error('Your workspace has not finished loading.')); return YB_API.ownerFlush(); },
   /* run a change to the sign-in identity (email or phone) and carry the workspace over to its new storage key */
   rekey:function(change){ var d=load(), oldK=K(); change(); var nk=K(); if(nk!==oldK){ mem=d; memK=nk; if(readyK===oldK) readyK=nk; try{ localStorage.setItem(nk,JSON.stringify(d)); localStorage.removeItem(oldK); }catch(e){} } },
   adopt:function(st){ mem=st; readyK=K(); try{ localStorage.setItem(K(),JSON.stringify(mem)); }catch(e){} },
-   hydrate:function(){ var k=K(); return YB_API.ownerGet().then(function(s){ if(s&&s.listings){ mem=s; memK=k; readyK=k; try{ localStorage.setItem(K(),JSON.stringify(mem)); }catch(e){} } }); },
+   hydrate:function(){ var k=K(); if(readyK===k)return Promise.resolve(); if(hydrateP&&hydrateK===k)return hydrateP; hydrateK=k; hydrateP=YB_API.ownerGet().then(function(s){ if(!s||!Array.isArray(s.listings))throw new Error('Owner workspace response was incomplete.'); if(K()!==k)throw new Error('Account changed while loading listings.'); mem=s; memK=k; readyK=k; try{ localStorage.setItem(K(),JSON.stringify(mem)); }catch(e){} }).finally(function(){ if(hydrateK===k){hydrateP=null;hydrateK='';} }); return hydrateP; },
   day:day, editId:null, flash:'', tab:{},
   listing:function(id){ return load().listings.filter(function(l){ return l.id===id; })[0]||null; },
   upd:function(id,p){ var l=Y.listing(id); if(!l) return; for(var k in p) l[k]=p[k]; save(); },
@@ -1775,6 +1776,11 @@ function go(r,noPush){ try{ if(window.ybSkHide) ybSkHide(r); }catch(e){}
   try{ ybRoleSync(); var _o=ybIsOwner(), _k=YB_OWNER_KEYS.indexOf(r)>-1;
     if(_o){ if(r==='home') r='odash'; else if(r==='notif') r='onotif'; else if(r==='profile') r='oprof'; }
     else if(_k && ybUserNow()) r='home'; }catch(e){}
+  if(ybIsOwner()&&YB_OWNER_KEYS.indexOf(r)>-1&&YB_API.live&&!YBO.isReady()){
+    var _ownerRoute=r;
+    YBO.hydrate().then(function(){ go(_ownerRoute,noPush); }).catch(function(){ ybNote('Your listings could not be loaded. Please check your connection and try again.'); });
+    return;
+  }
   if(GATE[r] && guestNow()){
     if(!STARTED){ STARTED=1; go('landing'); } else { try{ history.replaceState(history.state,'','#'+(CUR==='listing'&&window.YB_OPEN?'listing/'+window.YB_OPEN:CUR)); }catch(e){} }
     askLogin(r); return;
