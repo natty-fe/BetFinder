@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="172";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="173";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -317,7 +317,7 @@ window.ybOpenGoogleMaps=function(query,lat,lng){
 window.ybLoc=(function(){
  var OUT=[[36.55,14.26],[37.0,14.35],[37.9,14.88],[38.45,14.42],[39.1,14.74],[39.8,14.55],[40.2,14.45],[40.75,14.72],[41.2,13.8],[41.65,13.3],[42.4,12.5],[42.0,12.0],[41.8,11.0],[42.9,11.0],[43.1,10.0],[43.9,9.3],[44.9,8.9],[46.0,8.0],[47.95,8.0],[46.6,6.9],[45.4,5.7],[44.9,4.9],[43.9,4.6],[42.9,4.3],[41.9,3.95],[41.0,3.95],[40.0,4.25],[39.55,3.45],[38.6,3.6],[37.8,3.65],[36.9,4.4],[36.0,4.45],[35.4,4.9],[34.4,4.6],[34.0,4.4],[34.1,5.8],[34.2,6.8],[34.0,7.9],[33.9,8.4],[34.2,9.5],[34.8,10.7],[35.3,11.4],[35.7,12.2],[36.1,12.8]];
  var BIG={'Addis Ababa':1,'Bahir Dar':1,'Gondar':1,'Mekelle':1,'Hawassa':1,'Dire Dawa':1,'Jimma':1,'Adama':1,'Jijiga':1,'Semera':1,'Arba Minch':1};
- var CSS='.yl .yl-err button.p{background:var(--ac,#A86A2F)!important;border-color:var(--ac,#A86A2F)!important;color:#fff!important}.yl .yl-chk{background:var(--ac,#A86A2F)!important}.yl .yl-chk svg{stroke:#fff!important}.yl{--t:var(--pt,var(--tx,#12263f));--m:var(--pm,var(--mu,#5b6f86));--b:var(--hf2,var(--bd,rgba(120,140,170,.38)));--a:var(--ac,#8b5a2b);--ar:var(--acr,139,90,43);--at:var(--act,var(--ac,#8b5a2b));--on:var(--onac,#fff);display:flex;flex-direction:column;gap:12px;font-family:inherit;text-align:left;color:var(--t);letter-spacing:0;text-transform:none;font-weight:600;font-size:14px}'
+ var CSS='.yl-conf{margin-top:10px}.yl-confmap{position:relative;height:260px;border-radius:16px;overflow:hidden;border:1px solid var(--b,rgba(120,140,170,.35));background:#e9eef2}.yl-confbar{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-size:13.5px;font-weight:700;color:var(--t)}.yl-confbar small{font-size:12px;font-weight:600;color:var(--m)}@media (max-width:520px){.yl-confmap{height:220px}}.yl .yl-err button.p{background:var(--ac,#A86A2F)!important;border-color:var(--ac,#A86A2F)!important;color:#fff!important}.yl .yl-chk{background:var(--ac,#A86A2F)!important}.yl .yl-chk svg{stroke:#fff!important}.yl{--t:var(--pt,var(--tx,#12263f));--m:var(--pm,var(--mu,#5b6f86));--b:var(--hf2,var(--bd,rgba(120,140,170,.38)));--a:var(--ac,#8b5a2b);--ar:var(--acr,139,90,43);--at:var(--act,var(--ac,#8b5a2b));--on:var(--onac,#fff);display:flex;flex-direction:column;gap:12px;font-family:inherit;text-align:left;color:var(--t);letter-spacing:0;text-transform:none;font-weight:600;font-size:14px}'
  +'.yl *{box-sizing:border-box}.yl[hidden],.yl [hidden]{display:none!important}'
  +'.yl button{font:inherit;cursor:pointer}'
  +'.yl-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}'
@@ -420,15 +420,59 @@ window.ybLoc=(function(){
    +'<div class="yl-man" hidden><div class="yl-tabs"><button type="button" data-t="dd" aria-pressed="true">Dropdowns</button><button type="button" data-t="map" aria-pressed="false">Map</button></div>'
    +'<div class="yl-dd"><label>Region<select data-s="region"></select></label><label><span data-l>Subcity / city</span><select data-s="sub"></select></label></div>'
    +'<div class="yl-mp" hidden><div class="yl-mapbox"></div><div class="yl-mapbar"><span data-hint>Tap the map to pick the nearest place</span><button type="button" data-a="zoom" hidden>Back to Ethiopia</button></div></div></div>'
-   +'<div class="yl-res" hidden><span class="yl-chk">'+IC.chk+'</span><div><b data-r></b><small data-v></small></div><button type="button" class="yl-lnk" data-a="change">Change</button></div></div>';
+   +'<div class="yl-res" hidden><span class="yl-chk">'+IC.chk+'</span><div><b data-r></b><small data-v></small></div><button type="button" class="yl-lnk" data-a="change">Change</button></div>'
+   +'<div class="yl-conf" hidden><div class="yl-confmap" role="application" aria-label="Map of your location. Drag the pin to your exact building."></div><div class="yl-confbar"><span data-near></span><small>Drag the red pin or tap your building if it is not exactly right.</small></div></div></div>';
   var $=function(s){return host.querySelector(s);};
-  var el={opts:host.querySelectorAll('.yl-opt'),scan:$('.yl-scan'),st:$('.yl-st'),err:$('.yl-err'),e:$('[data-e]'),man:$('.yl-man'),dd:$('.yl-dd'),mp:$('.yl-mp'),box:$('.yl-mapbox'),res:$('.yl-res'),r:$('[data-r]'),v:$('[data-v]'),reg:$('[data-s=region]'),sub:$('[data-s=sub]'),sl:$('[data-l]'),zoom:$('[data-a=zoom]'),hint:$('[data-hint]')};
+  var el={opts:host.querySelectorAll('.yl-opt'),scan:$('.yl-scan'),st:$('.yl-st'),err:$('.yl-err'),e:$('[data-e]'),man:$('.yl-man'),dd:$('.yl-dd'),mp:$('.yl-mp'),box:$('.yl-mapbox'),res:$('.yl-res'),r:$('[data-r]'),v:$('[data-v]'),reg:$('[data-s=region]'),sub:$('[data-s=sub]'),sl:$('[data-l]'),zoom:$('[data-a=zoom]'),hint:$('[data-hint]'),conf:$('.yl-conf'),cmap:$('.yl-confmap'),near:$('[data-near]')};
   var val=null, tab='dd', view='country', timers=[], cancel=null, token=0, busy=false;
-  var VIA={auto:'Detected automatically',ip:'Approximate, from your internet connection',dd:'Chosen from the list',map:'Chosen on the map',text:''};
+  var VIA={auto:'Detected automatically',pin:'Pinned on the map',ip:'Approximate, from your internet connection',dd:'Chosen from the list',map:'Chosen on the map',text:''};
   function fire(silent){ if(!silent&&opts.onChange){ try{ opts.onChange(val); }catch(e){} } }
   function mark(a){ [].forEach.call(el.opts,function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-a')===a)); }); }
   function vis(n){ setTimeout(function(){ try{ n.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },60); }
-  function show(){ el.res.hidden=!val; if(val) vis(el.res); if(val){ el.r.textContent=val.label; el.v.textContent=(VIA[val.via]||'')+(val.acc>1500?' · Approximate (within about '+Math.round(val.acc/1000)+' km). Tap Change if it is wrong.':''); } }
+  function show(){ el.res.hidden=!val; if(val) vis(el.res); if(val){ el.r.textContent=val.label; el.v.textContent=(VIA[val.via]||'')+(val.acc>1500?' · within about '+Math.round(val.acc/1000)+' km, so check the pin below':''); }
+   var mapped=!!(val&&val.lat!=null&&(val.via==='auto'||val.via==='ip'||val.via==='pin'));
+   el.conf.hidden=!mapped; if(mapped&&val.via!=='pin') confirmMap(); }
+  /* v173: show where we think the person is on a real street map (buildings included), and let them move the pin */
+  var cmap=null, cpin=null, nearSeq=0;
+  function nearText(lat,lng){ var my=++nearSeq, k='n'+lat.toFixed(5)+','+lng.toFixed(5);
+   el.near.textContent='Finding the nearest street or building…';
+   var p=RCACHE[k]!=null?Promise.resolve(RCACHE[k]):fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat='+lat+'&lon='+lng,{headers:{'Accept':'application/json'}})
+    .then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j) return ''; var a=j.address||{};
+     var name=j.name||a.building||a.amenity||a.shop||a.office||a.tourism||a.leisure||'', road=a.road||a.pedestrian||a.footway||'', area=a.neighbourhood||a.quarter||a.suburb||'';
+     var parts=[name,road,area].filter(function(x,i,arr){ return x&&arr.indexOf(x)===i; }).slice(0,3); return (RCACHE[k]=parts.join(', ')); })
+    .catch(function(){ return ''; });
+   p.then(function(t){ if(my===nearSeq) el.near.textContent=t?'Near '+t:'Check that the pin is on your building.'; });
+  }
+  function ring(lat,lng,m){ var pts=[]; for(var i=0;i<=48;i++){ var a=i/48*2*Math.PI; pts.push([lng+m*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180)),lat+m*Math.cos(a)/111320]); } var g={type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[pts]}}; try{ return doc.defaultView.JSON.parse(JSON.stringify(g)); }catch(e){ return g; } } /* built in the map's own window, or MapLibre cannot pass it to its worker */
+  function J(o){ try{ return doc.defaultView.JSON.parse(JSON.stringify(o)); }catch(e){ return o; } } /* objects the map keeps must come from its own window */
+  function zoomFor(acc){ return acc>5000?11.5:acc>1500?13.5:acc>400?15.5:17.2; }
+  function setRing(lat,lng,acc){ try{ var src=cmap&&cmap.getSource('yl-acc'); if(src) src.setData(ring(lat,lng,Math.max(acc||0,12))); }catch(e){} }
+  function confirmMap(){
+   var lat=val.lat, lng=val.lng, acc=val.acc||0;
+   nearText(lat,lng);
+   parent.ybMapLibreLoad(doc).then(function(lib){
+    if(!el.conf.isConnected) return;
+    if(!cmap){
+     cmap=new lib.Map({container:el.cmap,style:'https://tiles.openfreemap.org/styles/liberty',center:[lng,lat],zoom:zoomFor(acc),pitch:acc<=400?50:0,attributionControl:{compact:true}});
+     cmap.addControl(new lib.NavigationControl({showCompass:false}),'top-right');
+     cpin=new lib.Marker({draggable:true,color:'#E5604F'}).setLngLat([lng,lat]).addTo(cmap);
+     cpin.on('dragend',function(){ var q=cpin.getLngLat(); movePin(q.lat,q.lng); });
+     cmap.on('click',function(e){ cpin.setLngLat(e.lngLat); movePin(e.lngLat.lat,e.lngLat.lng); });
+     cmap.on('load',function(){ try{ cmap.addSource('yl-acc',J({type:'geojson',data:ring(val?val.lat:lat,val?val.lng:lng,Math.max((val&&val.acc)||acc,12))}));
+      cmap.addLayer(J({id:'yl-acc-fill',type:'fill',source:'yl-acc',paint:{'fill-color':'#E5604F','fill-opacity':0.12}}));
+      cmap.addLayer(J({id:'yl-acc-line',type:'line',source:'yl-acc',paint:{'line-color':'#E5604F','line-width':1.5}})); }catch(e){} cmap.resize(); });
+    } else {
+     cpin.setLngLat([lng,lat]); cmap.resize(); cmap.flyTo({center:[lng,lat],zoom:zoomFor(acc),pitch:acc<=400?50:0}); setRing(lat,lng,acc);
+    }
+   }).catch(function(){ el.cmap.style.display='none'; });
+  }
+  function movePin(lat,lng){
+   el.near.textContent='Finding the area…';
+   resolvePlace(lat,lng).then(function(place){
+    if(!place||place.km>150){ el.near.textContent='Choose a place in Ethiopia.'; return; }
+    var v=build(place.region,place.sub,'pin',lat,lng); val=v; show(); syncDD(); fire(); setRing(lat,lng,12); nearText(lat,lng);
+   });
+  }
   function setVal(v,silent){ val=v; show(); syncDD(); drawMap(); fire(silent); }
   function build(region,sub,via,lat,lng,acc){ var c=YB_COORDS[region+'|'+sub]||[], v={region:region,sub:sub,label:lbl(region,sub),lat:lat!=null?lat:c[0],lng:lng!=null?lng:c[1],via:via}; if(acc) v.acc=acc; if(lat!=null) v.exact=true; return v; }
   /* dropdowns */
@@ -517,7 +561,7 @@ window.ybLoc=(function(){
       if(!n||n.km>150){ fail(9); return; }
       el.st.textContent='Location found'; el.scan.classList.add('ok');
       timers.push(setTimeout(function(){ if(my!==token) return; busy=false; el.scan.hidden=true;
-       if(p.approx){ setVal(build(n.region,n.sub,'ip')); openManual(); el.hint&&(el.hint.textContent='Tap the map to pick the nearest place'); return; }
+       if(p.approx){ setVal(build(n.region,n.sub,'ip',la,lo,acc||15000)); return; }
        setVal(build(n.region,n.sub,'auto',la,lo,acc)); },900));
      },wait)); }); },
     function(code){ if(my!==token) return; var wait=Math.max(0,1500-(Date.now()-t0)); timers.push(setTimeout(function(){ if(my===token) fail(code); },wait)); });
@@ -1390,6 +1434,8 @@ window.ybEn=function(el){
 };
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
+/* v173 */
+(function(){ var add={"Pinned on the map":"በካርታው ላይ የተመረጠ","Drag the red pin or tap your building if it is not exactly right.":"ትክክል ካልሆነ ቀዩን ምልክት ይጎትቱ ወይም ሕንፃዎን ይንኩ።","Finding the nearest street or building…":"ቅርብ መንገድ ወይም ሕንፃ በመፈለግ ላይ…","Check that the pin is on your building.":"ምልክቱ በሕንፃዎ ላይ መሆኑን ያረጋግጡ።","Finding the area…":"አካባቢውን በመፈለግ ላይ…"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v172 */
 (function(){ var add={"Approximate, from your internet connection":"ግምታዊ፣ ከኢንተርኔት ግንኙነትዎ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v170: no payments in Yenebet */
