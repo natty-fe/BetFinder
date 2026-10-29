@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="170";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="171";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -317,7 +317,7 @@ window.ybOpenGoogleMaps=function(query,lat,lng){
 window.ybLoc=(function(){
  var OUT=[[36.55,14.26],[37.0,14.35],[37.9,14.88],[38.45,14.42],[39.1,14.74],[39.8,14.55],[40.2,14.45],[40.75,14.72],[41.2,13.8],[41.65,13.3],[42.4,12.5],[42.0,12.0],[41.8,11.0],[42.9,11.0],[43.1,10.0],[43.9,9.3],[44.9,8.9],[46.0,8.0],[47.95,8.0],[46.6,6.9],[45.4,5.7],[44.9,4.9],[43.9,4.6],[42.9,4.3],[41.9,3.95],[41.0,3.95],[40.0,4.25],[39.55,3.45],[38.6,3.6],[37.8,3.65],[36.9,4.4],[36.0,4.45],[35.4,4.9],[34.4,4.6],[34.0,4.4],[34.1,5.8],[34.2,6.8],[34.0,7.9],[33.9,8.4],[34.2,9.5],[34.8,10.7],[35.3,11.4],[35.7,12.2],[36.1,12.8]];
  var BIG={'Addis Ababa':1,'Bahir Dar':1,'Gondar':1,'Mekelle':1,'Hawassa':1,'Dire Dawa':1,'Jimma':1,'Adama':1,'Jijiga':1,'Semera':1,'Arba Minch':1};
- var CSS='.yl{--t:var(--pt,var(--tx,#12263f));--m:var(--pm,var(--mu,#5b6f86));--b:var(--hf2,var(--bd,rgba(120,140,170,.38)));--a:var(--ac,#8b5a2b);--ar:var(--acr,139,90,43);--at:var(--act,var(--ac,#8b5a2b));--on:var(--onac,#fff);display:flex;flex-direction:column;gap:12px;font-family:inherit;text-align:left;color:var(--t);letter-spacing:0;text-transform:none;font-weight:600;font-size:14px}'
+ var CSS='.yl .yl-err button.p{background:var(--ac,#A86A2F)!important;border-color:var(--ac,#A86A2F)!important;color:#fff!important}.yl .yl-chk{background:var(--ac,#A86A2F)!important}.yl .yl-chk svg{stroke:#fff!important}.yl{--t:var(--pt,var(--tx,#12263f));--m:var(--pm,var(--mu,#5b6f86));--b:var(--hf2,var(--bd,rgba(120,140,170,.38)));--a:var(--ac,#8b5a2b);--ar:var(--acr,139,90,43);--at:var(--act,var(--ac,#8b5a2b));--on:var(--onac,#fff);display:flex;flex-direction:column;gap:12px;font-family:inherit;text-align:left;color:var(--t);letter-spacing:0;text-transform:none;font-weight:600;font-size:14px}'
  +'.yl *{box-sizing:border-box}.yl[hidden],.yl [hidden]{display:none!important}'
  +'.yl button{font:inherit;cursor:pointer}'
  +'.yl-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}'
@@ -2893,6 +2893,7 @@ window.ybAI=(function(){
  }
  function inline(s){
   s=esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  s=s.replace(/`([^`\n]{1,40})`/g,'<b>$1</b>');
   return s.replace(/\[\[(\d+)\]\]/g,function(_,id){ return (!isOwner()&&home(+id))?'<button type="button" class="ai-ch" data-home="'+id+'">'+T('View #','ይመልከቱ #')+id+' \u2192</button>':''; });
  }
  function fmt(t){

@@ -362,6 +362,7 @@ function render(){
 }
 /* v160: section menu, appearance controls, public profile preview, alert switches (saved straight away) */
 document.addEventListener('click',function(e){
+ if(e.target.closest&&e.target.closest('.yl')) return; /* the location picker handles its own buttons */
  var t=e.target.closest&&e.target.closest('[data-th],[data-lg],[data-acc]');
  if(t){ e.stopImmediatePropagation();
   try{ if(t.hasAttribute('data-th')) parent.setTheme(t.getAttribute('data-th')); else if(t.hasAttribute('data-lg')) parent.setLang(t.getAttribute('data-lg')); else parent.setAccent(t.getAttribute('data-acc')); }catch(x){}
@@ -390,7 +391,7 @@ document.addEventListener('change',function(e){
 });
 var ownerTelegramChallenge='',ownerTelegramPoll=0;
 function mountOwnerTelegram(){if(!parent.YB_API||!parent.YB_API.live)return;parent.YB_API.telegramStatus().then(function(s){var st=document.getElementById('owner-telegram-status'),connect=document.querySelector('[data-a="telegram-connect"]'),disconnect=document.querySelector('[data-a="telegram-disconnect"]');if(st)st.textContent=s.connected?'Connected':'Not connected';if(connect)connect.hidden=!!s.connected;if(disconnect)disconnect.hidden=!s.connected;}).catch(function(){var st=document.getElementById('owner-telegram-status');if(st)st.textContent='Status unavailable';});}
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),D=Y.get();if(!a)return;
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.yl'))return;var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),D=Y.get();if(!a)return;
  if(a==='photo'){openMenu(b);return}
  else if(a==='telegram-connect'){b.disabled=true;parent.YB_API.telegramLinkStart().then(function(r){b.disabled=false;ownerTelegramChallenge=r.id;var host=document.getElementById('owner-telegram-link');host.innerHTML='Open the bot and press Start: <a href="'+r.url+'" target="_blank" rel="noopener">Open Telegram</a>. This page will confirm the link.';clearInterval(ownerTelegramPoll);ownerTelegramPoll=setInterval(function(){parent.YB_API.telegramLinkStatus(ownerTelegramChallenge).then(function(s){if(s.verified){clearInterval(ownerTelegramPoll);host.textContent='Telegram is connected to your account.';mountOwnerTelegram();}}).catch(function(err){if(err.status===410){clearInterval(ownerTelegramPoll);host.textContent='This link expired. Create a new one to try again.';}});},10000);},function(err){b.disabled=false;toast(err.message||'Telegram linking is temporarily unavailable. Please try again later.');});return}
  else if(a==='telegram-disconnect'){b.disabled=true;parent.YB_API.telegramDisconnect().then(function(){b.disabled=false;clearInterval(ownerTelegramPoll);document.getElementById('owner-telegram-link').textContent='Telegram has been disconnected.';mountOwnerTelegram();},function(err){b.disabled=false;toast(err.message||'Could not disconnect Telegram. Please try again.');});return}

@@ -192,7 +192,7 @@ function save(status){
  clearAuto(); Y.editId=null; K.go('olist');
 }
 document.addEventListener('click',function(e){
- var b=e.target.closest('button'); if(!b) return;
+ var b=e.target.closest('button'); if(!b||b.closest('.yl')) return; /* the location picker handles its own buttons */
  var st=b.getAttribute('data-step'); if(st!==null&&!b.closest('.ophoto')) return go(+st);
  var md=b.getAttribute('data-mode'); if(md){ read(); S.mode=md; autosave(); return form(); }
  var am=b.getAttribute('data-am'); if(am){ var i=S.amen.indexOf(am); if(i>-1) S.amen.splice(i,1); else S.amen.push(am); b.setAttribute('aria-pressed',String(i===-1)); autosave(); return; }

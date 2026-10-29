@@ -236,7 +236,7 @@ async function submitReport(chatId, lang, id, code) {
 }
 function linkify(text) {
   // [[12]] from the AI becomes a link to that listing
-  return esc(text).replace(/\[\[(\d{1,12})\]\]/g, (m, id) => `<a href="${listingUrl(id)}">#${id}</a>`).replace(/\*\*([^*\n]{1,120})\*\*/g, '<b>$1</b>');
+  return esc(text).replace(/\[\[(\d{1,12})\]\]/g, (m, id) => `<a href="${listingUrl(id)}">#${id}</a>`).replace(/\*\*([^*\n]{1,120})\*\*/g, '<b>$1</b>').replace(/`([^`\n]{1,40})`/g, '<code>$1</code>');
 }
 async function aiReply(chatId, lang, question) {
   if (!deps.aiAnswer) return false;
