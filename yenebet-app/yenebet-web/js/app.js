@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="155";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="156";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -708,6 +708,7 @@ if(window.YB_API.live){
 window.YB_OWNER_KEYS=['odash','olist','onew','oleads','onotif','oprof'];
 window.ybUserNow=function(){ try{ var u=window.YB_USER; if(!u){ var j=sessionStorage.getItem('yb_user'); u=j&&JSON.parse(j); } return u||null; }catch(e){ return window.YB_USER||null; } };
 window.ybOfferTelegramUpdates=function(user){
+ try{ if(window.ybWelcome&&ybWelcome.isOpen()){ ybWelcome.later(function(){ window.ybOfferTelegramUpdates(user); }); return; } }catch(e){}
  user=user||window.ybUserNow(); if(!user)return;
  var identity=String(user.id||user.email||user.phone||user.contact||'').trim().toLowerCase();
  if(!identity)return;
@@ -1151,7 +1152,7 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
  };
  window.ybRemindSoon=function(r){
   if(!{home:1,search:1,favs:1,chat:1,notif:1,profile:1}[r]) return;
-  clearTimeout(queued); queued=setTimeout(function(){ ybRemindCheck(false); },1100);
+  clearTimeout(queued); queued=setTimeout(function(){ try{ if(ybWelcome.isOpen()) return ybWelcome.later(function(){ ybRemindSoon(CUR); }); }catch(e){} ybRemindCheck(false); },1100);
  };
  /* the renter notifications page gets a small "your dates" card */
  window.ybRenterDates=function(win){
@@ -1985,6 +1986,7 @@ function go(r,noPush){ try{ if(window.ybSkHide) ybSkHide(r); }catch(e){}
   /* real browser history: every page change is its own entry, so the browser's Back button (and the in-app one) walk back through the app */
   try{ var _h=(r==='listing'&&window.YB_OPEN)?'listing/'+window.YB_OPEN:r; if(noPush||FIRST||r===PREVR) history.replaceState({n:IDX},'','#'+_h); else history.pushState({n:++IDX},'','#'+_h); }catch(e){}
   try{ ybRemindSoon(r); }catch(e){}
+  try{ ybWelcome.soon(r); }catch(e){}
   try{ ybTourSoon(r); }catch(e){}
   try{ ybAISync(r); }catch(e){}
 }
@@ -2510,7 +2512,7 @@ var SKDIR=1,SKN=0,NOSKIP=false;
  }
 
  /* ---------- the app's own pop-ups (rent / contract dates, reminders) always win: the tour hides while one is open and comes back after ---------- */
- function popupOpen(){ try{ return !!document.getElementById('ybRm'); }catch(e){ return false; } }
+ function popupOpen(){ try{ return !!(document.getElementById('ybRm')||document.getElementById('ybWelcome')); }catch(e){ return false; } }
  function watch(){
   if(OBS||!window.MutationObserver) return;
   OBS=new MutationObserver(function(){
@@ -2553,7 +2555,9 @@ var SKDIR=1,SKN=0,NOSKIP=false;
   start:function(o){ start(o); },
   soon:soon,
   /* forget what was saved, so the tour starts by itself again on the next visit (handy for testing) */
-  reset:function(){ MEM={}; try{ localStorage.removeItem(K); }catch(e){} }
+  reset:function(){ MEM={}; try{ localStorage.removeItem(K); }catch(e){} },
+  /* the welcome already offered the tour: do not start it by itself on top */
+  skipAuto:function(tr){ PEND=null; clearTimeout(soonT); var S=read(); S[tr==='o'?'o2':tr]=1; write(S); }
  };
 })();
 window.ybTourSoon=function(r){ try{ ybTour.soon(r); }catch(e){} };
@@ -2739,7 +2743,17 @@ window.ybAI=(function(){
   }
   return {text:T('I can summarise how your listings are doing, show who owes rent, list your open contacts, suggest a price, or draft a listing description. What would you like?','ዝርዝሮችዎ እንዴት እየሄዱ እንደሆነ ማጠቃለል፣ ኪራይ የሚፈለግባቸውን ማሳየት፣ ክፍት እውቂያዎችን መዘርዘር፣ ዋጋ መጠቆም ወይም የዝርዝር መግለጫ መጻፍ እችላለሁ። ምን ይፈልጋሉ?')};
  }
- function demo(q){ return isOwner()?demoOwner(q):demoRenter(q); }
+ /* greetings and thanks get a short, natural reply instead of a feature list */
+ function small(q){
+  var s=String(q||'').trim().toLowerCase(), n='';
+  try{ var u=ybUserNow()||{}; n=String(u.fullName||u.name||'').trim().split(' ')[0]; }catch(e){}
+  if(/^(h+i+|h+y+|hey+|hello+|hola|selam|salam|good (morning|afternoon|evening)|ሰላም|ሰላም ነው|እንደምን)[s!.,?]*$/.test(s)) return {text:isOwner()
+   ?T('Hi'+(n?' '+n:'')+'! How can I help with your properties today? I can look at how your listings are doing, check who owes rent, or help you price a home.','ሰላም'+(n?' '+n:'')+'! ዛሬ በንብረቶችዎ ምን ልርዳዎት? ዝርዝሮችዎ እንዴት እንደሆኑ፣ ኪራይ ያልከፈለ ማን እንደሆነ ማየት ወይም ቤት ዋጋ ለማውጣት ልረዳዎት እችላለሁ።')
+   :T('Hi'+(n?' '+n:'')+'! Are you looking to rent or to buy? Tell me the area and your budget and I’ll find homes that fit.','ሰላም'+(n?' '+n:'')+'! ለመከራየት ነው ወይስ ለመግዛት? አካባቢውንና በጀትዎን ይንገሩኝ፤ የሚስማሙ ቤቶችን አገኝልዎታለሁ።')};
+  if(/^(thanks?|thank you|thx|ok(ay)?|great|cool|አመሰግናለሁ|እሺ)[s!.,]*$/.test(s)) return {text:T('You’re welcome! Ask me anytime.','ምንም አይደል! በማንኛውም ጊዜ ይጠይቁኝ።')};
+  return null;
+ }
+ function demo(q){ return small(q)||(isOwner()?demoOwner(q):demoRenter(q)); }
 
  /* ---------- look ---------- */
  function css(){
@@ -2872,8 +2886,9 @@ window.ybAI=(function(){
   var p=live()?ask():Promise.resolve(demo(text));
   p.then(function(r){ MSGS.push({r:'model',t:r.text}); },function(er){
    /* the server says why (busy, too many questions); the app still gives a basic answer from its own data */
-   var why=er&&er.status&&er.message?er.message+' ':'';
-   var d=demo(text); MSGS.push({r:'model',t:d.text,err:true,note:why+T('Here is a basic answer instead.','በምትኩ መሠረታዊ መልስ ይኸውና።')});
+   /* only a limit the person can act on is worth repeating; otherwise one short, calm line */
+   var d=demo(text), sm=!!small(text), why=er&&er.status===429&&er.message?er.message:'';
+   MSGS.push({r:'model',t:d.text,err:true,note:why||(sm?'':T('Quick answer while the AI assistant is offline.','የAI ረዳቱ ከመስመር ውጭ ስለሆነ ፈጣን መልስ።'))});
   }).then(function(){ BUSY=false; save(); render(false); try{ panel.querySelector('textarea').focus({preventScroll:true}); }catch(e){} });
  }
  function open(){ build(); paintVars(); OPEN=true; panel.classList.add('open'); fab.setAttribute('aria-expanded','true'); render(false); setTimeout(function(){ try{ panel.querySelector('textarea').focus({preventScroll:true}); }catch(e){} },60); }
@@ -3297,6 +3312,136 @@ window.addEventListener('yb:conflict',function(e){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"DATE CALENDAR":"የቀን አቆጣጠር","TELEGRAM":"ቴሌግራም","Telegram":"ቴሌግራም","Checking connection…":"ግንኙነቱን በመፈተሽ ላይ…","Connected":"ተገናኝቷል","Not connected":"አልተገናኘም","Status unavailable":"ሁኔታውን ማወቅ አልተቻለም","Connect Telegram":"ቴሌግራምን ያገናኙ","Disconnect":"ግንኙነቱን ያቋርጡ","Connect Telegram for account recovery and Yenebet notifications.":"ለመለያ መልሶ ማግኛ እና ለየነቤት ማሳወቂያዎች ቴሌግራምን ያገናኙ።","Help center":"የእገዛ ማዕከል"};for(var k in a)if(!I18N.dict[k])I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50)})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Open the bot and press Start: ":"ቦቱን ከፍተው Start የሚለውን ይጫኑ፦ ","Open Telegram":"ቴሌግራምን ክፈት",". This page will confirm the link.":"። ይህ ገጽ ግንኙነቱን ያረጋግጣል።","Creating a secure Telegram link…":"ደህንነቱ የተጠበቀ የቴሌግራም ማገናኛ በመፍጠር ላይ…","Telegram opened. Press Start in the bot, then return here.":"ቴሌግራም ተከፍቷል። በቦቱ ውስጥ Start ን ይጫኑ፣ ከዚያ ወደዚህ ይመለሱ።","Telegram is connected to your account.":"ቴሌግራም ከመለያዎ ጋር ተገናኝቷል።","This link expired. Create a new one to try again.":"ይህ ማገናኛ ጊዜው አልፎበታል። እንደገና ለመሞከር አዲስ ይፍጠሩ።","Telegram has been disconnected.":"የቴሌግራም ግንኙነት ተቋርጧል።","Telegram linking is temporarily unavailable. Please try again later.":"የቴሌግራም ማገናኘት ለጊዜው አይገኝም። እባክዎ ቆይተው እንደገና ይሞክሩ።","Could not disconnect Telegram. Please try again.":"የቴሌግራም ግንኙነትን ማቋረጥ አልተቻለም። እንደገና ይሞክሩ።"};for(var k in a)I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50)})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Dates & reminders":"ቀኖች እና ማስታወሻዎች","MY DATES":"ቀኖቼ","CONTRACT ENDS":"ውል የሚያበቃበት ቀን","NEXT RENT DUE":"ቀጣይ የኪራይ ክፍያ","Save dates & reminders":"ቀኖችንና ማስታወሻዎችን አስቀምጥ","Choose your contract end and next rent due date. The calendar choice applies across the app and can be changed in Profile.":"የውል ማብቂያና ቀጣይ የኪራይ ቀንዎን ይምረጡ። የቀን አቆጣጠሩ በመላው መተግበሪያ ላይ ይሠራል፤ በመገለጫ ገጽ ሊቀይሩት ይችላሉ።","Choose a valid contract end date.":"ትክክለኛ የውል ማብቂያ ቀን ይምረጡ።","Choose a valid rent due date.":"ትክክለኛ የኪራይ ክፍያ ቀን ይምረጡ።","Your dates could not be saved.":"ቀኖችዎን ማስቀመጥ አልተቻለም።"};for(var k in a)I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000)})();
+/* ===== v156: welcome for first-time users (once per account): photos, slogans, what Yenebet does for them =====
+   Renters and owners get their own four slides. The other first-visit pop-ups (dates, Telegram, tour) wait until it closes;
+   the last slide lets the person start the tour or skip it. */
+window.ybWelcome=(function(){
+ var KEY='yb_welcome_v1:', ROUTES={home:1,search:1,favs:1,odash:1,olist:1}, timer=0, after=[];
+ var IMG={villa:'assets/img/e8a55e4c77.jpg',room:'assets/img/8198f3cdc9.jpg',day:'assets/img/5f1719dd07.jpg',night:'assets/img/5915fef497.jpg'};
+ function am(){ return window.LANG==='am'; }
+ function T(en,a){ return am()?a:en; }
+ function who(){ try{ return ybUserNow(); }catch(e){ return null; } }
+ function key(u){ return KEY+String(u.id||u.email||u.phone||u.contact||'').toLowerCase(); }
+ function seen(u){ try{ return !!localStorage.getItem(key(u)); }catch(e){ return true; } }
+ function mark(u){ try{ localStorage.setItem(key(u),String(Date.now())); }catch(e){} }
+ function isOpen(){ return !!document.getElementById('ybWelcome'); }
+ function slides(owner,name){
+  var hi=T('Welcome to Yenebet, '+name,'እንኳን ወደ የኔቤት በደህና መጡ፣ '+name);
+  return owner?[
+   {img:IMG.villa,eb:hi,h:T('Your property, in front of the right people.','ንብረትዎ፣ በትክክለኛ ሰዎች ፊት።'),p:T('List for free and deal directly with renters and buyers. No broker, no commission.','በነጻ ያስመዝግቡ፤ ከተከራዮችና ከገዢዎች ጋር በቀጥታ ይገናኙ። ደላላ የለም፣ ኮሚሽን የለም።')},
+   {img:IMG.room,h:T('A great listing in five short steps.','ጥሩ ዝርዝር በአምስት አጭር ደረጃዎች።'),p:T('Add photos, the area and a price. The AI assistant shows what similar homes ask, so you can price it right.','ፎቶዎችን፣ አካባቢውንና ዋጋውን ያስገቡ። ተመሳሳይ ቤቶች ስንት እንደሚጠይቁ የAI ረዳቱ ያሳይዎታል፤ ትክክለኛ ዋጋ ያውጡ።')},
+   {img:IMG.day,h:T('Every inquiry in one place.','ሁሉም ጥያቄዎች በአንድ ቦታ።'),p:T('Messages and viewing requests become contacts automatically. Reply, call or mark them done.','መልዕክቶችና የጉብኝት ጥያቄዎች በራሳቸው ደንበኛ ይሆናሉ። ይመልሱ፣ ይደውሉ ወይም እንደተጠናቀቀ ያመልክቱ።')},
+   {img:IMG.night,h:T('Rent on time, without the paperwork.','ኪራይ በሰዓቱ፣ ያለ ወረቀት ጣጣ።'),p:T('Record your tenants. They can pay in the app, you are notified, and receipts are ready to print.','ተከራዮችዎን ይመዝግቡ። በመተግበሪያው መክፈል ይችላሉ፣ ይነገርዎታል፣ ደረሰኞችም ለማተም ዝግጁ ናቸው።')}
+  ]:[
+   {img:IMG.villa,eb:hi,h:T('Your next home, straight from the owner.','ቀጣዩ ቤትዎ፣ በቀጥታ ከባለቤቱ።'),p:T('Rent or buy across Ethiopia without a broker and without fees.','ያለ ደላላና ያለ ክፍያ በመላው ኢትዮጵያ ቤት ይከራዩ ወይም ይግዙ።')},
+   {img:IMG.room,h:T('Find a place that feels like home.','እንደ ቤትዎ የሚሰማዎትን ቦታ ያግኙ።'),p:T('Search by area, price and rooms. Tap ♥ to save the homes you like and compare them later.','በአካባቢ፣ በዋጋና በክፍል ብዛት ይፈልጉ። የወደዱትን ቤት ለማስቀመጥ ♥ ይንኩ፤ በኋላ ያወዳድሯቸው።')},
+   {img:IMG.day,h:T('Talk directly. Visit safely.','በቀጥታ ይነጋገሩ። በጥንቃቄ ይጎብኙ።'),p:T('Chat with owners and book a viewing. Never pay before you have seen the home and its documents.','ከባለቤቶች ጋር ይወያዩ፣ ጉብኝት ይያዙ። ቤቱንና ሰነዶቹን ሳያዩ ፈጽሞ አይክፈሉ።')},
+   {img:IMG.night,h:T('Rent made simple, month after month.','ኪራይ ቀላል፣ በየወሩ።'),p:T('Pay rent in the app, get reminders before it is due, and ask the AI assistant what homes cost in any area.','ኪራይዎን በመተግበሪያው ይክፈሉ፣ ከመድረሱ በፊት ማስታወሻ ያግኙ፣ በማንኛውም አካባቢ ቤቶች ስንት እንደሚያወጡ የAI ረዳቱን ይጠይቁ።')}
+  ];
+ }
+ /* the page's own accent colours, so the welcome matches the theme */
+ function colours(){
+  var c={ac:'#2F8F86',on:'#fff',dark:false};
+  try{ var f=document.getElementById('f-'+(window.CUR||'home')), cs=getComputedStyle(f.contentDocument.documentElement), a=cs.getPropertyValue('--ac').trim(), o=cs.getPropertyValue('--onac').trim(); if(a) c.ac=a; if(o) c.on=o; c.dark=(f.contentDocument.documentElement.getAttribute('data-theme')||'light')==='dark'; }catch(e){}
+  return c;
+ }
+ function css(){
+  if(document.getElementById('ybWelcomeCss')) return;
+  var s=document.createElement('style'); s.id='ybWelcomeCss';
+  s.textContent='#ybWelcome{position:fixed;inset:0;z-index:2147483100;display:grid;place-items:center;padding:18px;background:rgba(6,12,20,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:Manrope,system-ui,sans-serif;animation:ybwIn .35s ease both}'
+   +'#ybWelcome .w{position:relative;display:grid;grid-template-columns:1.05fr 1fr;width:min(940px,100%);min-height:min(540px,88vh);max-height:92vh;border-radius:28px;overflow:hidden;background:var(--wbg);color:var(--wtx);box-shadow:0 30px 90px rgba(0,0,0,.45)}'
+   +'#ybWelcome .pic{position:relative;overflow:hidden;background:#1d2a33}'
+   +'#ybWelcome .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .6s ease,transform 6s ease}'
+   +'#ybWelcome .pic img.on{opacity:1;transform:scale(1)}'
+   +'#ybWelcome .pic:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.45))}'
+   +'#ybWelcome .brand{position:absolute;left:20px;bottom:18px;z-index:1;display:flex;align-items:center;gap:10px;color:#fff;font:700 15px Fraunces,Georgia,serif;text-shadow:0 1px 6px rgba(0,0,0,.5)}'
+   +'#ybWelcome .brand img{position:static;opacity:1;transform:none;width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}'
+   +'#ybWelcome .txt{display:flex;flex-direction:column;padding:44px 40px 30px;gap:14px;overflow:auto}'
+   +'#ybWelcome .eb{font-size:14px;font-weight:800;color:var(--wac);letter-spacing:.01em;min-height:1.3em}'
+   +'#ybWelcome h2{margin:0;font:600 clamp(26px,3.4vw,38px)/1.12 Fraunces,Georgia,serif;color:var(--wtx)}'
+   +'#ybWelcome p{margin:0;font-size:16px;line-height:1.6;color:var(--wmu)}'
+   +'#ybWelcome .anim{animation:ybwUp .45s ease both}'
+   +'#ybWelcome .dots{display:flex;gap:7px;margin-top:auto;padding-top:18px}'
+   +'#ybWelcome .dots button{width:9px;height:9px;padding:0;border:0;border-radius:99px;background:var(--wbd);cursor:pointer;transition:width .3s,background .3s}'
+   +'#ybWelcome .dots button[aria-current=true]{width:26px;background:var(--wac)}'
+   +'#ybWelcome .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}'
+   +'#ybWelcome .acts button{font:800 15px Manrope,system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--wbd);background:transparent;color:var(--wtx);cursor:pointer}'
+   +'#ybWelcome .acts button.p{background:var(--wac);border-color:var(--wac);color:var(--won);flex:1;min-width:180px}'
+   +'#ybWelcome .acts button.l{border:0;padding:0 6px;min-height:36px;color:var(--wmu);text-decoration:underline;text-underline-offset:3px;font-weight:700;font-size:14px}'
+   +'#ybWelcome .x{position:absolute;top:14px;right:14px;z-index:2;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.4);color:#fff;font:700 20px/1 system-ui;cursor:pointer}'
+   +'#ybWelcome button:focus-visible{outline:3px solid var(--wac);outline-offset:2px}'
+   +'@keyframes ybwIn{from{opacity:0}to{opacity:1}}@keyframes ybwUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}'
+   +'@media (max-width:760px){#ybWelcome{padding:0;place-items:end stretch}#ybWelcome .w{grid-template-columns:1fr;grid-template-rows:38vh auto;border-radius:24px 24px 0 0;max-height:96vh;min-height:0}#ybWelcome .txt{padding:24px 22px 22px}#ybWelcome .acts button.p{min-width:0}}'
+   +'@media (prefers-reduced-motion:reduce){#ybWelcome,#ybWelcome *{animation:none!important;transition:none!important}}';
+  document.head.appendChild(s);
+ }
+ function show(u,owner){
+  if(isOpen()) return;
+  css(); mark(u);
+  var name=String(u.fullName||u.name||'').trim().split(' ')[0]||T('friend','ወዳጄ'), S=slides(owner,name), i=0, c=colours();
+  var hasListings=false; try{ hasListings=owner&&YBO.get().listings.length>0; }catch(e){}
+  var o=document.createElement('div'); o.id='ybWelcome'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','ybwH');
+  o.style.cssText='--wac:'+c.ac+';--won:'+c.on+';--wbg:'+(c.dark?'#151A21':'#fff')+';--wtx:'+(c.dark?'#F4F1EA':'#12263f')+';--wmu:'+(c.dark?'#A9B1BC':'#5b6f86')+';--wbd:'+(c.dark?'rgba(255,255,255,.18)':'rgba(20,50,80,.16)');
+  o.innerHTML='<div class="w"><div class="pic">'+S.map(function(s,k){ return '<img alt="" src="'+s.img+'"'+(k?' loading="lazy"':'')+'>'; }).join('')+'<div class="brand"><img alt="" src="'+(window.YB_LOGO||'')+'">Yenebet</div></div>'
+   +'<div class="txt" aria-live="polite"><div class="eb"></div><h2 id="ybwH"></h2><p></p><div class="dots" role="tablist"></div><div class="acts"></div></div>'
+   +'<button type="button" class="x" aria-label="'+T('Close','ዝጋ')+'">×</button></div>';
+  document.body.appendChild(o);
+  var last=document.activeElement, imgs=o.querySelectorAll('.pic>img'), eb=o.querySelector('.eb'), h=o.querySelector('h2'), p=o.querySelector('p'), dots=o.querySelector('.dots'), acts=o.querySelector('.acts');
+  dots.innerHTML=S.map(function(s,k){ return '<button type="button" role="tab" aria-label="'+T('Slide ','ስላይድ ')+(k+1)+'"></button>'; }).join('');
+  function paint(){
+   var s=S[i], end=i===S.length-1;
+   [].forEach.call(imgs,function(im,k){ im.classList.toggle('on',k===i); });
+   [eb,h,p].forEach(function(n){ n.classList.remove('anim'); void n.offsetWidth; n.classList.add('anim'); });
+   eb.textContent=s.eb||''; h.textContent=s.h; p.textContent=s.p;
+   [].forEach.call(dots.children,function(d,k){ d.setAttribute('aria-current',String(k===i)); d.onclick=function(){ i=k; paint(); }; });
+   acts.innerHTML=end
+    ?'<button type="button" class="p" data-w="go">'+(owner?(hasListings?T('Go to my dashboard','ወደ ዳሽቦርዴ ሂድ'):T('List my first property','የመጀመሪያ ንብረቴን አስመዝግብ')):T('Start searching','መፈለግ ጀምር'))+'</button><button type="button" data-w="tour">'+T('Show me around','አስጎብኘኝ')+'</button><button type="button" class="l" data-w="skip">'+T('I’ll explore on my own','ራሴ እቃኛለሁ')+'</button>'
+    :(i?'<button type="button" data-w="back">'+T('Back','ተመለስ')+'</button>':'')+'<button type="button" class="p" data-w="next">'+T('Next','ቀጣይ')+'</button>'+(i?'':'<button type="button" class="l" data-w="skip">'+T('Skip','ዝለል')+'</button>');
+   var f=acts.querySelector('.p'); if(f) setTimeout(function(){ try{ f.focus({preventScroll:true}); }catch(e){} },30);
+  }
+  function close(next){
+   document.removeEventListener('keydown',key,true); o.remove();
+   var tr=owner?'o':'r';
+   try{ ybTour.skipAuto(tr); }catch(e){}
+   if(next==='tour') setTimeout(function(){ try{ ybTour.start({track:tr}); }catch(e){} },300);
+   else if(next==='go') go(owner?(hasListings?'odash':'onew'):'search');
+   else try{ last&&last.focus(); }catch(e){}
+   /* the pop-ups that waited for the welcome */
+   var q=after; after=[]; setTimeout(function(){ q.forEach(function(f){ try{ f(); }catch(e){} }); },next==='tour'?1500:600);
+  }
+  function key(e){
+   if(e.key==='Escape'){ e.preventDefault(); close('skip'); }
+   else if(e.key==='ArrowRight'&&i<S.length-1){ i++; paint(); }
+   else if(e.key==='ArrowLeft'&&i>0){ i--; paint(); }
+   else if(e.key==='Tab'){ var f=[].slice.call(o.querySelectorAll('button')), a=f[0], z=f[f.length-1]; if(e.shiftKey&&document.activeElement===a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey&&document.activeElement===z){ e.preventDefault(); a.focus(); } }
+  }
+  document.addEventListener('keydown',key,true);
+  o.addEventListener('click',function(e){
+   if(e.target===o||e.target.closest('.x')) return close('skip');
+   var b=e.target.closest('[data-w]'); if(!b) return; var w=b.getAttribute('data-w');
+   if(w==='next'){ i++; paint(); } else if(w==='back'){ i--; paint(); } else close(w);
+  });
+  /* swipe on phones */
+  var sx=null; o.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; },{passive:true});
+  o.addEventListener('touchend',function(e){ if(sx==null) return; var dx=e.changedTouches[0].clientX-sx; sx=null; if(dx<-50&&i<S.length-1){ i++; paint(); } else if(dx>50&&i>0){ i--; paint(); } },{passive:true});
+  paint();
+ }
+ /* called by go() after every page change */
+ function soon(r){
+  clearTimeout(timer);
+  if(!ROUTES[r]) return;
+  var u=who(); if(!u||seen(u)) return;
+  timer=setTimeout(function(){
+   var u2=who(); if(!u2||seen(u2)||window.CUR!==r) return;
+   /* Google sign-up finishes first */
+   if(document.getElementById('ybSetup')){ timer=setTimeout(function(){ soon(r); },1500); return; }
+   var owner=false; try{ owner=ybIsOwner(); }catch(e){}
+   show(u2,owner);
+  },700);
+ }
+ return {soon:soon,isOpen:isOpen,later:function(f){ if(isOpen()) after.push(f); else f(); },show:function(){ var u=who(); if(u) show(u,ybIsOwner()); },reset:function(){ var u=who(); if(u) try{ localStorage.removeItem(key(u)); }catch(e){} }};
+})();
+
 /* ===== Google sign-up: the account is finished here. Phone number and password are required;
    the name comes from Google and can be edited (it is required when Google did not send one). ===== */
 window.ybFinishSetup=function(user){

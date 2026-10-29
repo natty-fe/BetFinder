@@ -9,6 +9,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { contractsRouter } from './routes/contracts.js';
 import { propertiesRouter } from './routes/properties.js';
 import { yenebetRouter } from './routes/yenebet.js';
+import { aiConfigured } from './services/ai.js';
 import { NotFoundError } from './utils/AppError.js';
 
 export function createApp() {
@@ -61,6 +62,7 @@ export function createApp() {
     res.json({
       status: 'ok',
       email: env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL ? 'configured' : 'unavailable',
+      ai: aiConfigured() ? 'configured' : 'unavailable',
     });
   });
 
