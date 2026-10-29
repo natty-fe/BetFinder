@@ -3,7 +3,7 @@
 var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
 var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, filters={users:'all',listings:'all',reports:'open',issues:'all'}, q={users:'',listings:''}, ownerFilter=null;
-var TABS=[['overview','Overview'],['issues','Issues'],['users','Users'],['listings','Listings'],['reports','Reports'],['payments','Payments'],['announce','Announce'],['log','Activity log']];
+var TABS=[['overview','Overview'],['issues','Issues'],['users','Users'],['listings','Listings'],['reports','Reports'],['payments','Payments'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 var etb=function(n){ return 'ETB '+Math.round(Number(n)||0).toLocaleString('en-US'); };
 var num=function(n){ return n==null?'0':Number(n).toLocaleString('en-US'); };
@@ -54,13 +54,14 @@ function issueRow(i){
   if(a==='dismiss') return '<button class="b sm" data-dismiss="'+i.listingId+'">Dismiss reports</button>';
   if(a==='retry_post') return '<button class="b sm" data-retry="'+i.listingId+'">Retry post</button>';
   if(a==='payments') return '<button class="b sm" data-t="payments">See payments</button>';
+  if(a==='resolve_incident') return '<button class="b sm p" data-resolve="'+i.incidentId+'">Mark fixed</button>';
   return '';
  }).join('');
  return '<div class="item ad-issue sev-'+i.severity+'"><span class="ad-sev">'+SEV[i.severity]+'</span><div class="tx"><b>'+esc(i.title)+'</b><small>'+esc(i.detail||'')+(i.owner&&String(i.detail||'').indexOf(i.owner)<0?' · '+esc(i.owner):'')+'</small></div><div class="acts">'+A+'</div></div>';
 }
 function issues(){
  load('issues','/issues').then(function(r){
-  var kinds={all:'All',report:'Reports',contact:'Contact details',payment:'Payments',telegram:'Telegram',price:'Prices',duplicate:'Duplicates',quality:'No photos',system:'System'};
+  var kinds={all:'All',incident:'Problems',report:'Reports',contact:'Contact details',payment:'Payments',telegram:'Telegram',price:'Prices',duplicate:'Duplicates',quality:'No photos',system:'System'};
   var present={}; r.items.forEach(function(i){ present[i.kind]=(present[i.kind]||0)+1; });
   var list=r.items.filter(function(i){ return filters.issues==='all'||i.kind===filters.issues; });
   var h='<section class="card"><div class="row"><div><h2>Issues</h2><div class="sub">Found automatically across listings, payments, Telegram and setup. Urgent first.</div></div></div>'
@@ -135,17 +136,31 @@ function announce(){
   +'<label class="f wide" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="adTg" style="width:20px;min-height:20px">Also send on Telegram to people who connected it (up to 150 per send)</label></div>'
   +'<div class="acts" style="margin-top:14px"><button class="b p" data-a="send">Send announcement</button></div></section>');
 }
+/* ---------- safety tips, terms, privacy ---------- */
+var POL={safety:'Safety tips',terms:'Terms of service',privacy:'Privacy policy'};
+function policies(){
+ load('policies','/policies').then(function(r){
+  var h='<section class="card"><h2>Policies</h2><div class="sub">These texts open from the footer of every page and from the Telegram bot (/safety, /terms, /privacy). Start a line with "# " for a heading and "• " for a bullet.</div></section>';
+  r.items.forEach(function(p){
+   h+='<section class="card" data-polcard="'+p.key+'"><div class="row"><div><h2>'+POL[p.key]+'</h2><div class="sub">'+(p.custom?'Edited '+when(p.updatedAt):'Using the built in text')+'</div></div><span class="sp"></span><button class="b sm" data-polview="'+p.key+'">Preview</button></div>'
+    +'<div class="fgrid" style="margin-top:12px"><label class="f wide">English<textarea data-polen rows="12" style="min-height:240px;font:500 14px/1.6 Manrope,system-ui,sans-serif">'+esc(p.en)+'</textarea></label>'
+    +'<label class="f wide">Amharic<textarea data-polam rows="12" style="min-height:240px;font:500 14px/1.6 Manrope,\'Noto Sans Ethiopic\',system-ui,sans-serif">'+esc(p.am)+'</textarea></label></div>'
+    +'<div class="acts" style="margin-top:12px"><button class="b p" data-polsave="'+p.key+'">Save</button>'+(p.custom?'<button class="b" data-polreset="'+p.key+'">Go back to the built in text</button>':'')+'</div></section>';
+  });
+  shell(h);
+ },failed);
+}
 /* ---------- activity log ---------- */
 function log(){
  load('log','/log').then(function(r){
-  var words={hide_listing:'hid a listing',restore_listing:'restored a listing',delete_listing:'deleted a listing',verify_owner:'verified an owner',unverify_owner:'removed a verified badge',suspend_user:'suspended an account',restore_user:'restored an account',report_dismiss:'dismissed a report',report_hide_listing:'hid a reported listing',broadcast:'sent an announcement',retry_telegram_post:'retried a Telegram post'};
+  var words={edit_policy:'edited a policy',reset_policy:'reset a policy',resolve_incident:'marked a problem fixed',hide_listing:'hid a listing',restore_listing:'restored a listing',delete_listing:'deleted a listing',verify_owner:'verified an owner',unverify_owner:'removed a verified badge',suspend_user:'suspended an account',restore_user:'restored an account',report_dismiss:'dismissed a report',report_hide_listing:'hid a reported listing',broadcast:'sent an announcement',retry_telegram_post:'retried a Telegram post'};
   shell('<section class="card"><h2>Activity log</h2><div class="sub">Everything admins changed, newest first.</div>'+(r.needsMigration?'<div class="empty"><b>Not recording yet</b>Run "supabase db push" in yenebet-app to start the log.</div>':r.items.length?r.items.map(function(a){
     var d=a.details||{}, extra=[d.title,d.reason,d.recipients!=null?d.recipients+' people':''].filter(Boolean).join(' · ');
     return '<div class="item"><span class="ic">'+I.doc+'</span><div class="tx"><b>'+esc(a.admin)+' '+esc(words[a.action]||a.action)+'</b><small>'+esc(a.targetType)+(a.targetId?' '+esc(a.targetId):'')+(extra?' · '+esc(extra):'')+' · '+when(a.created)+'</small></div></div>';
    }).join(''):'<div class="empty"><b>Nothing yet</b>Admin actions appear here.</div>')+'</section>');
  },failed);
 }
-function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,payments:payments,announce:announce,log:log})[tab](); }
+function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,payments:payments,announce:announce,policies:policies,log:log})[tab](); }
 
 /* ---------- actions ---------- */
 function done(msg,keys){ K.toast(msg); (keys||[]).forEach(function(k){ Object.keys(cache).forEach(function(c){ if(c===k||c.indexOf(k+':')===0) delete cache[c]; }); }); delete cache.overview; delete cache.issues; render(); }
@@ -170,6 +185,13 @@ document.addEventListener('click',function(e){
   return K.confirm('Send to '+who+'?','“'+title+'” will appear in their notifications'+(tg?' and on Telegram':'')+'. This cannot be undone.','Send now').then(function(ok){ if(!ok) return;
    API('POST','/broadcast',{title:title,body:body,audience:aud,telegram:tg}).then(function(r){ K.toast('Sent to '+r.recipients+' people'+(tg?' ('+r.telegram+' on Telegram)':'')); delete cache.log; document.getElementById('adTitle').value=''; document.getElementById('adBody').value=''; },oops); });
  }
+ var rs=b.getAttribute('data-resolve'); if(rs){ b.disabled=true; return API('POST','/incidents/'+rs+'/resolve').then(function(){ done('Marked fixed. If it happens again you will be told.'); },oops); }
+ var pv=b.getAttribute('data-polview'); if(pv){ try{ P.ybPolicy(pv); }catch(x){} return; }
+ var ps=b.getAttribute('data-polsave'), pr=b.getAttribute('data-polreset');
+ if(ps||pr){ var card=document.querySelector('[data-polcard="'+(ps||pr)+'"]'), en=card.querySelector('[data-polen]').value, am=card.querySelector('[data-polam]').value;
+  var go2=function(){ b.disabled=true; return API('PUT','/policies/'+(ps||pr),pr?{en:'',am:'',reset:true}:{en:en,am:am}).then(function(){ done(pr?'Back to the built in text.':'Saved. The website and the bot use it now.',['policies']); },function(e){ b.disabled=false; oops(e); }); };
+  if(pr) return K.confirm('Go back to the built in text?','Your edits to '+POL[pr]+' are replaced.','Go back').then(function(ok){ if(ok) go2(); });
+  return go2(); }
  var open=b.getAttribute('data-open'); if(open){ try{ P.YB_OPEN=+open; }catch(x){} return K.go('listing/'+open); }
  var la=b.getAttribute('data-lact'); if(la) return listingAction(la,b.getAttribute('data-id'));
  var dis=b.getAttribute('data-dismiss'); if(dis){

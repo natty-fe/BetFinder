@@ -1,3 +1,5 @@
+import { recordIncident } from '../services/incidents.js';
+
 /**
  * Must be registered last, after all routes (Express identifies error
  * middleware by its 4-argument signature). Every handler in this app
@@ -15,6 +17,9 @@ export function errorHandler(err, req, res, next) {
   // server-side, but never leak stack traces or internal messages to
   // the client; that's an information-disclosure risk.
   console.error(err);
+  // tell the admins (grouped, so a repeating problem is counted rather than sent again and again)
+  const where = `${req.method} ${(req.baseUrl || '') + (req.route?.path || req.path || '')}`.replace(/\/\d+/g, '/:id');
+  recordIncident({ area: 'server', message: `${where}: ${err.code ? `[${err.code}] ` : ''}${err.message || 'error'}`, userId: req.user?.id || null }).catch(() => {});
   const message = 'Something went wrong. Please try again.';
   res.status(500).json({ error: message, message });
 }

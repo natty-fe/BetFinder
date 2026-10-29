@@ -3,6 +3,8 @@ import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 import { supabaseAdmin } from '../config/supabaseAdmin.js';
 import { areaMedian, cheapestByArea, findHomes } from './aiData.js';
+import { recordIncident } from './incidents.js';
+import { createReport, getPolicy, POLICY_TITLES, policyTelegramParts, REPORT_REASONS } from './siteContent.js';
 import { escapeTelegramHtml as esc, telegramCall, telegramConfigured } from './telegram.js';
 
 /*
@@ -65,6 +67,7 @@ function listingButtons(l) {
   return { inline_keyboard: [
     [{ text: photos > 1 ? `🏠 See all ${photos} photos & details` : '🏠 See details on Yenebet', url: listingUrl(l.id) }],
     [{ text: '🔎 Similar homes', url: botLink(`find_${l.mode === 'sale' ? 'sale' : 'rent'}`) }, { text: '🔔 Get alerts', url: botLink('alerts') }],
+    [{ text: '⚠️ Report this listing', url: botLink(`report_${l.id}`) }],
   ] };
 }
 const coverOf = (l) => (Array.isArray(l.photoUrls) && l.photoUrls[0]) || l.thumb || FALLBACK_PHOTO;
@@ -105,6 +108,7 @@ export async function publishListing(listing) {
     await notifyAlerts(listing).catch((error) => console.error('[telegram] alerts failed', { message: error?.message }));
   } catch (error) {
     await supabaseAdmin.from('yenebet_telegram_web_listing_posts').update({ status: 'failed', last_error: `Telegram HTTP ${error.status || 'error'}` }).eq('listing_id', listing.id);
+    recordIncident({ area: 'telegram', message: `Posting a listing to the channel failed (Telegram HTTP ${error.status || 'error'})${error.description ? `: ${error.description}` : ''}` }).catch(() => {});
     console.error('[telegram] channel post failed', { status: error.status || null });
   }
 }
@@ -180,7 +184,55 @@ async function welcome(chatId, lang, from) {
   return send(chatId, text, { reply_markup: { inline_keyboard: [
     [{ text: T(lang, '🏠 Open Yenebet', '🏠 የኔቤትን ክፈት'), web_app: { url: WEB } }],
     [{ text: T(lang, '🔔 My alerts', '🔔 ማንቂያዎቼ'), callback_data: 'al:list' }, { text: T(lang, '📝 List a property', '📝 ንብረት አስመዝግብ'), url: `${WEB}/#onew` }],
+    [{ text: T(lang, '🛡 Safety tips', '🛡 የደህንነት ምክሮች'), callback_data: 'pol:safety' }, { text: T(lang, '⚠️ Report a listing', '⚠️ ዝርዝር ሪፖርት አድርግ'), callback_data: 'rq:help' }],
+    [{ text: T(lang, '📄 Terms', '📄 ውሎች'), callback_data: 'pol:terms' }, { text: T(lang, '🔒 Privacy', '🔒 ግላዊነት'), callback_data: 'pol:privacy' }],
   ] } });
+}
+
+/* ---------- safety tips, terms, privacy ---------- */
+async function sendPolicy(chatId, lang, key) {
+  const p = await getPolicy(key);
+  if (!p) return undefined;
+  const parts = policyTelegramParts(p.title[lang] || p.title.en, lang === 'am' ? p.am : p.en);
+  const others = ['safety', 'terms', 'privacy'].filter((k) => k !== key).map((k) => ({ text: (k === 'safety' ? '🛡 ' : k === 'terms' ? '📄 ' : '🔒 ') + (POLICY_TITLES[k][lang] || POLICY_TITLES[k].en), callback_data: `pol:${k}` }));
+  for (let i = 0; i < parts.length; i += 1) {
+    const last = i === parts.length - 1;
+    await send(chatId, parts[i], last ? { reply_markup: { inline_keyboard: [others, [{ text: T(lang, '🌐 Open on the website', '🌐 በድረ ገጹ ክፈት'), url: `${WEB}/#policy/${key}` }]] } } : {});
+  }
+  return undefined;
+}
+
+/* ---------- report a listing: pick the listing, then a reason (buttons, no typing needed) ---------- */
+function listingIdFrom(text) {
+  const m = /listing\/(\d{1,12})/.exec(String(text)) || /^#?(\d{1,12})$/.exec(String(text).trim());
+  return m ? Number(m[1]) : null;
+}
+async function reportHelp(chatId, lang) {
+  return send(chatId, T(lang,
+    '⚠️ <b>Report a listing</b>\n\nSend <code>/report</code> followed by the listing number or link, for example:\n<code>/report 125</code>\n<code>/report https://yenebet.vercel.app/#listing/125</code>\n\nYou can also tap <b>⚠️ Report</b> under any home I send you, or under a post in the Yenebet channel. Our team checks every report.',
+    '⚠️ <b>ዝርዝር ሪፖርት ማድረግ</b>\n\n<code>/report</code> ብለው የዝርዝሩን ቁጥር ወይም ሊንክ ይላኩ፤ ለምሳሌ፦\n<code>/report 125</code>\n\nበምልክልዎ ማንኛውም ቤት ወይም በየኔቤት ቻናል ልጥፍ ስር ያለውን <b>⚠️ ሪፖርት</b> መንካትም ይችላሉ። ቡድናችን እያንዳንዱን ሪፖርት ያያል።'));
+}
+async function reportListing(id) {
+  const { data } = await supabaseAdmin.from('yenebet_listings').select('id,state,deleted_at').eq('id', id).maybeSingle();
+  return data && !data.deleted_at ? data : null;
+}
+async function reportPrompt(chatId, lang, id) {
+  const row = id ? await reportListing(id) : null;
+  if (!row) return id ? send(chatId, T(lang, `I could not find listing #${id}. Check the number at the end of the link (…#listing/<b>125</b>).`, `ዝርዝር #${id} አልተገኘም። በሊንኩ መጨረሻ ያለውን ቁጥር ያረጋግጡ።`)) : reportHelp(chatId, lang);
+  const title = esc(row.state?.title || `Listing #${id}`);
+  return send(chatId, T(lang, `⚠️ <b>Report “${title}”</b> (#${id})\n\nWhat is wrong with it?`, `⚠️ <b>“${title}”ን ሪፖርት ያድርጉ</b> (#${id})\n\nችግሩ ምንድን ነው?`), {
+    reply_markup: { inline_keyboard: Object.keys(REPORT_REASONS).map((code) => [{ text: REPORT_REASONS[code][lang] || REPORT_REASONS[code].en, callback_data: `rr:${id}:${code}` }]) },
+  });
+}
+async function submitReport(chatId, lang, id, code) {
+  const row = await reportListing(id);
+  if (!row || !REPORT_REASONS[code]) return T(lang, 'That listing is no longer on Yenebet.', 'ያ ዝርዝር በየኔቤት ላይ የለም።');
+  // one report per person per listing
+  const { error: dup } = await supabaseAdmin.from('yenebet_telegram_events').insert({ key: `report:${chatId}:${id}` });
+  if (dup?.code === '23505') return T(lang, 'You already reported this listing. Thank you.', 'ይህን ዝርዝር አስቀድመው ሪፖርት አድርገዋል። እናመሰግናለን።');
+  const { data: link } = await supabaseAdmin.from('telegram_links').select('user_id').eq('chat_id', String(chatId)).eq('active', true).maybeSingle();
+  await createReport({ listingId: Number(id), reporterId: link?.user_id || null, reason: `${REPORT_REASONS[code].en} (Telegram)`, source: 'telegram', title: row.state?.title || '' });
+  return null;
 }
 function linkify(text) {
   // [[12]] from the AI becomes a link to that listing
@@ -217,7 +269,7 @@ async function search(chatId, lang, text) {
   }
   await send(chatId, T(lang, `🔎 <b>${result.total} ${result.total === 1 ? 'home matches' : 'homes match'}</b> <i>${esc(query)}</i>. Cheapest first:`, `🔎 <i>${esc(query)}</i> የሚመሳሰሉ <b>${result.total} ቤቶች</b>። ርካሹ በመጀመሪያ፦`));
   for (const l of result.items) {
-    await sendPhotoCard(chatId, l, await listingCaption(l), { inline_keyboard: [[{ text: T(lang, '🏠 See details', '🏠 ዝርዝር ይመልከቱ'), url: listingUrl(l.id) }]] }).catch(() => {});
+    await sendPhotoCard(chatId, l, await listingCaption(l), { inline_keyboard: [[{ text: T(lang, '🏠 See details', '🏠 ዝርዝር ይመልከቱ'), url: listingUrl(l.id) }, { text: T(lang, '⚠️ Report', '⚠️ ሪፖርት'), callback_data: `rq:${l.id}` }]] }).catch(() => {});
   }
   return send(chatId, T(lang, result.total > 3 ? `There are ${result.total - 3} more on Yenebet.` : 'Want to hear about new ones?', result.total > 3 ? `በየኔቤት ላይ ተጨማሪ ${result.total - 3} አሉ።` : 'ስለ አዳዲሶቹ መስማት ይፈልጋሉ?'), {
     reply_markup: { inline_keyboard: [alertButton, [{ text: T(lang, '🌐 See all on Yenebet', '🌐 ሁሉንም በየኔቤት ይመልከቱ'), url: `${WEB}/#search` }]].filter(Boolean) },
@@ -237,6 +289,20 @@ async function onCallback(cb) {
       if (row && on && cb.message) await telegramCall('editMessageReplyMarkup', { chat_id: chatId, message_id: cb.message.message_id, reply_markup: { inline_keyboard: [[{ text: T(lang, '✅ Alert on · tap to stop', '✅ ማንቂያ በርቷል · ለማቆም ይንኩ'), callback_data: `al:off:${m[2]}` }]] } }).catch(() => {});
     } else if (data === 'al:list') {
       await listAlerts(chatId, lang);
+    } else if ((m = /^pol:(safety|terms|privacy)$/.exec(data))) {
+      await sendPolicy(chatId, lang, m[1]);
+    } else if (data === 'rq:help') {
+      await reportHelp(chatId, lang);
+    } else if ((m = /^rq:(\d+)$/.exec(data))) {
+      await reportPrompt(chatId, lang, Number(m[1]));
+    } else if ((m = /^rr:(\d+):(\w+)$/.exec(data))) {
+      const problem = await submitReport(chatId, lang, Number(m[1]), m[2]);
+      note = problem || T(lang, '✅ Report sent. Thank you.', '✅ ሪፖርቱ ተልኳል። እናመሰግናለን።');
+      if (!problem && cb.message) {
+        await telegramCall('editMessageText', { chat_id: chatId, message_id: cb.message.message_id, parse_mode: 'HTML',
+          text: T(lang, `✅ <b>Thank you. Your report about listing #${m[1]} was sent.</b>\n\nOur team will check it. Until then, do not pay anything before you have seen the home and met the owner.`, `✅ <b>እናመሰግናለን። ስለ ዝርዝር #${m[1]} ያቀረቡት ሪፖርት ተልኳል።</b>\n\nቡድናችን ያጣራዋል። እስከዚያው ቤቱን ሳያዩና ባለቤቱን ሳያገኙ ምንም አይክፈሉ።`),
+          reply_markup: { inline_keyboard: [[{ text: T(lang, '🛡 Safety tips', '🛡 የደህንነት ምክሮች'), callback_data: 'pol:safety' }]] } }).catch(() => {});
+      }
     } else if ((m = /^rp:(\d+)$/.exec(data)) && deps.markRentPaid) {
       // a double tap must not record two months
       const { error } = await supabaseAdmin.from('yenebet_telegram_events').insert({ key: `rp:${chatId}:${cb.message?.message_id}` });
@@ -269,8 +335,12 @@ export async function handleTelegramUpdate(update) {
     if (name === 'start') {
       if (rest.startsWith('find_')) return send(chatId, T(lang, `Tell me what you are looking for${rest === 'find_sale' ? ' to buy' : ' to rent'}, for example <i>2 bedroom Bole under 20k</i>.`, 'የሚፈልጉትን ይንገሩኝ፤ ለምሳሌ <i>ባለ 2 መኝታ ቦሌ ከ20 ሺ በታች</i>።'));
       if (rest === 'alerts') return listAlerts(chatId, lang);
+      if (rest.startsWith('report_')) return reportPrompt(chatId, lang, Number(rest.slice(7)) || null);
+      if (['safety', 'terms', 'privacy'].includes(rest)) return sendPolicy(chatId, lang, rest);
       return welcome(chatId, lang, m.from);
     }
+    if (name === 'safety' || name === 'terms' || name === 'privacy') return sendPolicy(chatId, lang, name);
+    if (name === 'report') return listingIdFrom(rest) ? reportPrompt(chatId, lang, listingIdFrom(rest)) : reportHelp(chatId, lang);
     if (name === 'help') return welcome(chatId, lang, m.from);
     if (name === 'alerts') return listAlerts(chatId, lang);
     if (name === 'mylistings' && deps.ownerSummary) return send(chatId, await deps.ownerSummary(chatId, lang), { reply_markup: { inline_keyboard: [[{ text: T(lang, '📊 Open my dashboard', '📊 ዳሽቦርዴን ክፈት'), url: `${WEB}/#odash` }]] } });
@@ -333,12 +403,20 @@ export async function ensureTelegramSetup() {
       { command: 'search', description: 'Find a home, e.g. 2 bedroom Bole under 20k' },
       { command: 'alerts', description: 'Your saved-search alerts' },
       { command: 'mylistings', description: 'Owners: how your listings are doing' },
+      { command: 'report', description: 'Report a listing that looks wrong' },
+      { command: 'safety', description: 'Safety tips before you pay or visit' },
+      { command: 'terms', description: 'Terms of service' },
+      { command: 'privacy', description: 'Privacy policy' },
       { command: 'help', description: 'What I can do' },
     ] });
     await telegramCall('setMyCommands', { language_code: 'am', commands: [
       { command: 'search', description: 'ቤት ፈልግ፤ ለምሳሌ ባለ 2 መኝታ ቦሌ' },
       { command: 'alerts', description: 'ማንቂያዎቼ' },
       { command: 'mylistings', description: 'ባለቤቶች፦ ዝርዝሮቼ እንዴት ናቸው' },
+      { command: 'report', description: 'ችግር ያለበትን ዝርዝር ሪፖርት አድርግ' },
+      { command: 'safety', description: 'ከመክፈልዎ ወይም ከመጎብኘትዎ በፊት የደህንነት ምክሮች' },
+      { command: 'terms', description: 'የአገልግሎት ውሎች' },
+      { command: 'privacy', description: 'የግላዊነት ፖሊሲ' },
       { command: 'help', description: 'ምን ማድረግ እችላለሁ' },
     ] });
     await telegramCall('setMyShortDescription', { short_description: 'Find homes in Ethiopia straight from the owner. Best prices first, instant alerts. No brokers.' });

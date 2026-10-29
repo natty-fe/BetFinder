@@ -40,7 +40,10 @@ K.ICN.listing=K.ICN.house; K.ICN.lead=K.ICN.cal; K.ICN.rent=K.ICN.cash; K.ICN.co
 /* toast, kept outside #app so a re-render never removes it */
 var tt=0;
 function toastEl(){ var t=document.getElementById('ybOToast'); if(!t){ t=document.createElement('div'); t.id='ybOToast'; t.className='yb-otoast'; t.setAttribute('role','status'); t.setAttribute('aria-live','polite'); document.body.appendChild(t); } return t; }
-K.toast=function(m,undo){ var t=toastEl(); t.textContent=m; clearTimeout(tt);
+K.toast=function(m,undo){ var t=toastEl();
+ /* v168: a failure seen again is shown as the banner that says who to contact */
+ if(!undo&&/went wrong|could ?n.?o?t|failed|not saved|try again/i.test(String(m))&&P.ybIssue&&P.ybNote){ try{ var nn=P.ybIssue(String(m),'owner'); if(nn>=2){ try{ var c=JSON.parse(P.sessionStorage.getItem('yb_issues')||'{}'), kk=String(m).toLowerCase().replace(/\d+/g,'#').slice(0,120); c[kk]=nn-1; P.sessionStorage.setItem('yb_issues',JSON.stringify(c)); }catch(x){} P.ybNote(m); return; } }catch(x){} }
+ t.textContent=m; clearTimeout(tt);
  if(undo){ var b=document.createElement('button'); b.type='button'; b.textContent='Undo'; b.onclick=function(){ t.classList.remove('on'); undo(); }; t.appendChild(b); }
  t.classList.add('on'); tt=setTimeout(function(){ t.classList.remove('on'); },undo?7000:2800); };
 

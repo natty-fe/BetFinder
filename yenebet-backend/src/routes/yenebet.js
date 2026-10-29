@@ -9,6 +9,8 @@ import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { sessionClient, supabaseAdmin } from '../config/supabaseAdmin.js';
 import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
+import { createReport, getPolicy } from '../services/siteContent.js';
+import { recordIncident } from '../services/incidents.js';
 import { chapaConfigured, chapaInitialize, chapaSignatureValid, chapaVerify } from '../services/chapa.js';
 import { aiChat, aiConfigured } from '../services/ai.js';
 import { marketContext, ownerContext, renterFocus } from '../services/aiData.js';
@@ -430,11 +432,33 @@ yenebetRouter.post('/listings/:id/report', optionalUser, async (req, res, next) 
     if (!body) return;
     const listing = await listingRow(req.params.id, true);
     if (!listing) return fail(res, 404, 'Listing not found.', 'not_found');
-    const { error } = await supabaseAdmin.from('yenebet_listing_reports').insert({
-      listing_id: listing.id, reporter_id: req.user?.id ?? null, reason: body.reason,
-    });
-    if (error) throw error;
+    await createReport({ listingId: listing.id, reporterId: req.user?.id ?? null, reason: body.reason, source: 'web', title: listing.state?.title || '' });
     res.status(204).end();
+  } catch (error) { next(error); }
+});
+
+// An error someone saw in the app. Grouped and counted; admins are told when it matters.
+const incidentHits = new Map();
+yenebetRouter.post('/incidents', optionalUser, async (req, res, next) => {
+  try {
+    const body = parse(z.object({ area: z.string().trim().max(40).default('app'), message: z.string().trim().min(3).max(300), count: z.number().int().min(1).max(1000).optional(), build: z.string().max(12).optional() }), req.body, res);
+    if (!body) return;
+    const who = req.user?.id || req.ip || 'anon';
+    const now = Date.now(); const hits = (incidentHits.get(who) || []).filter((t) => now - t < 600000);
+    if (hits.length >= 30) return res.status(204).end();
+    hits.push(now); incidentHits.set(who, hits);
+    await recordIncident({ area: `app: ${body.area}`, message: body.message, userId: req.user?.id || null, detail: { seenTimes: body.count || 1, build: body.build || '' } });
+    res.status(204).end();
+  } catch (error) { next(error); }
+});
+
+// Safety tips, terms of service and privacy policy (the same text the bot sends)
+yenebetRouter.get('/policies/:key', async (req, res, next) => {
+  try {
+    const policy = await getPolicy(req.params.key);
+    if (!policy) return fail(res, 404, 'Not found.', 'not_found');
+    res.set('Cache-Control', 'public, max-age=300');
+    res.json({ ...policy, botUrl: env.TELEGRAM_BOT_USERNAME ? `https://t.me/${env.TELEGRAM_BOT_USERNAME}` : null });
   } catch (error) { next(error); }
 });
 

@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="167";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="168";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1382,6 +1382,8 @@ window.ybEn=function(el){
 };
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
+/* v168 */
+(function(){ var add={"Problems":"ችግሮች","Policies":"ፖሊሲዎች"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v167 */
 (function(){ var add={"Not given":"አልተገለጸም"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v166 */
@@ -1968,6 +1970,7 @@ function ybWireFrame(f){
  if(f.__ybWireBound)return;f.__ybWireBound=1;
  function wire(){ try{ var d=f.contentDocument,w=f.contentWindow;if(!d||!w)return;
    var help=d.querySelector('[data-footer="help"]');if(help){help.href='https://t.me/yeneebet';help.target='_blank';help.rel='noopener noreferrer';}
+   [].forEach.call(d.querySelectorAll('[data-footer="safety"],[data-footer="terms"],[data-footer="privacy"],[data-footer="report"]'),function(a){ if(a.__ybPol) return; a.__ybPol=1; a.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); window.ybPolicy(a.getAttribute('data-footer')); },true); a.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); window.ybPolicy(a.getAttribute('data-footer')); } }); });
    var connect=d.querySelector('#pfTelegramConnect,[data-a="telegram-connect"]');if(connect&&!connect.__ybTelegramPopup){connect.__ybTelegramPopup=1;connect.addEventListener('click',function(){try{window.__YB_TELEGRAM_PENDING_POPUP=w.open('about:blank','_blank')}catch(e){window.__YB_TELEGRAM_PENDING_POPUP=null}},true);}
   }catch(e){} }
  f.addEventListener('load',wire);setTimeout(wire,0);
@@ -2007,6 +2010,7 @@ function go(r,noPush){ try{ if(window.ybSkHide) ybSkHide(r); }catch(e){}
   var _lm0=/^listing\/(\d+)$/.exec(r);
   if(_lm0&&window.YB_LIVE&&YB_LIVE.on()&&!YB_LIVE.has(+_lm0[1])){ var _r0=r; YB_LIVE.fetchOne(+_lm0[1]).then(function(){ go(_r0,noPush); }); return; }
   var _lm=/^listing\/(\d+)$/.exec(r); if(_lm){ if(+window.YB_OPEN!==+_lm[1]){ loaded.listing=0; } window.YB_OPEN=+_lm[1]; r='listing'; }
+  var _pol=/^policy\/(safety|terms|privacy|report)$/.exec(r); if(_pol){ setTimeout(function(){ window.ybPolicy(_pol[1]); },400); r=STARTED?CUR:(guestNow()?'landing':'home'); try{ history.replaceState(history.state,'','#'+r); }catch(e){} }
   if(!DOCS[r]) r='home';
   /* the admin console is for admins only (the server refuses everyone else too) */
   if(r==='admin'&&!guestNow()&&!(ybUserNow()||{}).isAdmin) r=ybIsOwner()?'odash':'home';
@@ -3164,10 +3168,66 @@ window.ybNote=function(msg,kind,ms){
   var bad=kind!=='ok', text=friendly(raw); b.style.cssText='position:fixed;left:12px;right:12px;top:calc(78px + env(safe-area-inset-top,0px));z-index:99999;max-width:560px;margin:0 auto;padding:13px 48px 13px 16px;border-radius:12px;background:'+(bad?'#3A1B19':'#14391F')+';color:'+(bad?'#FFD9D5':'#D7F5E0')+';font:600 14px/1.4 Manrope,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.28)';
   var label=document.createElement('span'); label.textContent=(window.LANG==='am'&&window.trText)?(function(){ try{return trText(text);}catch(e){return text;} })():text;
   var close=document.createElement('button'); close.type='button'; close.setAttribute('aria-label','Dismiss message'); close.textContent='×'; close.style.cssText='position:absolute;right:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:inherit;font:700 22px/24px system-ui;cursor:pointer'; close.onclick=function(){b.remove();};
-  b.appendChild(label); b.appendChild(close); document.body.appendChild(b); setTimeout(function(){ try{ b.remove(); }catch(e){} },ms||5200);
+  b.appendChild(label);
+  /* v168: the same problem twice in one visit: say who to contact (and keep it on screen longer) */
+  var seen=bad&&window.ybIssue?window.ybIssue(text):0;
+  if(seen>=2){ var am=window.LANG==='am', more=document.createElement('div'); more.style.cssText='margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-weight:600;font-size:13px;line-height:1.5';
+   more.innerHTML=(am?'ይህ ችግር ካልተፈታ አስተዳዳሪውን ያግኙ፦ ':'If this keeps happening, contact the admin: ')+'<a href="https://t.me/yeneebet" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:800;text-decoration:underline">Telegram</a> · <a href="mailto:yenebet@gmail.com?subject='+encodeURIComponent('Problem on Yenebet: '+text.slice(0,80))+'" style="color:inherit;font-weight:800;text-decoration:underline">'+(am?'ኢሜይል':'Email')+'</a>';
+   b.appendChild(more); ms=Math.max(ms||0,12000); }
+  b.appendChild(close); document.body.appendChild(b); setTimeout(function(){ try{ b.remove(); }catch(e){} },ms||5200);
  }catch(e){}
 };
 window.ybLiveOn=function(){ return !!(window.YB_API&&YB_API.live); };
+/* v168: count each problem a person sees this visit, and tell the team about real failures (grouped on the server) */
+window.ybIssue=function(text,area){
+ var key=String(text||'').toLowerCase().replace(/\d+/g,'#').slice(0,120), m={};
+ try{ m=JSON.parse(sessionStorage.getItem('yb_issues')||'{}')||{}; }catch(e){}
+ var n=m[key]=(m[key]||0)+1; try{ sessionStorage.setItem('yb_issues',JSON.stringify(m)); }catch(e){}
+ var real=/went wrong|could ?n.?o?t|failed|unavailable|on our side|not saved|try again shortly/i.test(text)&&!/connection|sign in again|permission|already in use|too many/i.test(text);
+ if(real&&ybLiveOn()&&(n===1||n%3===0)&&(window.__ybIssueSent=(window.__ybIssueSent||0)+1)<=20){
+  try{ YB_API.request('POST','/incidents',{area:String(area||window.CUR||'app').slice(0,40),message:String(text).slice(0,300),count:n,build:String(YB_BUILD)}).catch(function(){}); }catch(e){}
+ }
+ return n;
+};
+/* v168: safety tips, terms of service, privacy policy (same text as the Telegram bot), and how to report a listing */
+window.ybPolicy=function(key){
+ var am=window.LANG==='am', T=function(en,a){ return am?a:en; };
+ var old=document.getElementById('ybPolicy'); if(old) old.remove();
+ var o=document.createElement('div'); o.id='ybPolicy'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true');
+ o.style.cssText='position:fixed;inset:0;z-index:2147483002;display:grid;place-items:center;padding:16px;background:rgba(7,12,20,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)';
+ var dark=window.THEME==='dark';
+ o.innerHTML='<section style="width:min(720px,100%);max-height:min(86vh,900px);display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:'+(dark?'#14161C':'#fff')+';color:'+(dark?'#F4F1EA':'#0C2540')+';box-shadow:0 30px 80px rgba(0,0,0,.4);font:500 15px/1.65 Manrope,\'Noto Sans Ethiopic\',system-ui,sans-serif">'
+  +'<header style="display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid rgba(128,128,128,.22)"><h2 id="ybPolT" style="margin:0;flex:1;font:600 24px/1.2 Fraunces,serif">…</h2><button type="button" data-x aria-label="Close" style="width:38px;height:38px;border-radius:50%;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:20px;cursor:pointer">×</button></header>'
+  +'<div id="ybPolB" style="padding:6px 22px 18px;overflow:auto"><p>'+T('Loading…','በመጫን ላይ…')+'</p></div>'
+  +'<footer id="ybPolF" style="display:flex;flex-wrap:wrap;gap:8px;padding:14px 22px;border-top:1px solid rgba(128,128,128,.22)"></footer></section>';
+ document.body.appendChild(o);
+ function close(){ o.remove(); document.removeEventListener('keydown',esc); }
+ function esc(e){ if(e.key==='Escape') close(); }
+ document.addEventListener('keydown',esc);
+ o.addEventListener('click',function(e){ if(e.target===o||e.target.closest('[data-x]')) close(); var b=e.target.closest('[data-pol]'); if(b){ ybPolicy(b.getAttribute('data-pol')); } });
+ var E=window.ybEsc, btn='display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:800 13.5px Manrope,system-ui,sans-serif;cursor:pointer;text-decoration:none';
+ var NAMES={safety:T('Safety tips','የደህንነት ምክሮች'),terms:T('Terms of service','የአገልግሎት ውሎች'),privacy:T('Privacy policy','የግላዊነት ፖሊሲ')};
+ function others(){ return Object.keys(NAMES).filter(function(k){ return k!==key; }).map(function(k){ return '<button type="button" data-pol="'+k+'" style="'+btn+'">'+NAMES[k]+'</button>'; }).join(''); }
+ function render(text){ var h='', list=false; String(text).split('\n').forEach(function(line){ line=line.trim();
+   if(/^• /.test(line)){ if(!list){ h+='<ul style="margin:6px 0 10px;padding-left:20px">'; list=true; } h+='<li style="margin:4px 0">'+E(line.slice(2))+'</li>'; return; }
+   if(list){ h+='</ul>'; list=false; }
+   if(/^# /.test(line)) h+='<h3 style="margin:18px 0 6px;font:800 16px/1.3 Manrope,system-ui,sans-serif">'+E(line.slice(2))+'</h3>';
+   else if(line) h+='<p style="margin:8px 0">'+E(line)+'</p>'; });
+  return h+(list?'</ul>':''); }
+ var $=function(id){ return document.getElementById(id); };
+ var load=YB_API&&YB_API.live?YB_API.request('GET','/policies/'+(key==='report'?'safety':key)):Promise.reject(new Error('offline'));
+ if(key==='report'){
+  $('ybPolT').textContent=T('Report a listing','ዝርዝር ሪፖርት ማድረግ');
+  var rb=function(bot){ return render(T('If a listing looks fake, asks for money before a viewing, is posted by a broker, or is already rented or sold, tell us. Our team checks every report and can hide the listing.\n\n# On the website\n• Open the home and tap Report listing, below the title.\n\n# On Telegram\n• Tap ⚠️ Report under any home the Yenebet bot sends you, or under a post in the Yenebet channel.\n• Or send /report followed by the listing number to the bot, for example /report 125. The number is at the end of the link (…#listing/125).\n\n# Do not pay\nUntil you have seen the home and met the owner, do not pay anything.','ዝርዝሩ ሐሰተኛ ከመሰለ፣ ከጉብኝት በፊት ገንዘብ ከጠየቀ፣ በደላላ ከተለጠፈ ወይም አስቀድሞ ከተከራየ ወይም ከተሸጠ ያሳውቁን። ቡድናችን እያንዳንዱን ሪፖርት ያጣራል፤ ዝርዝሩንም ሊደብቅ ይችላል።\n\n# በድረ ገጹ\n• ቤቱን ይክፈቱና ከርዕሱ በታች ያለውን ዝርዝር ሪፖርት አድርግ ይንኩ።\n\n# በቴሌግራም\n• የየኔቤት ቦት በሚልክልዎ ቤት ወይም በቻናሉ ልጥፍ ስር ያለውን ⚠️ ሪፖርት ይንኩ።\n• ወይም ለቦቱ /report ብለው የዝርዝሩን ቁጥር ይላኩ፤ ለምሳሌ /report 125።\n\n# አይክፈሉ\nቤቱን ሳያዩና ባለቤቱን ሳያገኙ ምንም አይክፈሉ።'))+(bot?'<p style="margin-top:14px"><a href="'+E(bot)+'" target="_blank" rel="noopener noreferrer" style="'+btn+';background:#229ED9;border-color:#229ED9;color:#fff">'+T('Open the Yenebet bot','የየኔቤት ቦትን ክፈት')+'</a></p>':''); };
+  $('ybPolB').innerHTML=rb(null);
+  load.then(function(p){ if(p&&p.botUrl&&$('ybPolB')) $('ybPolB').innerHTML=rb(p.botUrl); },function(){});
+  $('ybPolF').innerHTML=others()+'<a href="mailto:yenebet@gmail.com?subject=Report%20a%20listing" style="'+btn+'">'+T('Email us','ኢሜይል ይላኩ')+'</a>';
+  return;
+ }
+ $('ybPolT').textContent=NAMES[key]||'';
+ $('ybPolF').innerHTML=others()+'<button type="button" data-pol="report" style="'+btn+'">'+T('Report a listing','ዝርዝር ሪፖርት አድርግ')+'</button>';
+ load.then(function(p){ if(!$('ybPolB')) return; $('ybPolB').innerHTML=render(am?p.am:p.en); },function(){ if($('ybPolB')) $('ybPolB').innerHTML='<p>'+T('This could not be loaded. Please check your connection and try again.','ይህ ሊጫን አልቻለም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።')+'</p>'; });
+};
 /* the one sign-out. Every Sign out button calls this: it ends the server session, then wipes everything kept for the account on this device */
 window.ybSignOut=function(o){
  o=o||{};

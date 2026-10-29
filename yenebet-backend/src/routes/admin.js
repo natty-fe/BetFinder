@@ -8,6 +8,8 @@ import { supabaseAdmin } from '../config/supabaseAdmin.js';
 import { aiConfigured } from '../services/ai.js';
 import { chapaConfigured } from '../services/chapa.js';
 import { telegramCall, telegramConfigured } from '../services/telegram.js';
+import { openIncidents, resolveIncident } from '../services/incidents.js';
+import { getPolicy, POLICY_KEYS, savePolicy } from '../services/siteContent.js';
 import { publishListing, syncListingPosts, telegramToUser } from '../services/telegramBot.js';
 
 /*
@@ -140,7 +142,8 @@ async function health() {
   };
   const probe = await supabaseAdmin.from('yenebet_admin_actions').select('id').limit(1);
   const probe2 = await supabaseAdmin.from('yenebet_telegram_alerts').select('id').limit(1);
-  if (missingColumn(probe.error) || missingColumn(probe2.error)) out.migrations = false;
+  const probe3 = await supabaseAdmin.from('yenebet_incidents').select('id').limit(1);
+  if (missingColumn(probe.error) || missingColumn(probe2.error) || missingColumn(probe3.error)) out.migrations = false;
   if (out.telegram) {
     try {
       const info = await telegramCall('getWebhookInfo', {});
@@ -201,6 +204,13 @@ adminRouter.get('/issues', async (req, res, next) => {
     }
     // system
     const h = await health();
+    const inc = await openIncidents(50).catch(() => ({ items: [] }));
+    for (const i of inc.items) {
+      push({ id: `inc:${i.id}`, kind: 'incident', severity: i.count >= 10 ? 'high' : i.count >= 3 ? 'medium' : 'low', incidentId: Number(i.id),
+        title: `${i.area}: ${i.message}`.slice(0, 160),
+        detail: `Happened ${i.count} ${i.count === 1 ? 'time' : 'times'}${(i.user_ids || []).length > 1 ? ` to ${i.user_ids.length} people` : ''}, last ${new Date(i.last_seen).toLocaleString('en-GB', { timeZone: 'Africa/Addis_Ababa' })}`,
+        actions: ['resolve_incident'] });
+    }
     if (!h.migrations) push({ id: 'sys:migrations', kind: 'system', severity: 'high', title: 'Database updates not applied', detail: 'Run "supabase db push" in yenebet-app to enable alerts, reports and the admin log.', actions: [] });
     if (!h.ai) push({ id: 'sys:ai', kind: 'system', severity: 'medium', title: 'AI assistant is off', detail: 'Add GEMINI_API_KEY, GROQ_API_KEY and OPENROUTER_API_KEY in Vercel.', actions: [] });
     if (!h.payments) push({ id: 'sys:pay', kind: 'system', severity: 'low', title: 'Rent payments are off', detail: 'Add the Chapa settings in Vercel to let renters pay in the app.', actions: [] });
@@ -415,6 +425,33 @@ adminRouter.post('/broadcast', async (req, res, next) => {
 });
 
 /* ---------- activity log ---------- */
+adminRouter.post('/incidents/:id/resolve', async (req, res, next) => {
+  try {
+    await resolveIncident(Number(req.params.id), req.user.id);
+    await logAction(req, 'resolve_incident', 'incident', req.params.id);
+    res.json({ ok: true });
+  } catch (error) { next(error); }
+});
+
+/* ---------- safety tips, terms, privacy: read and rewrite ---------- */
+adminRouter.get('/policies', async (req, res, next) => {
+  try { res.json({ items: await Promise.all(POLICY_KEYS.map((k) => getPolicy(k))) }); } catch (error) { next(error); }
+});
+adminRouter.put('/policies/:key', async (req, res, next) => {
+  try {
+    if (!POLICY_KEYS.includes(req.params.key)) return fail(res, 404, 'Not found.', 'not_found');
+    const body = parse(z.object({ en: z.string().trim().max(20000), am: z.string().trim().max(20000), reset: z.boolean().optional() }), req.body, res);
+    if (!body) return;
+    if (!body.reset && body.en.length < 20) return fail(res, 400, 'The English text is too short.', 'validation');
+    await savePolicy(req.params.key, body.reset ? { en: '', am: '' } : body, req.user.id);
+    await logAction(req, body.reset ? 'reset_policy' : 'edit_policy', 'policy', req.params.key, {});
+    res.json(await getPolicy(req.params.key));
+  } catch (error) {
+    if (error.status === 409) return fail(res, 409, error.message, 'needs_migration');
+    next(error);
+  }
+});
+
 adminRouter.get('/log', async (req, res, next) => {
   try {
     const { data, error } = await supabaseAdmin.from('yenebet_admin_actions').select('*').order('created_at', { ascending: false }).limit(200);
