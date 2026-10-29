@@ -33,7 +33,7 @@ function tenantCard(t,D){
   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px"><div><div class="lbl">Monthly rent</div><b style="font-size:20px">'+K.etb(t.rent)+'</b></div><div><div class="lbl">Contract ends</div><b style="font-size:20px">'+(t.end?Y.fd(t.end,1):'–')+'</b></div></div>'
   +(t.end?'<div class="bar" style="margin-top:14px"><i style="width:'+pc+'%;'+(ce<=60?'background:var(--warn)':'')+'"></i></div><div class="sub">'+(ce<0?'Contract ended '+K.plu(-ce,'day')+' ago':K.plu(ce,'day')+' left on the contract')+(t.remind?' · last SMS reminder '+Y.fd(t.remind):'')+'</div>':'')
   +(na?'<div class="sub">Next reminder to you: '+esc(PS.label('pay',na.d).toLowerCase())+' · '+Y.fd(na.ts)+'</div>':'')
-  +(K.phone(t.phone)?'':'<div class="sub" style="color:var(--warn)">Add '+esc(t.name)+'’s phone number so they can pay rent in Yenebet and get SMS reminders.</div>')
+  +(K.phone(t.phone)?'':'<div class="sub" style="color:var(--warn)">Add '+esc(t.name)+'’s phone number so they see their rent in Yenebet and get SMS reminders.</div>')
   +(pays.length?'<div style="margin-top:14px"><div class="lbl">Payments</div>'+shown.map(function(p,i){ return '<div class="pay"><span>'+Y.fd(p.ts)+' · '+K.plu(p.months,'month')+(p.via==='chapa'?' · paid in Yenebet':'')+'</span><span><b style="color:var(--tx)">'+K.etb(p.amount)+'</b> <button class="lnk" data-a="receipt" data-id="'+t.id+'" data-p="'+(pays.length-1-i)+'">Receipt</button></span></div>'; }).join('')
    +(pays.length>2?'<button class="lnk" data-a="allpays" data-id="'+t.id+'">'+(openPays[t.id]?'Show less':'Show all '+pays.length+' payments')+'</button>':'')+'</div>':'')
   +'<div class="acts" style="margin-top:14px"><button class="b sm p" data-a="pay" data-id="'+t.id+'">Record payment</button>'+(K.phone(t.phone)?'<button class="b sm" data-a="remind" data-id="'+t.id+'">Remind by SMS</button>':'')+'<button class="b sm" data-a="renew" data-id="'+t.id+'">Renew contract</button>'+K.more(menu)+'</div></section>';
@@ -43,7 +43,7 @@ function addForm(D){
  if(!free.length) return '<section class="card"><div class="empty">Every rental listing already has a tenant. Publish a rental listing first.</div></section>';
  var sel=addFor&&free.some(function(l){ return l.id===addFor; })?addFor:free[0].id, L=Y.listing(sel);
  return '<section class="card"><h2>Record a tenant</h2><div class="fgrid"><label class="f wide">Property<select id="t-l">'+free.map(function(l){ return '<option value="'+l.id+'"'+(l.id===sel?' selected':'')+'>'+esc(l.title)+'</option>'; }).join('')+'</select></label>'
-  +'<label class="f" id="l-tn">Tenant’s name *<input type="text" id="t-n"></label><label class="f" id="l-tp">Phone<input type="tel" id="t-p" inputmode="tel" placeholder="0911 234 567"><small class="hint">They can pay rent in Yenebet with this number.</small></label>'
+  +'<label class="f" id="l-tn">Tenant’s name *<input type="text" id="t-n"></label><label class="f" id="l-tp">Phone<input type="tel" id="t-p" inputmode="tel" placeholder="0911 234 567"><small class="hint">They see their rent and due date in Yenebet with this number.</small></label>'
   +'<label class="f">Monthly rent (ETB) *<input type="number" id="t-r" min="1" inputmode="numeric" value="'+(L&&L.price||'')+'"></label><label class="f">First rent due *<input type="date" id="t-d"></label><label class="f">Contract ends *<input type="date" id="t-e"></label></div>'
   +'<div class="em" id="t-err" style="margin-top:8px"></div><div class="acts" style="margin-top:14px"><button class="b p" data-a="savet">Save tenant</button><button class="b" data-a="addt">Cancel</button></div></section>';
 }
@@ -61,7 +61,7 @@ function tenants(D){
  var h='<div class="row"><span class="sub" style="margin:0">Track rent and contract dates. Rent becomes due again by itself each month.</span><span class="sp"></span><button class="b p sm" data-a="addt">'+(addOpen?'Close':'+ Record a tenant')+'</button></div>';
  if(addOpen) h+=addForm(D);
  var T=D.tenants.slice().sort(function(a,b){ return (a.due||0)-(b.due||0); });
- h+=T.length?T.map(function(t){ return tenantCard(t,D); }).join(''):'<section class="card"><div class="empty"><b>No tenants recorded</b>Record a tenant to track rent and contract dates. Tenants with a Yenebet account can then pay rent in the app.</div></section>';
+ h+=T.length?T.map(function(t){ return tenantCard(t,D); }).join(''):'<section class="card"><div class="empty"><b>No tenants recorded</b>Record a tenant to track rent and contract dates.</div></section>';
  return h+schedule(D);
 }
 function render(){

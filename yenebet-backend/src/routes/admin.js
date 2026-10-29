@@ -6,7 +6,6 @@ import { z } from 'zod';
 import { env } from '../config/env.js';
 import { supabaseAdmin } from '../config/supabaseAdmin.js';
 import { aiConfigured } from '../services/ai.js';
-import { chapaConfigured } from '../services/chapa.js';
 import { telegramCall, telegramConfigured } from '../services/telegram.js';
 import { openIncidents, resolveIncident } from '../services/incidents.js';
 import { getPolicy, POLICY_KEYS, savePolicy } from '../services/siteContent.js';
@@ -104,7 +103,7 @@ async function resolveReports(listingId, adminId, resolution) {
 adminRouter.get('/overview', async (req, res, next) => {
   try {
     const now = Date.now();
-    const [users, users7, owners, listings, live, listings7, leads7, viewings, messages7, openReports, payments] = await Promise.all([
+    const [users, users7, owners, listings, live, listings7, leads7, viewings, messages7, openReports] = await Promise.all([
       count(supabaseAdmin.from('profiles').select('id', { count: 'exact' })),
       count(supabaseAdmin.from('profiles').select('id', { count: 'exact' }).gte('created_at', iso(now - 7 * DAY))),
       count(supabaseAdmin.from('profiles').select('id', { count: 'exact' }).in('role', ['owner', 'admin'])),
@@ -115,17 +114,13 @@ adminRouter.get('/overview', async (req, res, next) => {
       count(supabaseAdmin.from('yenebet_viewings').select('id', { count: 'exact' }).gte('scheduled_at', iso(now)).in('status', ['requested', 'confirmed'])),
       count(supabaseAdmin.from('yenebet_chat_messages').select('id', { count: 'exact' }).gte('created_at', iso(now - 7 * DAY))),
       count(supabaseAdmin.from('yenebet_listing_reports').select('id', { count: 'exact' }).is('resolved_at', null)),
-      supabaseAdmin.from('yenebet_rent_payments').select('amount,status,paid_at').gte('created_at', iso(now - 30 * DAY)),
     ]);
-    const pay = payments.error ? [] : payments.data ?? [];
     const recentUsers = await supabaseAdmin.from('profiles').select('id,full_name,role,created_at').order('created_at', { ascending: false }).limit(6);
     const recentListings = await supabaseAdmin.from('yenebet_listings').select('id,owner_id,state,public_status,created_at').order('created_at', { ascending: false }).limit(6);
     const owner = await names((recentListings.data ?? []).map((r) => r.owner_id));
     res.json({
       stats: {
         users, users7, owners, listings, live, listings7, leads7, viewings, messages7, openReports,
-        rentPaid30: pay.filter((p) => p.status === 'paid').reduce((s, p) => s + Number(p.amount || 0), 0),
-        paymentsFailed30: pay.filter((p) => p.status === 'failed').length,
       },
       health: await health(),
       recentUsers: (recentUsers.data ?? []).map((u) => ({ id: u.id, name: u.full_name || 'No name', role: u.role, created: u.created_at })),
@@ -135,7 +130,7 @@ adminRouter.get('/overview', async (req, res, next) => {
 });
 async function health() {
   const out = {
-    ai: aiConfigured(), payments: chapaConfigured(), telegram: telegramConfigured(),
+    ai: aiConfigured(), telegram: telegramConfigured(),
     email: Boolean(env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL), dailyJob: Boolean(env.CRON_SECRET),
     googleSignIn: Boolean(env.GOOGLE_OAUTH_ENABLED && env.SUPABASE_ANON_KEY),
     migrations: true, telegramWebhook: null,
@@ -176,12 +171,6 @@ adminRouter.get('/issues', async (req, res, next) => {
       push({ id: `report:${lid}`, kind: 'report', severity: list.length >= 3 ? 'high' : 'medium', title: `“${row ? titleOf(row) : `Listing #${lid}`}” was reported ${list.length} time${list.length === 1 ? '' : 's'}`,
         detail: [...new Set(list.map((r) => r.reason))].slice(0, 3).join(' · '), listingId: Number(lid), owner: row ? who(row) : '', actions: ['open', 'hide', 'dismiss'] });
     }
-    // payments
-    const pays = await supabaseAdmin.from('yenebet_rent_payments').select('tx_ref,status,amount,created_at,listing_id').in('status', ['failed', 'pending']).gte('created_at', iso(now - 30 * DAY)).limit(200);
-    for (const p of pays.error ? [] : pays.data ?? []) {
-      if (p.status === 'pending' && Date.parse(p.created_at) > now - 3600000) continue;
-      push({ id: `pay:${p.tx_ref}`, kind: 'payment', severity: p.status === 'failed' ? 'medium' : 'low', title: p.status === 'failed' ? `Rent payment failed (ETB ${Number(p.amount).toLocaleString('en-US')})` : `Rent payment unconfirmed for over an hour (ETB ${Number(p.amount).toLocaleString('en-US')})`, detail: `Reference ${p.tx_ref}`, actions: ['payments'] });
-    }
     // telegram channel posts that failed
     const posts = await supabaseAdmin.from('yenebet_telegram_web_listing_posts').select('listing_id,last_error,created_at').eq('status', 'failed').limit(100);
     for (const p of posts.error ? [] : posts.data ?? []) {
@@ -213,7 +202,6 @@ adminRouter.get('/issues', async (req, res, next) => {
     }
     if (!h.migrations) push({ id: 'sys:migrations', kind: 'system', severity: 'high', title: 'Database updates not applied', detail: 'Run "supabase db push" in yenebet-app to enable alerts, reports and the admin log.', actions: [] });
     if (!h.ai) push({ id: 'sys:ai', kind: 'system', severity: 'medium', title: 'AI assistant is off', detail: 'Add GEMINI_API_KEY, GROQ_API_KEY and OPENROUTER_API_KEY in Vercel.', actions: [] });
-    if (!h.payments) push({ id: 'sys:pay', kind: 'system', severity: 'low', title: 'Rent payments are off', detail: 'Add the Chapa settings in Vercel to let renters pay in the app.', actions: [] });
     if (!h.dailyJob) push({ id: 'sys:cron', kind: 'system', severity: 'medium', title: 'Daily reminders are off', detail: 'Add CRON_SECRET in Vercel so rent and contract reminders are sent.', actions: [] });
     if (h.telegramWebhook?.lastError && h.telegramWebhook.lastErrorAt > now - DAY) push({ id: 'sys:tg', kind: 'system', severity: 'medium', title: 'Telegram bot had errors today', detail: h.telegramWebhook.lastError, actions: [] });
     const rank = { high: 0, medium: 1, low: 2 };
@@ -364,21 +352,6 @@ adminRouter.post('/reports/:id', async (req, res, next) => {
     if (upd) { if (missingColumn(upd)) return fail(res, 409, 'Run the latest database update (supabase db push) to resolve reports.', 'migration'); throw upd; }
     await logAction(req, body.action === 'hide' ? 'report_hide_listing' : 'report_dismiss', 'report', report.id, { listing: report.listing_id });
     res.json({ ok: true });
-  } catch (error) { next(error); }
-});
-
-/* ---------- payments ---------- */
-adminRouter.get('/payments', async (req, res, next) => {
-  try {
-    const { data, error } = await supabaseAdmin.from('yenebet_rent_payments').select('*').order('created_at', { ascending: false }).limit(300);
-    if (error) { if (missingColumn(error)) return res.json({ items: [], totals: { paid: 0, pending: 0, failed: 0 } }); throw error; }
-    const people = await names([...(data ?? []).map((p) => p.owner_id), ...(data ?? []).map((p) => p.renter_id)]);
-    const lids = [...new Set((data ?? []).map((p) => p.listing_id).filter(Boolean))];
-    const ls = lids.length ? await supabaseAdmin.from('yenebet_listings').select('id,state').in('id', lids) : { data: [] };
-    const lmap = new Map((ls.data ?? []).map((r) => [Number(r.id), r]));
-    const items = (data ?? []).map((p) => ({ ref: p.tx_ref, status: p.status, amount: Number(p.amount), months: p.months, owner: people.get(p.owner_id)?.full_name || 'Owner', renter: people.get(p.renter_id)?.full_name || 'Renter', listing: p.listing_id ? titleOf(lmap.get(Number(p.listing_id)) || { id: p.listing_id }) : '', created: p.created_at, paid: p.paid_at }));
-    const sum = (st) => items.filter((i) => i.status === st).reduce((s, i) => s + i.amount, 0);
-    res.json({ items, totals: { paid: sum('paid'), pending: sum('pending'), failed: sum('failed') } });
   } catch (error) { next(error); }
 });
 

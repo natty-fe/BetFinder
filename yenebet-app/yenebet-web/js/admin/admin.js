@@ -3,7 +3,7 @@
 var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
 var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, filters={users:'all',listings:'all',reports:'open',issues:'all'}, q={users:'',listings:''}, ownerFilter=null;
-var TABS=[['overview','Overview'],['issues','Issues'],['users','Users'],['listings','Listings'],['reports','Reports'],['payments','Payments'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
+var TABS=[['overview','Overview'],['issues','Issues'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 var etb=function(n){ return 'ETB '+Math.round(Number(n)||0).toLocaleString('en-US'); };
 var num=function(n){ return n==null?'0':Number(n).toLocaleString('en-US'); };
@@ -31,11 +31,11 @@ function overview(){
   var s=o.stats, hl=o.health;
   var tile=function(k,v,n){ return '<div class="tile"><span class="k">'+k+'</span><span class="v">'+v+'</span><span class="n">'+n+'</span></div>'; };
   var h='<section class="tiles ad-tiles">'+tile('People',num(s.users),'+'+num(s.users7)+' this week')+tile('Owners',num(s.owners),'can list homes')+tile('Live listings',num(s.live),'of '+num(s.listings)+' listed')+tile('New listings',num(s.listings7),'this week')
-   +tile('Contacts',num(s.leads7),'renters reaching owners, 7 days')+tile('Viewings',num(s.viewings),'booked and upcoming')+tile('Messages',num(s.messages7),'sent in 7 days')+tile('Rent paid',etb(s.rentPaid30),'in the app, 30 days'+(s.paymentsFailed30?' · '+s.paymentsFailed30+' failed':''))+'</section>';
+   +tile('Contacts',num(s.leads7),'renters reaching owners, 7 days')+tile('Viewings',num(s.viewings),'booked and upcoming')+tile('Messages',num(s.messages7),'sent in 7 days')+tile('Open reports',num(s.openReports),'listings people flagged')+'</section>';
   var svc=function(name,on,fix){ return '<div class="ad-svc"><span class="ad-dot '+(on?'ok':'bad')+'"></span><b>'+name+'</b><small>'+(on?'Working':esc(fix))+'</small></div>'; };
   var tw=hl.telegramWebhook;
   h+='<div class="grid2"><section class="card"><h2>System health</h2><div class="sub">What is switched on, and what still needs setting up.</div><div class="ad-svcs">'
-   +svc('Database updates',hl.migrations,'Run "supabase db push" in yenebet-app')+svc('AI assistant',hl.ai,'Add the AI keys in Vercel')+svc('Rent payments (Chapa)',hl.payments,'Add the Chapa settings in Vercel')
+   +svc('Database updates',hl.migrations,'Run "supabase db push" in yenebet-app')+svc('AI assistant',hl.ai,'Add the AI keys in Vercel')
    +svc('Telegram bot',hl.telegram&&(!tw||!tw.lastError||tw.lastErrorAt<Date.now()-864e5),hl.telegram?(tw&&tw.lastError?'Last error: '+tw.lastError:'Webhook not set'):'Add TELEGRAM_BOT_TOKEN in Vercel')
    +svc('Email',hl.email,'Add the Brevo settings in Vercel')+svc('Daily reminders',hl.dailyJob,'Add CRON_SECRET in Vercel')+svc('Google sign-in',hl.googleSignIn,'Enable Google sign-in in Vercel')+'</div></section>';
   h+='<section class="card"><div class="row"><h2>Needs attention</h2><span class="sp"></span><button class="b sm" data-t="issues">See all issues</button></div><div id="adTop"><div class="empty">Checking…</div></div></section></div>';
@@ -53,7 +53,6 @@ function issueRow(i){
   if(a==='delete') return '<button class="b sm d" data-lact="delete" data-id="'+i.listingId+'">Delete</button>';
   if(a==='dismiss') return '<button class="b sm" data-dismiss="'+i.listingId+'">Dismiss reports</button>';
   if(a==='retry_post') return '<button class="b sm" data-retry="'+i.listingId+'">Retry post</button>';
-  if(a==='payments') return '<button class="b sm" data-t="payments">See payments</button>';
   if(a==='resolve_incident') return '<button class="b sm p" data-resolve="'+i.incidentId+'">Mark fixed</button>';
   return '';
  }).join('');
@@ -61,10 +60,10 @@ function issueRow(i){
 }
 function issues(){
  load('issues','/issues').then(function(r){
-  var kinds={all:'All',incident:'Problems',report:'Reports',contact:'Contact details',payment:'Payments',telegram:'Telegram',price:'Prices',duplicate:'Duplicates',quality:'No photos',system:'System'};
+  var kinds={all:'All',incident:'Problems',report:'Reports',contact:'Contact details',telegram:'Telegram',price:'Prices',duplicate:'Duplicates',quality:'No photos',system:'System'};
   var present={}; r.items.forEach(function(i){ present[i.kind]=(present[i.kind]||0)+1; });
   var list=r.items.filter(function(i){ return filters.issues==='all'||i.kind===filters.issues; });
-  var h='<section class="card"><div class="row"><div><h2>Issues</h2><div class="sub">Found automatically across listings, payments, Telegram and setup. Urgent first.</div></div></div>'
+  var h='<section class="card"><div class="row"><div><h2>Issues</h2><div class="sub">Found automatically across listings, reports, Telegram, errors and setup. Urgent first.</div></div></div>'
    +'<div class="tabs" style="margin-top:12px">'+Object.keys(kinds).filter(function(k){ return k==='all'||present[k]; }).map(function(k){ return '<button data-if="'+k+'" aria-pressed="'+(filters.issues===k)+'">'+kinds[k]+'<i>'+(k==='all'?r.items.length:present[k])+'</i></button>'; }).join('')+'</div>'
    +(list.length?list.map(issueRow).join(''):'<div class="empty"><b>All clear</b>Nothing here needs you.</div>')+'</section>';
   shell(h);
@@ -117,21 +116,11 @@ function reports(){
   shell(h);
  },failed);
 }
-/* ---------- payments ---------- */
-function payments(){
- load('payments','/payments').then(function(r){
-  var t=r.totals, h='<section class="tiles ad-tiles" style="grid-template-columns:repeat(3,1fr)"><div class="tile"><span class="k">Paid</span><span class="v">'+etb(t.paid)+'</span><span class="n">last 300 payments</span></div><div class="tile"><span class="k">Waiting</span><span class="v">'+etb(t.pending)+'</span><span class="n">not confirmed by Chapa yet</span></div><div class="tile"><span class="k">Failed</span><span class="v">'+etb(t.failed)+'</span><span class="n">no money taken</span></div></section>';
-  h+='<section class="card"><h2>Rent payments</h2><div class="sub">Every payment made through Yenebet (Chapa).</div>'+(r.items.length?r.items.map(function(p){
-    return '<div class="item"><span class="ic">'+I.cash+'</span><div class="tx"><div class="row" style="gap:6px"><b style="display:inline">'+etb(p.amount)+'</b>'+chip(p.status,p.status==='paid'?'active':p.status==='failed'?'overdue':'due')+'</div><small>'+esc(p.renter)+' → '+esc(p.owner)+(p.listing?' · '+esc(p.listing):'')+' · '+K.plu(p.months,'month')+'</small><small>'+esc(p.ref)+' · '+when(p.paid||p.created)+'</small></div></div>';
-   }).join(''):'<div class="empty"><b>No payments yet</b>Payments appear here once Chapa is set up and renters pay.</div>')+'</section>';
-  shell(h);
- },failed);
-}
 /* ---------- announcements ---------- */
 function announce(){
  shell('<section class="card" style="max-width:760px"><h2>Send an announcement</h2><div class="sub">Appears in Notifications for everyone you choose. Use it for important news only.</div>'
   +'<div class="fgrid"><label class="f">Who gets it<select id="adAud"><option value="all">Everyone</option><option value="owners">Owners</option><option value="renters">Renters and buyers</option></select></label>'
-  +'<label class="f wide">Title<input type="text" id="adTitle" maxlength="80" placeholder="e.g. New: pay rent in the app"></label>'
+  +'<label class="f wide">Title<input type="text" id="adTitle" maxlength="80" placeholder="e.g. New: get rent reminders on Telegram"></label>'
   +'<label class="f wide">Message<textarea id="adBody" maxlength="500" placeholder="Keep it short and useful."></textarea></label>'
   +'<label class="f wide" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="adTg" style="width:20px;min-height:20px">Also send on Telegram to people who connected it (up to 150 per send)</label></div>'
   +'<div class="acts" style="margin-top:14px"><button class="b p" data-a="send">Send announcement</button></div></section>');
@@ -160,7 +149,7 @@ function log(){
    }).join(''):'<div class="empty"><b>Nothing yet</b>Admin actions appear here.</div>')+'</section>');
  },failed);
 }
-function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,payments:payments,announce:announce,policies:policies,log:log})[tab](); }
+function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,log:log})[tab](); }
 
 /* ---------- actions ---------- */
 function done(msg,keys){ K.toast(msg); (keys||[]).forEach(function(k){ Object.keys(cache).forEach(function(c){ if(c===k||c.indexOf(k+':')===0) delete cache[c]; }); }); delete cache.overview; delete cache.issues; render(); }

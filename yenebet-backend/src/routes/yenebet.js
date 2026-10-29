@@ -11,7 +11,6 @@ import { sessionClient, supabaseAdmin } from '../config/supabaseAdmin.js';
 import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { createReport, getPolicy } from '../services/siteContent.js';
 import { recordIncident } from '../services/incidents.js';
-import { chapaConfigured, chapaInitialize, chapaSignatureValid, chapaVerify } from '../services/chapa.js';
 import { aiChat, aiConfigured } from '../services/ai.js';
 import { marketContext, ownerContext, renterFocus } from '../services/aiData.js';
 import { configureTelegramBot, ensureTelegramSetup, handleTelegramUpdate, onceEvent, postWeeklyDigest, publishListing, syncListingPosts, telegramButtons, telegramToUser } from '../services/telegramBot.js';
@@ -703,15 +702,6 @@ yenebetRouter.post('/owner/photos', async (req, res, next) => {
     res.status(201).json({ url });
   } catch (error) { next(error); }
 });
-yenebetRouter.get('/owner/payments', async (req, res, next) => {
-  try {
-    if (!requireOwner(req, res)) return;
-    const { data, error } = await supabaseAdmin.from('yenebet_rent_payments').select('tx_ref,tenant_key,listing_id,months,amount,status,paid_at,created_at').eq('owner_id', req.user.id).eq('status', 'paid').order('paid_at', { ascending: false }).limit(200);
-    if (error) throw error;
-    res.json({ items: (data ?? []).map((row) => ({ ref: row.tx_ref, tenantId: Number(row.tenant_key), lid: row.listing_id ? Number(row.listing_id) : null, months: row.months, amount: Number(row.amount), paidAt: ms(row.paid_at) })) });
-  } catch (error) { next(error); }
-});
-
 yenebetRouter.post('/listings/:id/contact', authenticate, async (req, res, next) => {
   try {
     const body = parse(z.object({ message: z.string().trim().min(1).max(2000), phone: z.string().trim().max(40).optional() }), req.body, res);
@@ -735,12 +725,8 @@ yenebetRouter.post('/listings/:id/contact', authenticate, async (req, res, next)
   } catch (error) { next(error); }
 });
 
-/* ---------- rent paid through Yenebet (Chapa). Sales are never paid here. ---------- */
+/* ---------- the renter's own rent (recorded by the owner; Yenebet takes no payments) ---------- */
 const tenancyId = (row) => Buffer.from(`${row.owner_id}:${row.tenant_key}`).toString('base64url');
-function parseTenancyId(value) {
-  const [ownerId, key] = Buffer.from(String(value), 'base64url').toString().split(':');
-  return z.string().uuid().safeParse(ownerId).success && /^\d+$/.test(key || '') ? { ownerId, key: Number(key) } : null;
-}
 async function myTenancies(userId) {
   const { data: profile, error } = await supabaseAdmin.from('profiles').select('phone_number').eq('id', userId).single();
   if (error) throw error;
@@ -750,148 +736,26 @@ async function myTenancies(userId) {
   if (tenancyError) throw tenancyError;
   return data ?? [];
 }
-function addMonths(ts, months) {
-  const date = new Date(ts);
-  const day = date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() + months);
-  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  date.setUTCDate(Math.min(day, last));
-  return date.getTime();
-}
 yenebetRouter.get('/me/rent', async (req, res, next) => {
   try {
     const rows = await myTenancies(req.user.id);
     const listingIds = rows.map((row) => row.listing_id).filter(Boolean);
     const ownerIds = [...new Set(rows.map((row) => row.owner_id))];
-    const [listings, owners, payments] = await Promise.all([
+    const [listings, owners] = await Promise.all([
       listingIds.length ? supabaseAdmin.from('yenebet_listings').select('id,state').in('id', listingIds) : { data: [] },
       ownerIds.length ? supabaseAdmin.from('profiles').select('id,full_name').in('id', ownerIds) : { data: [] },
-      supabaseAdmin.from('yenebet_rent_payments').select('tx_ref,owner_id,tenant_key,months,amount,status,paid_at,created_at').eq('renter_id', req.user.id).order('created_at', { ascending: false }).limit(50),
     ]);
-    for (const result of [listings, owners, payments]) if (result.error) throw result.error;
+    for (const result of [listings, owners]) if (result.error) throw result.error;
     const listing = new Map((listings.data ?? []).map((row) => [Number(row.id), row.state]));
     const owner = new Map((owners.data ?? []).map((row) => [row.id, row.full_name]));
     res.json({
-      available: chapaConfigured(),
       items: rows.map((row) => ({
         id: tenancyId(row), title: listing.get(Number(row.listing_id))?.title || 'Your home', owner: owner.get(row.owner_id) || 'Owner',
         rent: Number(row.rent), dueAt: ms(row.due_at), endsAt: row.ends_at ? ms(row.ends_at) : null,
-        payments: (payments.data ?? []).filter((p) => p.owner_id === row.owner_id && Number(p.tenant_key) === Number(row.tenant_key) && p.status === 'paid')
-          .map((p) => ({ ref: p.tx_ref, months: p.months, amount: Number(p.amount), paidAt: ms(p.paid_at) })),
       })),
     });
   } catch (error) { next(error); }
 });
-yenebetRouter.post('/me/rent/:id/pay', async (req, res, next) => {
-  try {
-    if (!chapaConfigured()) return fail(res, 503, 'Paying rent in Yenebet is not available yet.', 'payments_unavailable');
-    const body = parse(z.object({ months: z.number().int().refine((n) => [1, 2, 3, 6, 12].includes(n), 'Choose 1, 2, 3, 6 or 12 months.') }), req.body, res); if (!body) return;
-    const ref = parseTenancyId(req.params.id);
-    const tenancy = ref && (await myTenancies(req.user.id)).find((row) => row.owner_id === ref.ownerId && Number(row.tenant_key) === ref.key);
-    if (!tenancy) return fail(res, 404, 'We could not find this rent. Ask your landlord to record your phone number.', 'not_found');
-    const amount = Math.round(Number(tenancy.rent) * body.months * 100) / 100;
-    if (!(amount > 0)) return fail(res, 400, 'Your landlord has not set the rent amount yet.', 'no_amount');
-    const txRef = `yb-${crypto.randomBytes(12).toString('hex')}`;
-    const { data: me, error: meError } = await supabaseAdmin.from('profiles').select('full_name,contact_email,phone_number').eq('id', req.user.id).single();
-    if (meError) throw meError;
-    const { error } = await supabaseAdmin.from('yenebet_rent_payments').insert({ tx_ref: txRef, owner_id: tenancy.owner_id, tenant_key: tenancy.tenant_key, renter_id: req.user.id, listing_id: tenancy.listing_id, months: body.months, amount });
-    if (error) throw error;
-    const [firstName, ...rest] = String(me.full_name || '').trim().split(/\s+/);
-    const checkoutUrl = await chapaInitialize({
-      amount, txRef, email: me.contact_email || undefined, firstName: firstName || undefined, lastName: rest.join(' ') || undefined,
-      phone: normalizedPhone(me.phone_number) || undefined, title: 'Yenebet rent',
-      description: `Rent for ${body.months} month${body.months === 1 ? '' : 's'}`,
-      returnUrl: `${webOrigin(req)}/?payment=${txRef}#notif`,
-    });
-    res.status(201).json({ checkoutUrl, ref: txRef });
-  } catch (error) {
-    if (error?.detail) console.error('[yenebet] chapa initialize failed', { status: error.status, detail: error.detail });
-    next(error);
-  }
-});
-yenebetRouter.get('/me/rent/payments/:ref', async (req, res, next) => {
-  try {
-    const { data, error } = await supabaseAdmin.from('yenebet_rent_payments').select('tx_ref,status,months,amount').eq('tx_ref', req.params.ref).eq('renter_id', req.user.id).maybeSingle();
-    if (error) throw error;
-    if (!data) return fail(res, 404, 'Payment not found.', 'not_found');
-    const status = data.status === 'pending' ? await settleRentPayment(data.tx_ref) : data.status;
-    res.json({ ref: data.tx_ref, status, months: data.months, amount: Number(data.amount) });
-  } catch (error) { next(error); }
-});
-// Chapa redirects the browser's callback here and also posts webhooks; both are
-// only hints: the payment is always confirmed by asking Chapa directly.
-yenebetRouter.get('/payments/chapa/callback', async (req, res) => {
-  const ref = String(req.query.trx_ref || req.query.tx_ref || '');
-  if (ref) await settleRentPayment(ref).catch((error) => console.error('[yenebet] chapa callback failed', { code: error?.code || null }));
-  res.status(200).json({ ok: true });
-});
-yenebetRouter.post('/payments/chapa/webhook', async (req, res) => {
-  if (!chapaSignatureValid(req.rawBody || Buffer.from(''), [req.get('chapa-signature'), req.get('x-chapa-signature')])) return fail(res, 401, 'Unauthorized.', 'unauthorized');
-  const ref = String(req.body?.tx_ref || req.body?.trx_ref || '');
-  if (ref) await settleRentPayment(ref).catch((error) => console.error('[yenebet] chapa webhook failed', { code: error?.code || null }));
-  res.status(200).json({ ok: true });
-});
-async function settleRentPayment(txRef) {
-  const { data: payment, error } = await supabaseAdmin.from('yenebet_rent_payments').select('*').eq('tx_ref', txRef).maybeSingle();
-  if (error) throw error;
-  if (!payment || payment.status !== 'pending' || !chapaConfigured()) return payment?.status || 'pending';
-  let result;
-  try { result = await chapaVerify(txRef); } catch (verifyError) {
-    // Chapa answers 404/400 until the renter finishes checkout.
-    if (verifyError.status && verifyError.status < 500) return 'pending';
-    throw verifyError;
-  }
-  if (!result.paid) return 'pending';
-  if (result.currency !== 'ETB' || Math.abs(result.amount - Number(payment.amount)) > 0.01) {
-    await supabaseAdmin.from('yenebet_rent_payments').update({ status: 'failed', provider_ref: result.reference }).eq('id', payment.id).eq('status', 'pending');
-    console.error('[yenebet] chapa amount mismatch', { txRef });
-    return 'failed';
-  }
-  const paidAt = new Date();
-  const { data: claimed, error: claimError } = await supabaseAdmin.from('yenebet_rent_payments').update({ status: 'paid', provider_ref: result.reference, paid_at: paidAt.toISOString() }).eq('id', payment.id).eq('status', 'pending').select('id');
-  if (claimError) throw claimError;
-  if (!claimed?.length) return 'paid';
-  const tenant = await applyRentToWorkspace(payment, paidAt.getTime());
-  const amount = `ETB ${Number(payment.amount).toLocaleString('en-US')}`;
-  const months = `${payment.months} month${payment.months === 1 ? '' : 's'}`;
-  await notifyUser(payment.owner_id, {
-    type: 'rent_paid', title: 'Rent received',
-    body: `${tenant?.name || 'Your tenant'} paid ${amount} for ${months} through Yenebet.`,
-    data: { tenant_key: payment.tenant_key, listing_id: payment.listing_id, tx_ref: txRef }, dedupeKey: `rent_paid:${txRef}`,
-  }).catch((notifyError) => console.error('[yenebet] owner payment notice failed', { code: notifyError?.code || null }));
-  if (payment.renter_id) {
-    await notifyUser(payment.renter_id, {
-      type: 'rent_payment', title: 'Payment successful',
-      body: `You paid ${amount} for ${months}. Your landlord has been notified.`,
-      data: { tx_ref: txRef }, dedupeKey: `rent_payment:${txRef}`,
-    }).catch(() => {});
-  }
-  return 'paid';
-}
-// Records the payment in the owner's workspace and moves the next due date on.
-async function applyRentToWorkspace(payment, paidAt) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const record = await ownerState(payment.owner_id);
-    const state = { ...emptyOwnerState(), ...record.state };
-    const tenants = Array.isArray(state.tenants) ? state.tenants.map((t) => ({ ...t })) : [];
-    const tenant = tenants.find((t) => Number(t.id) === Number(payment.tenant_key));
-    if (!tenant) return null;
-    const from = Number(tenant.due) || paidAt;
-    tenant.payments = [...(Array.isArray(tenant.payments) ? tenant.payments : []), { ts: paidAt, amount: Number(payment.amount), months: payment.months, from, to: addMonths(from, payment.months), via: payment.via || 'chapa', ref: payment.tx_ref }].slice(-60);
-    tenant.due = addMonths(from, payment.months);
-    tenant.paid = true;
-    const { data, error } = await supabaseAdmin.from('yenebet_owner_states').update({ state: { ...state, tenants }, version: record.version + 1 }).eq('user_id', payment.owner_id).eq('version', record.version).select('user_id');
-    if (error) throw error;
-    if (data?.length) {
-      await supabaseAdmin.from('yenebet_tenancies').update({ due_at: new Date(tenant.due).toISOString() }).eq('owner_id', payment.owner_id).eq('tenant_key', payment.tenant_key);
-      return tenant;
-    }
-  }
-  console.error('[yenebet] rent payment could not be written to the workspace', { txRef: payment.tx_ref });
-  return null;
-}
-
 /* ---------- daily job (Vercel Cron): rent, contract and viewing reminders ---------- */
 const REMINDER_DEFAULTS = { pay: [3, 1, 0], con: [90, 60, 30, 15, 7, 3] };
 function reminderOffsets(sched, kind) {

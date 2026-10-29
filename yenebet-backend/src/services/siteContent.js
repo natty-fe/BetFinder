@@ -20,7 +20,7 @@ const DEFAULTS = {
     en: `# Before you pay anything
 • Never pay a deposit, booking fee or rent before you have seen the home in person and met the owner.
 • Yenebet never asks you for money to view a home. Anyone who does is not from Yenebet.
-• Pay rent in the app (Chapa), or get a signed receipt for every cash payment.
+• Get a signed receipt for every rent payment, and keep it.
 
 # Meeting the owner
 • Visit during the day and bring a friend or family member.
@@ -42,7 +42,7 @@ Stop, do not pay, and report the listing: tap Report listing on the home's page,
     am: `# ማንኛውንም ገንዘብ ከመክፈልዎ በፊት
 • ቤቱን በአካል ሳያዩና ባለቤቱን ሳያገኙ ቀብድ፣ የማስያዣ ክፍያ ወይም ኪራይ በፍጹም አይክፈሉ።
 • የኔቤት ቤት ለማሳየት ገንዘብ አይጠይቅም። የሚጠይቅ ሰው ከየኔቤት አይደለም።
-• ኪራይ በመተግበሪያው (በቻፓ) ይክፈሉ፤ ወይም ለእያንዳንዱ የጥሬ ገንዘብ ክፍያ የተፈረመ ደረሰኝ ይውሰዱ።
+• ለእያንዳንዱ የኪራይ ክፍያ የተፈረመ ደረሰኝ ይውሰዱ፤ ያስቀምጡትም።
 
 # ባለቤቱን ሲያገኙ
 • ቀን ላይ ይጎብኙ፤ ጓደኛ ወይም የቤተሰብ አባል ይዘው ይሂዱ።
@@ -85,7 +85,7 @@ Yenebet is a free platform that connects people who want to rent or buy a home i
 • Copy listings or data from Yenebet, or try to break or overload the service.
 
 # 5. Payments
-Rent paid in the app is processed by Chapa and goes to the owner. Yenebet does not charge renters a commission. Property sales are paid outside Yenebet and must follow Ethiopian law, including registration with the Documents Authentication and Registration Service.
+Yenebet does not take or hold any payments. Rent and deposits are paid directly between the renter and the owner, and Yenebet does not charge anyone a commission. Property sales are paid outside Yenebet and must follow Ethiopian law, including registration with the Documents Authentication and Registration Service.
 
 # 6. Reviews and reports
 Reviews must be honest and about a real experience. Yenebet may hide or remove listings, reviews or accounts that break these terms, and may suspend an account while a report is checked.
@@ -117,7 +117,7 @@ We may update these terms and will tell you in the app when we do. These terms f
 • ከየኔቤት ዝርዝሮችን ወይም መረጃን መቅዳት፣ ወይም አገልግሎቱን ለማበላሸት መሞከር።
 
 # 5. ክፍያዎች
-በመተግበሪያው የሚከፈል ኪራይ በቻፓ ተስተናግዶ ለባለቤቱ ይደርሳል። የኔቤት ከተከራዮች ኮሚሽን አይወስድም። የንብረት ሽያጭ ክፍያ ከየኔቤት ውጭ ይፈጸማል፤ የሰነዶች ማረጋገጫና ምዝገባን ጨምሮ የኢትዮጵያን ሕግ መከተል አለበት።
+የኔቤት ምንም ክፍያ አይቀበልም አይይዝምም። ኪራይና ቀብድ በቀጥታ በተከራዩና በባለቤቱ መካከል ይከፈላሉ፤ የኔቤት ከማንም ኮሚሽን አይወስድም። የንብረት ሽያጭ ክፍያ ከየኔቤት ውጭ ይፈጸማል፤ የሰነዶች ማረጋገጫና ምዝገባን ጨምሮ የኢትዮጵያን ሕግ መከተል አለበት።
 
 # 6. አስተያየቶችና ሪፖርቶች
 አስተያየቶች እውነተኛና በእውነተኛ ልምድ ላይ የተመሠረቱ መሆን አለባቸው። የኔቤት እነዚህን ውሎች የሚጥሱ ዝርዝሮችን፣ አስተያየቶችን ወይም መለያዎችን ሊደብቅ ወይም ሊያስወግድ፣ ሪፖርት እስኪጣራም መለያን ሊያግድ ይችላል።
@@ -135,7 +135,6 @@ We may update these terms and will tell you in the app when we do. These terms f
 • Account details: your name, phone number, email and password (the password is stored encrypted by our sign in provider).
 • What you add: listings, photos, messages, viewings, saved homes, reviews and reports.
 • Location: only when you tap Use my location. Your exact position is matched to an area on your device. If your device cannot tell, we use the approximate city of your internet connection. We do not store your exact location.
-• Payments: Chapa handles card and mobile money details. We keep the amount, date and reference.
 • Telegram: if you connect it, your Telegram chat ID, so the bot can message you.
 
 # How we use it
@@ -146,12 +145,12 @@ We may update these terms and will tell you in the app when we do. These terms f
 # Who sees what
 • Owners see the name and messages of people who contact them. Your phone number is shared only when you choose to share it.
 • Listings and owner names are public.
-• We use trusted providers to run the service: Supabase (database and sign in), Vercel (hosting), Chapa (payments), Brevo (email), Telegram (the bot) and AI providers (Google Gemini, Groq, OpenRouter) for the assistant. The assistant sees public listing data and your own question, never other people's private data.
+• We use trusted providers to run the service: Supabase (database and sign in), Vercel (hosting), Brevo (email), Telegram (the bot) and AI providers (Google Gemini, Groq, OpenRouter) for the assistant. The assistant sees public listing data and your own question, never other people's private data.
 • We never sell your data.
 
 # Your choices
 • Edit your profile at any time, disconnect Telegram, or turn notifications off.
-• Delete your account from your profile. Your listings, messages and saved homes are removed. Payment records we must keep by law are kept.
+• Delete your account from your profile. Your listings, messages and saved homes are removed. Records we must keep by law are kept.
 
 # Security
 Connections are encrypted and access to data is limited to what is needed. No system is perfect, so use a strong password and do not share it.
@@ -164,7 +163,6 @@ Questions or requests: yenebet@gmail.com`,
 • የመለያ መረጃ፦ ስምዎ፣ ስልክ ቁጥርዎ፣ ኢሜይልዎና የይለፍ ቃልዎ (የይለፍ ቃሉ በመግቢያ አገልግሎት አቅራቢያችን ተመስጥሮ ይቀመጣል)።
 • እርስዎ የሚያክሉት፦ ዝርዝሮች፣ ፎቶዎች፣ መልዕክቶች፣ የጉብኝት ቀጠሮዎች፣ የተቀመጡ ቤቶች፣ አስተያየቶችና ሪፖርቶች።
 • አካባቢ፦ አካባቢዬን ተጠቀም ሲሉ ብቻ። ትክክለኛ ቦታዎ በመሣሪያዎ ላይ ከአካባቢ ጋር ይዛመዳል። መሣሪያዎ ማወቅ ካልቻለ የኢንተርኔት ግንኙነትዎን ግምታዊ ከተማ እንጠቀማለን። ትክክለኛ ቦታዎን አናስቀምጥም።
-• ክፍያዎች፦ የካርድና የሞባይል ገንዘብ መረጃን ቻፓ ያስተናግዳል። እኛ መጠኑን፣ ቀኑንና ማጣቀሻውን እናስቀምጣለን።
 • ቴሌግራም፦ ካገናኙት፣ ቦቱ መልዕክት እንዲልክልዎ የቴሌግራም ቻት መለያዎ።
 
 # እንዴት እንጠቀምበታለን
@@ -175,12 +173,12 @@ Questions or requests: yenebet@gmail.com`,
 # ማን ምን ያያል
 • ባለቤቶች የሚያገኟቸውን ሰዎች ስምና መልዕክት ያያሉ። ስልክ ቁጥርዎ የሚጋራው እርስዎ ሲፈልጉ ብቻ ነው።
 • ዝርዝሮችና የባለቤቶች ስም ለሁሉም ይታያሉ።
-• አገልግሎቱን ለማስኬድ የታመኑ አቅራቢዎችን እንጠቀማለን፦ Supabase፣ Vercel፣ Chapa፣ Brevo፣ Telegram እና ለረዳቱ የAI አቅራቢዎች (Google Gemini፣ Groq፣ OpenRouter)። ረዳቱ የሕዝብ ዝርዝሮችንና የእርስዎን ጥያቄ ብቻ ያያል፤ የሌሎችን የግል መረጃ በፍጹም አያይም።
+• አገልግሎቱን ለማስኬድ የታመኑ አቅራቢዎችን እንጠቀማለን፦ Supabase፣ Vercel፣ Brevo፣ Telegram እና ለረዳቱ የAI አቅራቢዎች (Google Gemini፣ Groq፣ OpenRouter)። ረዳቱ የሕዝብ ዝርዝሮችንና የእርስዎን ጥያቄ ብቻ ያያል፤ የሌሎችን የግል መረጃ በፍጹም አያይም።
 • መረጃዎን በፍጹም አንሸጥም።
 
 # የእርስዎ ምርጫዎች
 • መገለጫዎን በማንኛውም ጊዜ ያስተካክሉ፣ ቴሌግራምን ያላቅቁ ወይም ማሳወቂያዎችን ያጥፉ።
-• መለያዎን ከመገለጫዎ ይሰርዙ። ዝርዝሮችዎ፣ መልዕክቶችዎና የተቀመጡ ቤቶችዎ ይወገዳሉ። በሕግ መያዝ ያለብን የክፍያ መዝገቦች ይቀመጣሉ።
+• መለያዎን ከመገለጫዎ ይሰርዙ። ዝርዝሮችዎ፣ መልዕክቶችዎና የተቀመጡ ቤቶችዎ ይወገዳሉ። በሕግ መያዝ ያለብን መዝገቦች ይቀመጣሉ።
 
 # ደህንነት
 ግንኙነቶች ተመስጥረዋል፤ የመረጃ ተደራሽነትም በሚያስፈልገው ብቻ የተገደበ ነው። ምንም ሥርዓት ፍጹም ስላልሆነ ጠንካራ የይለፍ ቃል ይጠቀሙ፤ ለማንም አያጋሩ።

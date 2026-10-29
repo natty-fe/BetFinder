@@ -51,7 +51,7 @@ function filter(){
 }
 function closeListing(l){
  if(l.mode!=='rent') return K.confirm('Mark as sold?','The listing is hidden from buyers. You can re-open it later.','Mark as sold').then(function(ok){ if(ok){ Y.upd(l.id,{status:'sold'}); K.toast('Marked as sold'); render(); } });
- return K.dialog({title:'Mark as rented?',text:'Record the tenant to track rent and contract dates, and let them pay rent in Yenebet.',ok:'Record the tenant',extra:{label:'Just mark as rented',value:'only'}})
+ return K.dialog({title:'Mark as rented?',text:'Record the tenant to track rent and contract dates.',ok:'Record the tenant',extra:{label:'Just mark as rented',value:'only'}})
   .then(function(v){ if(v.choice==='only'){ Y.upd(l.id,{status:'rented'}); K.toast('Marked as rented'); render(); return; } Y.tab.leads='tenants'; Y.addTenantFor=l.id; K.go('oleads'); },function(){});
 }
 document.addEventListener('click',function(e){

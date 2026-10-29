@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="169";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="170";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -677,11 +677,8 @@ window.YB_API=(function(){
   ownerLive:function(){ return req('GET','/owner/live'); },
   leadStatus:function(id,status){ return req('PATCH','/owner/leads/'+e(id),{status:status}); },
   uploadPhoto:function(dataUrl){ return req('POST','/owner/photos',{data:dataUrl}).then(function(r){ return r.url; }); },
-  ownerPayments:function(){ return req('GET','/owner/payments').then(function(r){ return (r&&r.items)||[]; }); },
-  /* rent paid through Yenebet (Chapa) */
+  /* the renter's rent, as recorded by their landlord (Yenebet takes no payments) */
   myRent:function(){ return req('GET','/me/rent'); },
-  payRent:function(id,months){ return req('POST','/me/rent/'+e(id)+'/pay',{months:months}); },
-  rentPayment:function(ref){ return req('GET','/me/rent/payments/'+e(ref)); },
   /* Google accounts add a phone number and password before using the app */
   completeSignup:function(p){ return req('POST','/me/complete-signup',p).then(sess).then(function(r){ return (r&&r.user)||r; }); }
  };
@@ -1382,6 +1379,8 @@ window.ybEn=function(el){
 };
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
+/* v170: no payments in Yenebet */
+(function(){ var add={"Record the tenant to track rent and contract dates.":"ኪራይና የውል ቀኖችን ለመከታተል ተከራዩን ይመዝግቡ።","Record a tenant to track rent and contract dates.":"ኪራይና የውል ቀኖችን ለመከታተል ተከራይ ይመዝግቡ።","They see their rent and due date in Yenebet with this number.":"በዚህ ቁጥር ኪራያቸውንና የመክፈያ ቀኑን በየኔቤት ያያሉ።","Your landlord tracks your rent in Yenebet. Pay them directly and ask for a receipt.":"አከራይዎ ኪራይዎን በየኔቤት ይከታተላሉ። በቀጥታ ይክፈሏቸው፤ ደረሰኝም ይጠይቁ።","Cash or bank":"በጥሬ ገንዘብ ወይም በባንክ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v168 */
 (function(){ var add={"Problems":"ችግሮች","Policies":"ፖሊሲዎች"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v167 */
@@ -1724,7 +1723,7 @@ var PERF='.yb-orbs i{filter:none!important;animation:none!important}'+'html:root
 var UNIFY='html[data-theme=light]:root{--bg:#F1F7FD;--bg2:#E6F0FA;--sky:#D8E8F6;--s1:rgba(255,255,255,.92);--s2:rgba(247,251,255,.96);--bd:rgba(20,70,120,.13);--bd2:rgba(20,70,120,.28);--tx:#0C2540;--tx2:#26425F;--mu:#58728D;--pn:255,255,255;--dk:255,255,255;--wh:20,70,120;--sh:25,80,140;--shd:25,80,140;--vg:226,240,252;--pb:#F8F9FB;--pp:#FFFFFF;--pl:rgba(11,27,46,.10);--hdr:rgba(248,249,251,.88)}html:root body>div:first-of-type:has(>.fx){background:radial-gradient(900px 480px at 85% -10%,rgba(var(--acr),.10),transparent 70%),var(--pb)!important}html:root:has(.fx),html:root:has(.fx) body{background:var(--pb)!important}html:root .fx::before,html:root .fx::after,html:root .fx>svg,html:root .fx i,html:root .fx u{display:none!important}html:root :is(b,strong){color:var(--act)}html:root:root:root:root [style*=\"#2F8F6B\"],html:root [style*=\"#3FAE86\"]{background:linear-gradient(160deg,color-mix(in srgb,var(--acd,var(--ac)) 78%,#000),color-mix(in srgb,var(--acd,var(--ac)) 38%,#000))!important}html:root:root:root:root [style*=\"#27775A\"]{background:linear-gradient(160deg,color-mix(in srgb,var(--acd,var(--ac)) 68%,#000),color-mix(in srgb,var(--acd,var(--ac)) 30%,#000))!important}html:root:root:root:root [style*=\"#1F6A50\"]{background:linear-gradient(160deg,color-mix(in srgb,var(--acd,var(--ac)) 58%,#000),color-mix(in srgb,var(--acd,var(--ac)) 24%,#000))!important}html:root:root:root:root [style*=\"height:170px\"]{background:radial-gradient(420px 220px at 18% 10%,rgba(255,255,255,.45),transparent 70%),linear-gradient(135deg,var(--acl,var(--ac)) 0%,var(--ac) 48%,var(--acd,var(--ac)) 100%)!important}html:root:root:root:root .av{background:linear-gradient(160deg,var(--acl,var(--ac)),var(--acd,var(--ac)))!important;color:var(--onac)}html:root :is(.card .price,.yb-price){color:var(--act)}html:root :is(.btn.p,.chip.sel,.day.sel,.act button.p,.seg button[aria-pressed=true],.tabs button[aria-pressed=true],.btn-gold,[style*=\"background:var(--ac)\"]){background-image:linear-gradient(180deg,var(--acl,var(--ac)),var(--ac))!important;background-color:var(--ac)!important;color:var(--onac)!important;border-color:var(--ac)!important}';
 var DARK2='html[data-theme=dark]:root{--bg:#0D0E12;--bg2:#13151B;--sky:#171A22;--s1:#14161C;--s2:#1C1F28;--bd:#292D38;--bd2:#3B4150;--tx:#F4F1EA;--tx2:#D6D2C8;--mu:#A39F96;--pn:20,22,28;--dk:10,11,14;--vg:4,5,8;--pb:#101218;--pp:rgba(255,255,255,.05);--pl:rgba(255,255,255,.09);--hdr:rgba(13,14,18,.80)}html[data-theme=dark] body::before{filter:blur(8px) brightness(.78) saturate(.9)!important}html[data-theme=dark] body::after{background:linear-gradient(180deg,rgba(8,9,13,.22),rgba(8,9,13,.52))!important}html[data-theme=dark]:root .fx::before{filter:blur(8px) brightness(.78) saturate(.9)!important}html[data-theme=dark]:root .fx::after{background:linear-gradient(180deg,rgba(8,9,13,.22),rgba(8,9,13,.52))!important}';
 var PHN="";/* v129: the old rule that hid the "Photo coming soon" label (and drew a viewfinder over the hut picture) is gone - the new quiet placeholder shows its own small label */
-var HEARTFILL='html .heart[style*=\"#FF8A80\"] svg,html .heart[style*=\"rgba(58,27,25\"] svg,html .heart[aria-pressed=true] svg,html .heart.on svg,html [data-yb-fav][aria-pressed=true] svg{fill:#E53935!important;stroke:#E53935!important;transition:fill .2s ease,stroke .2s ease,transform .2s ease}html .heart[style*=\"#FF8A80\"] svg path,html .heart[style*=\"rgba(58,27,25\"] svg path,html .heart[aria-pressed=true] svg path,html .heart.on svg path,html [data-yb-fav][aria-pressed=true] svg path{fill:#E53935!important;stroke:#E53935!important}';
+var HEARTFILL='html .heart[style*=\"#FF8A80\"] svg,html .heart[style*=\"rgba(58,27,25\"] svg,html .heart[aria-pressed=true] svg,html .heart.on svg,html [data-yb-fav][aria-pressed=true] svg{fill:#E53935!important;stroke:#E53935!important;transition:fill .2s ease,stroke .2s ease,transform .2s ease}html .heart[style*=\"#FF8A80\"] svg path,html .heart[style*=\"rgba(58,27,25\"] svg path,html .heart[aria-pressed=true] svg path,html .heart.on svg path,html [data-yb-fav][aria-pressed=true] svg path{fill:#E53935!important;stroke:#E53935!important}/* v170: cards stay still (no tilt or zoom on hover, no pop after liking) */html body .card:hover,html body .card:nth-child(3n):hover,html body .g:hover{transform:none!important}html body .heart.yb-fav-pop svg{animation:none!important}';
 var GLASS_HEADER='html body #ybH{position:sticky!important;top:0!important;z-index:50!important;isolation:isolate!important;background:rgba(255,255,255,.34)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.55)!important;box-shadow:0 10px 30px -16px rgba(20,30,50,.28)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;backdrop-filter:blur(22px) saturate(180%)!important}html body #ybH .hb{background:transparent!important;border-color:transparent!important;box-shadow:none!important}html[data-theme=dark] body #ybH{background:rgba(22,24,32,.38)!important;border-bottom-color:rgba(255,255,255,.14)!important;box-shadow:0 10px 30px -16px rgba(0,0,0,.6)!important}html body #ybH .mm{background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(22px) saturate(180%)!important;backdrop-filter:blur(22px) saturate(180%)!important}html[data-theme=dark] body #ybH .mm{background:rgba(22,24,32,.82)!important}@media(max-width:700px){html body #ybH{top:0!important;border-radius:0!important}}';
 function ybDark2(win){ try{ var d=win.document; if(!d.head||d.getElementById('yb-dark2')) return; var st=d.createElement('style'); st.id='yb-dark2'; st.textContent=PERF+DARK2+UNIFY+GLASS_HEADER+PHN+HEARTFILL; d.head.appendChild(st); }catch(e){} }
 function ybToastUX(win){try{
@@ -2123,8 +2122,8 @@ window.ybTour=(function(){
            am:['አንድ በአንድ','በደረጃዎቹ መካከል «ቀጣይ» እና «ተመለስ»ን ይጠቀሙ። ከማተምዎ በፊት የጎደለውን ዝርዝሩ ያሳያል። ብዙ ፎቶ ብዙ ተመልካች ያመጣል።']};
  TX.o2={en:['My listings','Every listing shows its views, saves and inquiries for the last 7 days. Edit it, pause it or mark it rented here; the ⋯ button holds the rest.','Tap “My listings”'],
         am:['የእኔ ዝርዝሮች','እያንዳንዱ ዝርዝር ያለፉት 7 ቀናት ዕይታ፣ ቁጠባና ጥያቄ ያሳያል። እዚህ ያስተካክሉ፣ ያቁሙ ወይም እንደተከራየ ያመልክቱ፤ ሌሎቹ በ ⋯ ቁልፍ ውስጥ ናቸው።','«የእኔ ዝርዝሮች»ን ይንኩ']};
- TX.o3={en:['Contacts & tenants','Renters and buyers who message you or book a viewing appear here by themselves. Record your tenants to track rent: tenants with a Yenebet account can pay rent in the app, and you are notified when they do.','Tap “Contacts & tenants”'],
-        am:['ደንበኞችና ተከራዮች','መልዕክት የሚልኩልዎ ወይም ጉብኝት የሚይዙ ተከራዮችና ገዢዎች እዚህ በራሳቸው ይታያሉ። ኪራይ ለመከታተል ተከራዮችዎን ይመዝግቡ፤ የየኔቤት መለያ ያላቸው ተከራዮች በመተግበሪያው ኪራይ መክፈል ይችላሉ፣ ሲከፍሉም ይነገርዎታል።','«ደንበኞችና ተከራዮች»ን ይንኩ']};
+ TX.o3={en:['Contacts & tenants','Renters and buyers who message you or book a viewing appear here by themselves. Record your tenants to track rent, and you are reminded before each rent day and before contracts end.','Tap “Contacts & tenants”'],
+        am:['ደንበኞችና ተከራዮች','መልዕክት የሚልኩልዎ ወይም ጉብኝት የሚይዙ ተከራዮችና ገዢዎች እዚህ በራሳቸው ይታያሉ። ኪራይ ለመከታተል ተከራዮችዎን ይመዝግቡ፤ ከእያንዳንዱ የኪራይ ቀንና ውል ከማብቃቱ በፊት ይታወስዎታል።','«ደንበኞችና ተከራዮች»ን ይንኩ']};
  TX.o5={en:['Notifications','Rent due, payments received, contracts ending and viewings coming up. Tap a notification to open what it is about. Connect Telegram in your profile to get them on your phone too.','Tap “Notifications”'],
         am:['ማሳወቂያዎች','የደረሰ ኪራይ፣ የተቀበሉት ክፍያ፣ የሚያበቁ ውሎችና የሚመጡ ጉብኝቶች። ስለሚመለከተው ለመክፈት ማሳወቂያውን ይንኩ። በስልክዎም እንዲደርስዎ በመገለጫዎ ቴሌግራምን ያገናኙ።','«ማሳወቂያዎች»ን ይንኩ']};
  TX.o6={en:['Profile','Manage your account and preferences. Next, let’s set the language and theme.','Tap Profile to open it'],
@@ -3595,21 +3594,7 @@ window.ybFinishSetup=function(user){
   });
  });
 };
-/* back from Chapa checkout: confirm the payment and say so */
-window.ybPaymentReturn=function(){
- var ref=null; try{ ref=new URLSearchParams(location.search).get('payment'); }catch(e){}
- if(!ref) return;
- try{ var u=new URL(location.href); u.searchParams.delete('payment'); history.replaceState(history.state,'',u.pathname+u.search+u.hash); }catch(e){}
- if(!YB_API.live||!YB_API.hasSession()) return;
- var tries=0;
- (function check(){ YB_API.rentPayment(ref).then(function(r){
-  if(r.status==='paid'){ ybNote((window.LANG==='am'?'ክፍያው ተሳክቷል። አከራይዎ ተነግሯቸዋል። ':'Payment successful. Your landlord has been notified. ')+'ETB '+Number(r.amount).toLocaleString('en-US'),'ok'); try{ window.ybRentRefresh&&ybRentRefresh(); }catch(e){} }
-  else if(r.status==='failed') ybNote(window.LANG==='am'?'ክፍያው አልተሳካም። ምንም ገንዘብ አልተቀነሰም።':'The payment did not go through. No rent was recorded.');
-  else if(++tries<5) setTimeout(check,3000);
-  else ybNote(window.LANG==='am'?'ክፍያዎ ገና እየተረጋገጠ ነው። ሲጠናቀቅ እናሳውቅዎታለን።':'Your payment is still being confirmed. We will notify you when it is done.');
- },function(){}); })();
-};
-/* renters whose landlord recorded their phone number see their rent here and can pay it through Yenebet */
+/* renters whose landlord recorded their phone number see their rent and due date here (paying happens outside Yenebet) */
 window.ybRentCard=function(win){
  try{
   if(CUR!=='notif'||ybIsOwner()||!YB_API.live||!YB_API.hasSession()) return;
@@ -3622,15 +3607,10 @@ window.ybRentCard=function(win){
   function fd(ts){ try{ return new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(window.ybEC?' · '+ybEC.str(new Date(ts),true):''); }catch(e){ return ''; } }
   function paint(r){
    var items=(r&&r.items)||[]; box.hidden=!items.length; if(!items.length) return;
-   box.innerHTML='<h2 style="margin:0 0 4px;font-size:18px;font-weight:800">Your rent</h2><div style="font-size:14px;color:var(--mu)">'+(r.available?'Pay your rent here. Your landlord is notified as soon as the payment goes through.':'Your landlord tracks your rent in Yenebet.')+'</div>'
+   box.innerHTML='<h2 style="margin:0 0 4px;font-size:18px;font-weight:800">Your rent</h2><div style="font-size:14px;color:var(--mu)">'+'Your landlord tracks your rent in Yenebet. Pay them directly and ask for a receipt.'+'</div>'
     +items.map(function(t,i){ var dd=day(t.dueAt), st=dd<0?'Overdue by '+(-dd)+' day'+(dd===-1?'':'s'):dd===0?'Due today':'Due in '+dd+' day'+(dd===1?'':'s');
      return '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--bd)"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b style="font-size:15px">'+ybEsc(t.title)+'</b><div style="font-size:13.5px;color:var(--mu)">'+ybEsc(t.owner)+' · '+etb(t.rent)+' / month · '+fd(t.dueAt)+'</div></div><span style="padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:'+(dd<0?'rgba(229,96,79,.16);color:var(--bad,#E5604F)':dd<=3?'rgba(240,170,60,.17);color:var(--warn,#C98A1B)':'rgba(var(--acr),.14);color:var(--act)')+'">'+st+'</span></div>'
-      +(r.available?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><select data-m="'+i+'" aria-label="Months to pay" style="min-height:42px;border-radius:12px;border:1px solid var(--bd2);background:transparent;color:inherit;font:700 14px Manrope,sans-serif;padding:0 10px">'+[1,2,3,6,12].map(function(m){ return '<option value="'+m+'">'+m+' month'+(m>1?'s':'')+' · '+etb(t.rent*m)+'</option>'; }).join('')+'</select><button type="button" data-pay="'+i+'" style="min-height:42px;padding:0 18px;border-radius:999px;border:0;background:var(--ac);color:var(--onac,#04201A);font:800 14px Manrope,sans-serif;cursor:pointer">Pay with Chapa</button><small style="color:var(--mu)">telebirr, CBE Birr, M-Pesa or card</small></div>':'')
-      +(t.payments.length?'<div style="margin-top:10px;font-size:13px;color:var(--mu)">Last payment: '+etb(t.payments[0].amount)+' on '+fd(t.payments[0].paidAt)+'</div>':'')+'</div>'; }).join('');
-   [].forEach.call(box.querySelectorAll('[data-pay]'),function(b){ b.onclick=function(){
-    var i=+b.getAttribute('data-pay'), m=+box.querySelector('[data-m="'+i+'"]').value; b.disabled=true; b.textContent='Opening Chapa…';
-    YB_API.payRent(items[i].id,m).then(function(x){ window.top.location.href=x.checkoutUrl; },function(er){ b.disabled=false; b.textContent='Pay with Chapa'; ybNote(er.message||'Payment could not start. Please try again.'); });
-   }; });
+      +((t.payments||[]).length?'<div style="margin-top:10px;font-size:13px;color:var(--mu)">Last payment: '+etb(t.payments[0].amount)+' on '+fd(t.payments[0].paidAt)+'</div>':'')+'</div>'; }).join('');
    try{ if(window.ybAttach) trWin(win); }catch(e){}
   }
   window.ybRentRefresh=function(){ YB_API.myRent().then(paint,function(){}); };
@@ -3660,7 +3640,7 @@ window.__YB_OAUTH_CALLBACK=null;
   go('landing',true);
  });
 })();
-(function(){ var start=function(){ go((location.hash||'#landing').slice(1),true); setTimeout(ybPaymentReturn,400); }; if(window.__YB_OAUTH_CALLBACK){ return; } if(YB_API.live){ YB_LIVE.boot().then(start,start); } else start(); })();
+(function(){ var start=function(){ go((location.hash||'#landing').slice(1),true); }; if(window.__YB_OAUTH_CALLBACK){ return; } if(YB_API.live){ YB_LIVE.boot().then(start,start); } else start(); })();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"I want to": "ፈልጌያለሁ", "Buy instead": "በምትኩ ግዢ", "Rent instead": "በምትኩ ኪራይ", "Rent out instead": "በምትኩ አከራይ", "Sell instead": "በምትኩ ሽጥ", "For rent instead": "በምትኩ ለኪራይ", "For sale instead": "በምትኩ ለሽያጭ", "Location": "አካባቢ", "Home details": "የቤቱ ዝርዝር", "Order": "ቅደም ተከተል", "Budget": "በጀት", "READY TO MOVE IN FROM": "መግባት የሚቻልበት ቀን", "Only rent terms are shown.": "የኪራይ ውሎች ብቻ ይታያሉ።", "Only sale terms are shown.": "የሽያጭ ውሎች ብቻ ይታያሉ።", "Rooms and size, then how it is finished.": "ክፍሎችና መጠን፣ ከዚያ የአጨራረስ ሁኔታ።"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t)}}catch(e){}},50)})();
 
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){if(!I18N.dict['Sort by'])I18N.dict['Sort by']='ደርድር በ';clearInterval(t)}}catch(e){}},50)})();

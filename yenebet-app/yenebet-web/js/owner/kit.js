@@ -110,7 +110,7 @@ K.receipt=function(t,p){
   +'<h1>Rent receipt</h1><div class="m">Yenebet · '+K.esc(f(p.ts))+(p.ref?' · Ref '+K.esc(p.ref):'')+'</div><table>'
   +'<tr><td>Received from</td><td>'+K.esc(t.name)+'</td></tr><tr><td>Property</td><td>'+K.esc(K.T(l))+'</td></tr>'
   +'<tr><td>Period</td><td>'+K.esc(f(p.from))+' – '+K.esc(f(p.to))+' ('+K.plu(p.months,'month')+')</td></tr>'
-  +'<tr><td>Amount</td><td>'+K.esc(K.etb(p.amount))+'</td></tr><tr><td>Paid by</td><td>'+(p.via==='chapa'?'Chapa (online)':'Cash / transfer recorded by the owner')+'</td></tr>'
+  +'<tr><td>Amount</td><td>'+K.esc(K.etb(p.amount))+'</td></tr><tr><td>Paid by</td><td>'+(p.via==='chapa'?'Online':'Cash / transfer recorded by the owner')+'</td></tr>'
   +'<tr><td>Received by</td><td>'+K.esc(u.fullName||u.name||'Owner')+'</td></tr></table><button onclick="print()">Print</button></body></html>');
  w.document.close();
 };

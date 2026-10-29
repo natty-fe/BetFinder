@@ -48,13 +48,6 @@ const envSchema = z.object({
   TELEGRAM_WEBHOOK_SECRET: z.string().min(16).optional(),
   TELEGRAM_WEBHOOK_URL: z.string().url().optional(),
   GOOGLE_OAUTH_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
-  // Public URL of this API (e.g. https://yenebet-api.vercel.app). Payment
-  // providers call back to it, so rent payments need it.
-  YENEBET_API_ORIGIN: z.string().url().optional(),
-  // Chapa (https://developer.chapa.co). Test keys start with CHASECK_TEST-.
-  CHAPA_SECRET_KEY: z.string().min(1).optional(),
-  // The "Secret hash" set in the Chapa dashboard webhook settings.
-  CHAPA_WEBHOOK_SECRET: z.string().min(1).optional(),
   // Vercel Cron sends "Authorization: Bearer <CRON_SECRET>".
   CRON_SECRET: z.string().min(16).optional(),
 });
