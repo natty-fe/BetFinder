@@ -7,7 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
-import { supabaseAdmin } from '../config/supabaseAdmin.js';
+import { sessionClient, supabaseAdmin } from '../config/supabaseAdmin.js';
 import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { chapaConfigured, chapaInitialize, chapaSignatureValid, chapaVerify } from '../services/chapa.js';
 import { aiChat, aiConfigured } from '../services/ai.js';
@@ -55,7 +55,7 @@ function webOrigin(req) {
 async function freshSession(userId, password) {
   const { data: authData, error } = await supabaseAdmin.auth.admin.getUserById(userId);
   if (error) throw error;
-  const login = await supabaseAdmin.auth.signInWithPassword({ email: authData.user.email, password });
+  const login = await sessionClient().auth.signInWithPassword({ email: authData.user.email, password });
   if (login.error || !login.data.session) throw login.error ?? new Error('Could not sign in after the password change.');
   return login.data.session;
 }
@@ -1006,7 +1006,7 @@ yenebetRouter.post('/auth/signin', async (req, res, next) => {
     const body = parse(z.object({ id: z.string().trim().min(3), password: z.string().min(1) }), req.body, res); if (!body) return;
     const email = await authEmailForIdentifier(body.id);
     if (!email) return fail(res, 401, 'Email or password is incorrect.', 'bad_credentials');
-    const { data, error } = await supabaseAdmin.auth.signInWithPassword({ email, password: body.password });
+    const { data, error } = await sessionClient().auth.signInWithPassword({ email, password: body.password });
     if (error || !data.session) return fail(res, 401, 'Email or password is incorrect.', 'bad_credentials');
     res.json(sessionResponse(data.session, await webUser(data.user.id)));
   } catch (error) { next(error); }
@@ -1246,13 +1246,13 @@ yenebetRouter.post('/auth/signup', async (req, res, next) => {
       if (error) throw error;
       await supabaseAdmin.from('yenebet_telegram_challenges').update({ consumed_at: new Date().toISOString() }).eq('id', verifiedTelegram.id);
     }
-    const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({ email: authEmail, password: body.password });
+    const { data: sessionData, error: sessionError } = await sessionClient().auth.signInWithPassword({ email: authEmail, password: body.password });
     if (sessionError || !sessionData.session) throw sessionError ?? new Error('Account was created but could not sign in.');
     res.status(201).json(sessionResponse(sessionData.session, await webUser(created.user.id)));
   } catch (error) { next(error); }
 });
 yenebetRouter.post('/auth/refresh', async (req, res, next) => {
-  try { const body = parse(z.object({ refreshToken: z.string().min(1) }), req.body, res); if (!body) return; const { data, error } = await supabaseAdmin.auth.refreshSession({ refresh_token: body.refreshToken }); if (error || !data.session) return fail(res, 401, 'Your session has ended. Please sign in again.', 'invalid_token'); res.json(sessionResponse(data.session, await webUser(data.user.id))); } catch (error) { next(error); }
+  try { const body = parse(z.object({ refreshToken: z.string().min(1) }), req.body, res); if (!body) return; const { data, error } = await sessionClient().auth.refreshSession({ refresh_token: body.refreshToken }); if (error || !data.session) return fail(res, 401, 'Your session has ended. Please sign in again.', 'invalid_token'); res.json(sessionResponse(data.session, await webUser(data.user.id))); } catch (error) { next(error); }
 });
 yenebetRouter.post('/auth/signout', async (req, res) => { res.status(204).end(); });
 yenebetRouter.post('/auth/password/forgot', async (req, res, next) => {
@@ -1457,7 +1457,7 @@ async function createChatNotification(threadId, senderId, messageId) {
     console.error('[yenebet] chat notification creation failed', error);
   }
 }
-async function passwordMatches(userId, password) { const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId); if (error || !data.user?.email) return false; const login = await supabaseAdmin.auth.signInWithPassword({ email: data.user.email, password }); return !login.error && !!login.data.session; }
+async function passwordMatches(userId, password) { const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId); if (error || !data.user?.email) return false; const login = await sessionClient().auth.signInWithPassword({ email: data.user.email, password }); return !login.error && !!login.data.session; }
 function normalizedPhone(phone) {
   const digits = String(phone ?? '').replace(/\D/g, '');
   if (digits.startsWith('251') && digits.length === 12) return `0${digits.slice(3)}`;

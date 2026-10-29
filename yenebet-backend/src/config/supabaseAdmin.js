@@ -15,3 +15,13 @@ export const supabaseAdmin = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE
     persistSession: false,
   },
 });
+
+// Signing a person in stores their session on the client that did it, and
+// supabase-js then sends that user's token instead of the service key. Never
+// do that on supabaseAdmin: every sign-in, refresh or password check gets its
+// own short-lived client, so the admin client always acts as the service role.
+export function sessionClient() {
+  return createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY || env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+}
