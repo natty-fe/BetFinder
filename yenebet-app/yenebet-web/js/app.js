@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="171";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="172";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -280,7 +280,7 @@ function cardHTML(h){
 window.YB_SIDE={manual:null};
 /* ---------- location picker (sign up + profile): detect automatically, or choose by dropdowns / on the map ---------- */
 window.YB_COORDS={
- "Addis Ababa|Addis Ketema":[9.035,38.735],"Addis Ababa|Akaky Kaliti":[8.88,38.77],"Addis Ababa|Arada":[9.035,38.75],"Addis Ababa|Bole":[8.981,38.758],"Addis Ababa|Gullele":[9.06,38.73],"Addis Ababa|Kirkos":[9.015,38.769],"Addis Ababa|Kolfe Keranio":[9.01,38.70],"Addis Ababa|Lemi Kura":[9.0,38.87],"Addis Ababa|Lideta":[9.01,38.73],"Addis Ababa|Nifas Silk-Lafto":[8.95,38.73],"Addis Ababa|Yeka":[9.03,38.80],
+ "Addis Ababa|Addis Ketema":[9.033,38.731],"Addis Ababa|Akaky Kaliti":[8.866,38.787],"Addis Ababa|Arada":[9.037,38.752],"Addis Ababa|Bole":[8.985,38.808],"Addis Ababa|Gullele":[9.07,38.735],"Addis Ababa|Kirkos":[9.008,38.76],"Addis Ababa|Kolfe Keranio":[9.02,38.69],"Addis Ababa|Lemi Kura":[9.025,38.88],"Addis Ababa|Lideta":[9.012,38.733],"Addis Ababa|Nifas Silk-Lafto":[8.96,38.74],"Addis Ababa|Yeka":[9.05,38.82],
  "Dire Dawa|Dire Dawa":[9.60,41.86],"Oromia|Adama":[8.54,39.27],"Oromia|Ambo":[8.98,37.85],"Oromia|Asella":[7.95,39.13],"Oromia|Bishoftu":[8.75,38.98],"Oromia|Burayu":[9.07,38.65],"Oromia|Jimma":[7.67,36.83],"Oromia|Nekemte":[9.09,36.55],"Oromia|Sebeta":[8.91,38.62],"Oromia|Shashamane":[7.20,38.60],
  "Amhara|Bahir Dar":[11.59,37.39],"Amhara|Debre Birhan":[9.68,39.53],"Amhara|Debre Markos":[10.33,37.73],"Amhara|Dessie":[11.13,39.63],"Amhara|Gondar":[12.60,37.47],"Amhara|Kombolcha":[11.08,39.73],
  "Tigray|Adigrat":[14.28,39.46],"Tigray|Axum":[14.12,38.72],"Tigray|Mekelle":[13.50,39.47],"Tigray|Shire":[14.10,38.28],
@@ -369,7 +369,7 @@ window.ybLoc=(function(){
  function nm(s){ return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/sub[\s-]?city|kifle ketema|woreda|special zone|zone|town|city/g,' ').replace(/[^a-z]+/g,' ').trim(); }
  function regionOf(sub){ var R=window.LOCS||{}; for(var r in R){ if(R[r].subs.indexOf(sub)>-1) return r; } return null; }
  function matchAddress(a,lat,lng){
-  var R=window.LOCS||{}, fields=[a.city_district,a.suburb,a.borough,a.town,a.city,a.municipality,a.county,a.state_district];
+  var R=window.LOCS||{}, fields=[a.county,a.city_district,a.borough,a.town,a.city,a.municipality,a.suburb,a.state_district];
   for(var i=0;i<fields.length;i++){ var f=nm(fields[i]); if(!f) continue;
    for(var r in R){ for(var j=0;j<R[r].subs.length;j++){ var s=R[r].subs[j]; if(f===nm(s)) return {region:r,sub:s}; } }
    for(var k in ALIAS){ if((' '+f+' ').indexOf(' '+k+' ')>-1){ var sub=ALIAS[k], reg=regionOf(sub); if(reg) return {region:reg,sub:sub}; } }
@@ -392,13 +392,22 @@ window.ybLoc=(function(){
  function ipGeo(){ try{ if(!window.YB_API||!YB_API.live) return Promise.reject(new Error('demo')); return YB_API.request('GET','/geo').then(function(g){ if(!g||!g.found) throw new Error('unknown'); return {coords:{latitude:+g.lat,longitude:+g.lng,accuracy:15000},approx:true}; }); }catch(e){ return Promise.reject(e); } }
  function geo(ok,bad){
   var nav=null; try{ nav=navigator; }catch(e){}
-  var done=false;
-  if(!nav||!nav.geolocation){ ipGeo().then(function(p){ if(!done){ done=true; ok(p); } },function(){ if(!done){ done=true; bad(0); } }); return function(){ done=true; }; }
-  /* the device could not tell (PCs without GPS, location services off): use the approximate city from the server.
-     A refusal (code 1) is respected and not worked around. */
-  function fallback(code){ if(done) return; if(code===1){ done=true; bad(1); return; } ipGeo().then(function(p){ if(!done){ done=true; ok(p); } },function(){ if(!done){ done=true; bad(code); } }); }
-  try{ nav.geolocation.getCurrentPosition(function(p){ if(!done){ done=true; ok(p); } },function(e){ fallback(e&&e.code||2); },{enableHighAccuracy:true,timeout:9000,maximumAge:300000}); }catch(e){ fallback(2); }
-  return function(){ done=true; };
+  var done=false, best=null, wid=null, t1=0, t2=0, lastCode=2;
+  function ip(code){ ipGeo().then(function(p){ if(!done){ done=true; ok(p); } },function(){ if(!done){ done=true; bad(code); } }); }
+  if(!nav||!nav.geolocation){ ip(0); return function(){ done=true; }; }
+  function stop(){ try{ if(wid!=null) nav.geolocation.clearWatch(wid); }catch(e){} clearTimeout(t1); clearTimeout(t2); }
+  /* v172: phones need time for GPS. Take the most accurate reading within 20 seconds (stop early once it is within 60 m).
+     Only when the device gives nothing at all, use the approximate city of the connection. A refusal (code 1) is respected. */
+  function finish(){ if(done) return; stop(); if(best){ done=true; ok(best); } else ip(lastCode); }
+  function take(p){ if(done||!p||!p.coords) return; if(!best||(p.coords.accuracy||1e9)<(best.coords.accuracy||1e9)) best=p;
+   if((best.coords.accuracy||1e9)<=60) return finish();
+   if(!t2) t2=setTimeout(finish,(best.coords.accuracy||1e9)<=500?3000:6000); }
+  var errs=0;
+  function err(e){ lastCode=(e&&e.code)||2; if(lastCode===1&&!done){ done=true; stop(); bad(1); return; } if(++errs>=2&&!best) finish(); /* both requests say the device cannot tell: do not wait */ }
+  try{ wid=nav.geolocation.watchPosition(take,err,{enableHighAccuracy:true,maximumAge:0,timeout:20000}); }catch(e){}
+  try{ nav.geolocation.getCurrentPosition(take,err,{enableHighAccuracy:false,maximumAge:0,timeout:10000}); }catch(e){}
+  t1=setTimeout(finish,20000);
+  return function(){ done=true; stop(); };
  }
  function mount(doc,host,opts){
   opts=opts||{};
@@ -415,7 +424,7 @@ window.ybLoc=(function(){
   var $=function(s){return host.querySelector(s);};
   var el={opts:host.querySelectorAll('.yl-opt'),scan:$('.yl-scan'),st:$('.yl-st'),err:$('.yl-err'),e:$('[data-e]'),man:$('.yl-man'),dd:$('.yl-dd'),mp:$('.yl-mp'),box:$('.yl-mapbox'),res:$('.yl-res'),r:$('[data-r]'),v:$('[data-v]'),reg:$('[data-s=region]'),sub:$('[data-s=sub]'),sl:$('[data-l]'),zoom:$('[data-a=zoom]'),hint:$('[data-hint]')};
   var val=null, tab='dd', view='country', timers=[], cancel=null, token=0, busy=false;
-  var VIA={auto:'Detected automatically',dd:'Chosen from the list',map:'Chosen on the map',text:''};
+  var VIA={auto:'Detected automatically',ip:'Approximate, from your internet connection',dd:'Chosen from the list',map:'Chosen on the map',text:''};
   function fire(silent){ if(!silent&&opts.onChange){ try{ opts.onChange(val); }catch(e){} } }
   function mark(a){ [].forEach.call(el.opts,function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-a')===a)); }); }
   function vis(n){ setTimeout(function(){ try{ n.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },60); }
@@ -499,7 +508,7 @@ window.ybLoc=(function(){
    if(busy) return; busy=true; var my=++token; el.err.hidden=true; el.man.hidden=true; mark('auto'); el.scan.hidden=false; el.scan.classList.remove('ok'); vis(el.scan);
    var S=['Asking your device for permission\u2026','Locating you\u2026','Matching the nearest area\u2026']; el.st.textContent=S[0];
    timers.push(setTimeout(function(){ el.st.textContent=S[1]; },1600),setTimeout(function(){ el.st.textContent=S[2]; },3400));
-   timers.push(setTimeout(function(){ if(my===token&&busy) fail(3); },20000));   /* the browser's permission prompt can wait forever */
+   timers.push(setTimeout(function(){ if(my===token&&busy) fail(3); },26000));   /* the browser's permission prompt can wait forever */
    var t0=Date.now();
    cancel=geo(function(p){ if(my!==token) return; var la=p.coords.latitude, lo=p.coords.longitude, acc=p.coords.accuracy||0;
      resolvePlace(la,lo).then(function(n){
@@ -507,7 +516,9 @@ window.ybLoc=(function(){
      timers.push(setTimeout(function(){ if(my!==token) return;
       if(!n||n.km>150){ fail(9); return; }
       el.st.textContent='Location found'; el.scan.classList.add('ok');
-      timers.push(setTimeout(function(){ if(my!==token) return; busy=false; el.scan.hidden=true; setVal(build(n.region,n.sub,'auto',la,lo,acc)); },900));
+      timers.push(setTimeout(function(){ if(my!==token) return; busy=false; el.scan.hidden=true;
+       if(p.approx){ setVal(build(n.region,n.sub,'ip')); openManual(); el.hint&&(el.hint.textContent='Tap the map to pick the nearest place'); return; }
+       setVal(build(n.region,n.sub,'auto',la,lo,acc)); },900));
      },wait)); }); },
     function(code){ if(my!==token) return; var wait=Math.max(0,1500-(Date.now()-t0)); timers.push(setTimeout(function(){ if(my===token) fail(code); },wait)); });
   }
@@ -1379,6 +1390,8 @@ window.ybEn=function(el){
 };
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
+/* v172 */
+(function(){ var add={"Approximate, from your internet connection":"ግምታዊ፣ ከኢንተርኔት ግንኙነትዎ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v170: no payments in Yenebet */
 (function(){ var add={"Record the tenant to track rent and contract dates.":"ኪራይና የውል ቀኖችን ለመከታተል ተከራዩን ይመዝግቡ።","Record a tenant to track rent and contract dates.":"ኪራይና የውል ቀኖችን ለመከታተል ተከራይ ይመዝግቡ።","They see their rent and due date in Yenebet with this number.":"በዚህ ቁጥር ኪራያቸውንና የመክፈያ ቀኑን በየኔቤት ያያሉ።","Your landlord tracks your rent in Yenebet. Pay them directly and ask for a receipt.":"አከራይዎ ኪራይዎን በየኔቤት ይከታተላሉ። በቀጥታ ይክፈሏቸው፤ ደረሰኝም ይጠይቁ።","Cash or bank":"በጥሬ ገንዘብ ወይም በባንክ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v168 */
