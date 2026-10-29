@@ -60,7 +60,7 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 <main style="flex:1;min-width:0;max-width:1100px;display:flex;flex-direction:column;gap:24px">
 
 <header style="display:flex;align-items:center;justify-content:space-between;gap:16px">
-<button style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(var(--pn),.7);border:1px solid rgba(var(--wh),.08);color:var(--tx);font-weight:700;font-size:15px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)" id="ybHomeLoc" aria-label="Change location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2FD9B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg><span id="ybHomeLocT">Bole, Addis Ababa</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9DB8A9" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></button>
+<button style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(var(--pn),.7);border:1px solid rgba(var(--wh),.08);color:var(--tx);font-weight:700;font-size:15px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)" id="ybHomeLoc" aria-label="Change location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2FD9B0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg><span id="ybHomeLocT">Set your location</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9DB8A9" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"></path></svg></button>
 <button aria-label="Notifications" style="width:44px;height:44px;border-radius:50%;background:transparent;border:1px solid var(--bd);color:var(--tx);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"></path><path d="M10 21h4"></path></svg></button>
 </header>
 
@@ -455,17 +455,22 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
  var d=document,P=null; try{ P=window.parent; void P.document; }catch(e){ return; }
  var pill=d.getElementById('ybHomeLoc'), txt=d.getElementById('ybHomeLocT');
  if(!pill||!txt) return;
- var KEY='yb-profile', DEF='Bole, Addis Ababa';
+ var KEY='yb-profile', DEF='Set your location', OLD_DEFAULT='Bole, Addis Ababa';
  var ADD={"Your location":"አካባቢዎ","Do you want to change it?":"መቀየር ይፈልጋሉ?","Yes, change it":"አዎ፣ ቀይር","No, keep it":"አይ፣ ይቆይ"};
  try{ var D=P.I18N&&P.I18N.dict; if(D) for(var k in ADD) if(!D[k]) D[k]=ADD[k]; }catch(e){}
  function user(){ var u=null; try{ u=P.YB_USER; }catch(e){} if(!u){ try{ u=JSON.parse(sessionStorage.getItem('yb_user')||'null'); }catch(e){} } return u||null; }
  function ownerOf(u){ return String((u&&(u.email||u.phone||u.contact))||'demo').toLowerCase(); }
  function rec(){ var r=null; try{ r=P.YB_PROFILE; }catch(e){} if(!r){ try{ r=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){} } return r; }
- /* show the location from the profile, else the one given at sign-up, else the default */
+ /* v178: where they are now (detected this visit), else the location saved on the account, else ask them to set it.
+    The old built-in "Bole, Addis Ababa" was only ever a default, so it is never shown as if it were theirs. */
+ function label(l){ if(!l) return ''; if(typeof l==='string') return l; return l.label||[l.sub,l.region].filter(Boolean).join(', '); }
  function paint(){
-  var u=user(), r=rec(), lab=DEF;
-  if(r&&r.data&&r.owner===ownerOf(u)&&r.data.loc) lab=String(r.data.loc);
-  else if(u&&u.loc&&u.loc.label) lab=String(u.loc.label);
+  var u=user(), r=rec(), here=null, lab='';
+  try{ here=P.ybHere&&P.ybHere(); }catch(e){}
+  if(here) lab=label(here);
+  if(!lab&&u&&u.loc) lab=label(u.loc);
+  if(!lab&&r&&r.data&&r.owner===ownerOf(u)&&r.data.loc&&r.data.loc!==OLD_DEFAULT) lab=String(r.data.loc);
+  lab=lab||DEF;
   if(txt.textContent!==lab) txt.textContent=lab;
  }
  paint();
@@ -502,6 +507,24 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
   try{ pop.querySelector('[data-y]').focus(); }catch(e){}
  }
  pill.setAttribute('aria-haspopup','dialog'); pill.setAttribute('aria-expanded','false');
- pill.addEventListener('click',function(){ if(pop&&!pop.hidden) closePop(); else openPop(); });
+ /* v178: tap the chip to detect or choose the location here, and save it to the account */
+ function openPicker(){
+  if(!P.ybSheet||!P.ybLoc){ openPop(); return; }
+  var S=P.ybSheet('ybLocSheet',(P.LANG==='am'?'አካባቢዎ':'Your location')), b=S.body, picked=null, u=user();
+  b.innerHTML='<div data-host></div><div data-err role="alert" style="margin-top:10px;color:#D64545;font-weight:700;font-size:13.5px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" data-save disabled style="'+P.YB_BTNP+';opacity:.55">'+(P.LANG==='am'?'እንደ አካባቢዬ አስቀምጥ':'Save as my location')+'</button><button type="button" data-x style="'+P.YB_BTN+'">'+(P.LANG==='am'?'ዝጋ':'Close')+'</button></div>';
+  var save=b.querySelector('[data-save]'), err=b.querySelector('[data-err]');
+  var w=P.ybLoc.mount(P.document,b.querySelector('[data-host]'),{onChange:function(v){ picked=v&&v.region?v:null; save.disabled=!picked; save.style.opacity=picked?'1':'.55'; }});
+  try{ var cur=(P.ybHere&&P.ybHere())||(u&&u.loc&&typeof u.loc==='object'?u.loc:null); if(cur&&cur.region) w.set(cur,true); }catch(e){}
+  save.addEventListener('click',function(){
+   if(!picked) return; save.disabled=true; err.textContent='';
+   var loc={region:picked.region,sub:picked.sub,label:picked.label,lat:picked.lat,lng:picked.lng,via:picked.via,near:picked.near||undefined};
+   function done(){ try{ var uu=user(); if(uu){ uu.loc=loc; P.ybSetUser&&P.ybSetUser(uu); } }catch(e){}
+    try{ var r=rec(); if(r&&r.data&&r.owner===ownerOf(user())){ r.data.loc=loc.label; P.YB_PROFILE=r; localStorage.setItem(KEY,JSON.stringify(r)); } }catch(e){}
+    paint(); S.close(); try{ P.ybNote((P.LANG==='am'?'አካባቢዎ ተቀምጧል፦ ':'Location saved: ')+loc.label,'ok',3500); }catch(e){} }
+   if(P.YB_API&&P.YB_API.live&&P.YB_API.patchMe) P.YB_API.patchMe({loc:loc}).then(done,function(e){ save.disabled=false; err.textContent=(e&&e.message)||'That did not save. Please try again.'; });
+   else done();
+  });
+ }
+ pill.addEventListener('click',function(){ if(pop&&!pop.hidden) closePop(); openPicker(); });
 })();</script>
 <style id="yb-a11y">.yb-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><script id="yb-a11y-js">try{parent.ybA11y(document,"home");}catch(e){}</script><script>(function(){document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#ybBecomeOwner");if(!b)return;e.preventDefault();e.stopImmediatePropagation();try{parent.ybSetRole("Owner")}catch(x){}},true);})();</script></body></html>

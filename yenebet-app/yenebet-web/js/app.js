@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="177";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="179";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -440,8 +440,8 @@ window.ybLoc=(function(){
    el.near.textContent='Finding the nearest street or building…';
    var p=RCACHE[k]!=null?Promise.resolve(RCACHE[k]):fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=en&lat='+lat+'&lon='+lng,{headers:{'Accept':'application/json'}})
     .then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(!j) return ''; var a=j.address||{};
-     var name=j.name||a.building||a.amenity||a.shop||a.office||a.tourism||a.leisure||'', road=a.road||a.pedestrian||a.footway||'', area=a.neighbourhood||a.quarter||a.suburb||'';
-     var parts=[name,road,area].filter(function(x,i,arr){ return x&&arr.indexOf(x)===i; }).slice(0,3); return (RCACHE[k]=parts.join(', ')); })
+     var name=(/^(waterway|natural|landuse|boundary|highway|railway)$/.test(j.category||'')?'':j.name)||a.building||a.amenity||a.shop||a.office||a.tourism||a.leisure||'' /* streams and fields are not landmarks */, road=a.road||a.pedestrian||a.footway||'', area=a.neighbourhood||a.quarter||a.suburb||'';
+     var parts=[name,road,area].filter(function(x,i,arr){ return x&&arr.indexOf(x)===i&&!/\b(stream|river|creek|wenz)\b/i.test(x); }).slice(0,3); return (RCACHE[k]=parts.join(', ')); })
     .catch(function(){ return ''; });
    p.then(function(t){ if(my!==nearSeq) return; el.near.textContent=t?'Near '+t:'Check that the pin is on your building.'; if(t&&val&&Math.abs(val.lat-lat)<1e-6&&Math.abs(val.lng-lng)<1e-6){ val.near=t; here(); fire(); } });
   }
@@ -3319,9 +3319,11 @@ function ybSheet(id,title){
  o.addEventListener('click',function(e){ if(e.target===o||e.target.closest('[data-x]')) close(); });
  o.__close=close; return {el:o,body:o.querySelector('[data-body]'),close:close};
 }
+window.ybSheet=ybSheet;
 var YB_BTN='display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:800 14px Manrope,system-ui,sans-serif;cursor:pointer;text-decoration:none';
 var YB_BTNP=YB_BTN+';background:#A86A2F;border-color:#A86A2F;color:#fff';
 var YB_IN='width:100%;box-sizing:border-box;min-height:46px;padding:10px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:600 15px Manrope,\'Noto Sans Ethiopic\',system-ui,sans-serif';
+window.YB_BTN=YB_BTN; window.YB_BTNP=YB_BTNP;
 function ybAm(){ return window.LANG==='am'; }
 function ybT(en,am){ return ybAm()?am:en; }
 /* photos are made smaller on the phone first (the server takes up to 3 MB each) */
