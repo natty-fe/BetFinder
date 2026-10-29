@@ -64,8 +64,12 @@ const source = { ...process.env };
 for (const [name, others] of Object.entries(ALIASES)) {
   if (!source[name]) { const found = others.find((other) => source[other]); if (found) source[name] = source[found]; }
 }
-// An empty line like "GROQ_API_KEY=" means "not set", not an invalid value.
-for (const key of Object.keys(source)) if (source[key] === '') delete source[key];
+// Values pasted into a dashboard often carry a trailing space or line break,
+// which breaks HTTP headers built from them. An empty value means "not set".
+for (const key of Object.keys(source)) {
+  if (typeof source[key] === 'string') source[key] = source[key].trim();
+  if (source[key] === '') delete source[key];
+}
 
 const parsed = envSchema.safeParse(source);
 

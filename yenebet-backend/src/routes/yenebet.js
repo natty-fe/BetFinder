@@ -1023,8 +1023,18 @@ yenebetRouter.post('/auth/oauth/session', async (req, res, next) => {
     if (validationError || !validated.user) return fail(res, 401, 'Google sign-in could not be verified. Please try again.', 'oauth_invalid');
     if (!env.SUPABASE_ANON_KEY) return fail(res, 503, 'Google sign-in is temporarily unavailable.', 'google_unavailable');
     const client = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
-    const { data, error } = await client.auth.setSession({ access_token: body.accessToken, refresh_token: body.refreshToken });
-    if (error || !data.session || data.user.id !== validated.user.id) return fail(res, 401, 'Google sign-in could not be verified. Please try again.', 'oauth_invalid');
+    let data; let error;
+    try {
+      ({ data, error } = await client.auth.setSession({ access_token: body.accessToken, refresh_token: body.refreshToken }));
+    } catch (thrown) {
+      // A malformed SUPABASE_ANON_KEY makes this throw instead of returning an error.
+      console.error('[yenebet] Google session exchange failed; check SUPABASE_ANON_KEY', { message: String(thrown?.message ?? thrown).slice(0, 200) });
+      return fail(res, 503, 'Google sign-in is temporarily unavailable. Please sign in with your email or phone.', 'google_unavailable');
+    }
+    if (error || !data?.session || data.user.id !== validated.user.id) {
+      console.error('[yenebet] Google session not accepted', { message: String(error?.message ?? 'no session').slice(0, 200) });
+      return fail(res, 401, 'Google sign-in could not be verified. Please try again.', 'oauth_invalid');
+    }
     res.json(sessionResponse(data.session, await webUser(validated.user.id)));
   } catch (error) { next(error); }
 });
