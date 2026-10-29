@@ -652,7 +652,7 @@ html[data-theme=light] .pf .lbl,html[data-theme=light] .pf .cv b,html[data-theme
 html body .pv-hero{border-radius:30px!important;box-shadow:0 30px 70px -45px rgba(0,0,0,.55)}
 html body .pv-hero [data-pf-show=fullname]{font-size:clamp(30px,3.6vw,42px)!important;letter-spacing:-.02em}
 html body .pv-hero label.btn.p{border-radius:999px!important;padding-inline:24px!important}
-html body .pv-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+html body .pv-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 html body .pv-tile{position:relative;display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:22px;background:var(--s1);border:1px solid var(--bd);text-align:left;font:inherit;color:var(--tx);cursor:pointer;overflow:hidden;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
 html body .pv-tile:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ac) 50%,transparent);box-shadow:0 20px 40px -28px color-mix(in srgb,var(--ac) 70%,transparent)}
 html body .pv-tile .k{display:flex;align-items:center;gap:8px;font:800 12px/1 Manrope,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
@@ -666,8 +666,17 @@ html body .pf{gap:16px!important}
 html body .pf .lbl{display:flex;align-items:center;gap:10px}
 html body .pf .lbl::before{content:"";width:4px;height:14px;border-radius:4px;background:var(--ac)}
 html body .pf-view-empty{border-radius:18px!important}
-@media (max-width:820px){html body .pv-strip{grid-template-columns:1fr 1fr}}
+@media (max-width:700px){html body .pv-strip{grid-template-columns:1fr}}
 @media (max-width:560px){html body .pf-top,html body .pf-pref,html body .pf-acct{padding:20px!important}}
+/* v166: one place for each thing. Shown elsewhere already: completion (stats row), saved homes (stats row),
+   theme and language (header), owner mode and sign out (header) */
+html body .pv-gone,html body .pv-hero .pmini,html body #pfCalendarHint,html body #pfCalendarLabel,html body #ybSwMode,html body #ybSignOut2{display:none!important}
+html body #pfTelegramConnect[hidden],html body #pfTelegramDisconnect[hidden]{display:none!important}
+html body #pfCalendarControl .yb-ec-sw{margin:2px 0 0!important;padding:0!important;border:0!important;background:none!important;justify-content:flex-start!important}
+html body #pfCalendarControl .yb-ec-sw>span:first-child{display:none!important}
+html body .pf-pref .pf-prow{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media (max-width:820px){html body .pf-pref .pf-prow{grid-template-columns:1fr!important}}
+html body .pf-acct{grid-template-columns:1.4fr 1fr!important}
 </style>
 <script id="yb-profile-v2-js">(function(){
 var P=parent, d=document, hero=d.querySelector('.pv-hero'); if(!hero||d.querySelector('.pv-strip')) return;
@@ -679,7 +688,7 @@ function tile(id,go,icon,k,v,n,extra){ return '<button type="button" class="pv-t
 var strip=d.createElement('div'); strip.className='pv-strip in'; strip.style.animationDelay='.05s';
 strip.innerHTML=tile('pvSaved','favs',I.heart,'Saved homes','0','Homes you liked')
  +tile('pvChats','chat',I.chat,'Conversations','0','With owners and sellers')
- +tile('pvFind','search',I.search,'Find a home','Search','Rent or buy, no broker')
+
  +tile('pvDone','edit',I.user,'Profile','0%','Complete it to get faster replies','<span class="bar"><u style="width:0"></u></span>');
 hero.parentNode.insertBefore(strip,hero.nextSibling);
 function sync(){
@@ -698,6 +707,15 @@ function sync(){
 strip.addEventListener('click',function(e){ var b=e.target.closest('[data-pvgo]'); if(!b) return; var g=b.getAttribute('data-pvgo');
  if(g==='edit'){ var ed=d.getElementById('ed'); if(ed){ ed.checked=true; ed.dispatchEvent(new Event('change',{bubbles:true})); } return; }
  try{ P.go(g); }catch(x){} });
+/* v166: hide what repeats elsewhere (kept in the page, hidden, because other scripts still use these elements) */
+(function(){
+ function gone(el){ if(el) el.classList.add('pv-gone'); }
+ var c=d.getElementById('pfSavedCount'); gone(c&&c.closest('section'));
+ var a=d.querySelector('.pf-activity-empty'); gone(a&&a.closest('section'));
+ var l=d.querySelector('.pf-pref .lsg'); gone(l&&l.closest('.pf-pc'));
+ var t=d.querySelector('.pf-pref .tpk'); gone(t&&t.closest('.pf-pc'));
+ var a1=d.querySelector('.pf-acct .pf-a1'); if(a1) a1.innerHTML='<div class="lbl">ACCOUNT</div><div style="font-size:19px;font-weight:800;margin-top:6px">Password and account</div><div style="font-size:14px;line-height:1.55;color:var(--tx2);margin-top:8px">Change your password, or delete your account and everything saved in it.</div>';
+})();
 sync(); setTimeout(sync,800); setTimeout(sync,2500);
 window.addEventListener('focus',sync); d.addEventListener('visibilitychange',function(){ if(!d.hidden) sync(); });
 try{ P.ybAttach&&P.ybAttach(window); }catch(e){}
