@@ -107,6 +107,7 @@ async function webUser(id) {
   return {
     id,
     setupRequired: needsSetup.phone || needsSetup.password || needsSetup.name,
+    isAdmin: profile.role === 'admin',
     needsSetup,
     fullName: profile.full_name || metadata.full_name || metadata.name || '',
     email: profile.contact_email || metadata.contact_email || authResult.user?.email || metadata.email || '',
@@ -227,8 +228,11 @@ async function syncOwnerListings(userId, listings, removeMissing) {
   for (const raw of listings) {
     const listing = await cleanListingPhotos(userId, withoutStats(raw));
     const wantedId = Number(listing.id);
-    const publicStatus = PUBLIC_STATUSES.includes(listing.status);
     const existing = Number.isSafeInteger(wantedId) ? byId.get(wantedId) : null;
+    // a listing hidden by an admin stays hidden whatever the owner's device sends
+    if (existing?.state?.adminHidden) Object.assign(listing, { adminHidden: true, adminReason: existing.state.adminReason || 'Hidden by Yenebet' });
+    else { delete listing.adminHidden; delete listing.adminReason; }
+    const publicStatus = PUBLIC_STATUSES.includes(listing.status) && !listing.adminHidden;
     let id = existing ? wantedId : null;
     if (existing) {
       const state = { ...listing, id };
@@ -453,7 +457,9 @@ yenebetRouter.patch('/me', async (req, res, next) => {
     const update = {};
     if (body.fullName) update.full_name = body.fullName;
     if (body.role === 'Owner') {
-      update.role = 'owner';
+      // admins keep their admin role when they switch to owner mode
+      const { error: roleError } = await supabaseAdmin.from('profiles').update({ role: 'owner' }).eq('id', req.user.id).neq('role', 'admin');
+      if (roleError) throw roleError;
       update.roles = ['renter', 'seller'];
       update.active_role = 'seller';
       update.seller_terms_accepted_at = new Date().toISOString();

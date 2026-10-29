@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="163";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="164";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -616,6 +616,7 @@ window.YB_API=(function(){
   oauthSession:function(accessToken,refreshToken){ return req('POST','/auth/oauth/session',{accessToken:accessToken,refreshToken:refreshToken}).then(sess); },
   signOut:function(){ var rt=getRT(); return full('POST','/auth/signout',rt?{refreshToken:rt}:null,{keepalive:true,noRefresh:true}).then(function(){ },function(){ }); },
   me:function(){ return req('GET','/me'); },
+  request:function(method,path,body){ return req(method,path,body); },
   patchMe:function(p){ return req('PATCH','/me',p); },
   deleteMe:function(password){ return req('DELETE','/me',password?{password:password}:null); },
   changePassword:function(cur,next){ return req('POST','/auth/password',{current:cur,next:next}).then(sess); },
@@ -709,7 +710,7 @@ window.YB_OWNER_KEYS=['odash','olist','onew','oleads','onotif','oprof'];
 window.ybUserNow=function(){ try{ var u=window.YB_USER; if(!u){ var j=sessionStorage.getItem('yb_user'); u=j&&JSON.parse(j); } return u||null; }catch(e){ return window.YB_USER||null; } };
 window.ybOfferTelegramUpdates=function(user){
  try{ if(window.ybWelcome&&ybWelcome.isOpen()){ ybWelcome.later(function(){ window.ybOfferTelegramUpdates(user); }); return; } }catch(e){}
- user=user||window.ybUserNow(); if(!user)return;
+ user=user||window.ybUserNow(); if(!user)return; if(user.isAdmin||window.CUR==='admin')return; /* admins run the channel already */
  var identity=String(user.id||user.email||user.phone||user.contact||'').trim().toLowerCase();
  if(!identity)return;
  var key='yb_telegram_invite_seen:'+identity;
@@ -1151,8 +1152,8 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
   }catch(e){}
  };
  window.ybRemindSoon=function(r){
-  if(!{home:1,search:1,favs:1,chat:1,notif:1,profile:1}[r]) return;
-  clearTimeout(queued); queued=setTimeout(function(){ try{ if(ybWelcome.isOpen()) return ybWelcome.later(function(){ ybRemindSoon(CUR); }); }catch(e){} ybRemindCheck(false); },1100);
+  var RP={home:1,search:1,favs:1,chat:1,notif:1,profile:1}; if(!RP[r]) return;
+  clearTimeout(queued); queued=setTimeout(function(){ if(!RP[CUR]) return; /* the person moved on (e.g. to the admin console) */ try{ if(ybWelcome.isOpen()) return ybWelcome.later(function(){ ybRemindSoon(CUR); }); }catch(e){} ybRemindCheck(false); },1100);
  };
  /* the renter notifications page gets a small "your dates" card */
  window.ybRenterDates=function(win){
@@ -1294,7 +1295,7 @@ window.ybReviews=function(win){
 };
 
 var YB_IMGS=["assets/img/c761a87461.png", "assets/img/42ca959b79.png", "assets/img/e25bd91d34.png"];
-var KEYS=Object.keys(DOCS), DYN={search:1,favs:1,chat:1,profile:1,landing:1,odash:1,olist:1,onew:1,oleads:1,onotif:1,oprof:1}, loaded={};
+var KEYS=Object.keys(DOCS), DYN={search:1,favs:1,chat:1,profile:1,landing:1,odash:1,olist:1,onew:1,oleads:1,onotif:1,oprof:1,admin:1}, loaded={};
 try{ if(localStorage.getItem('yb-defaults')!=='brown-light'){ localStorage.removeItem('yb-theme'); localStorage.removeItem('yb-accent'); localStorage.removeItem('yb-accent-hex'); localStorage.setItem('yb-defaults','brown-light'); } }catch(e){}
 /* v91: brown is now a preset of its own; the colour picker no longer holds it */
 try{ if(localStorage.getItem('yb-defaults2')!=='brown-preset'){ if(localStorage.getItem('yb-accent')==='custom' && (localStorage.getItem('yb-accent-hex')||'').toLowerCase()==='#8b5a2b'){ localStorage.setItem('yb-accent','brown'); localStorage.removeItem('yb-accent-hex'); } localStorage.setItem('yb-defaults2','brown-preset'); } }catch(e){}
@@ -1763,6 +1764,8 @@ window.ybModeSwitch=function(win){
     b.style.cssText='height:40px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--act,var(--tx));font:800 max(12px,.85rem) Manrope,system-ui,sans-serif;white-space:nowrap;cursor:pointer';
     b.addEventListener('click',function(){ window.ybSetRole(owner?'Renter':'Owner'); });
     var me=d.getElementById('ybMe'); acts.insertBefore(b,me||acts.firstChild);
+    /* admins get a way into the admin console from every page */
+    if(u.isAdmin&&!d.getElementById('ybAdminBtn')&&CUR!=='admin'){ var ad=d.createElement('button'); ad.type='button'; ad.id='ybAdminBtn'; ad.textContent='\u2699 Admin'; ad.title='Open the admin console'; ad.style.cssText=b.style.cssText; ad.addEventListener('click',function(){ go('admin'); }); acts.insertBefore(ad,b); }
    }catch(e){}
   }
   run(); win.addEventListener('DOMContentLoaded',run);
@@ -1921,7 +1924,7 @@ window.setPhoto=function(u){
 if(MQ){ var onMQ=function(){ if(PREF==='system') applyTheme(true); }; if(MQ.addEventListener) MQ.addEventListener('change',onMQ); else if(MQ.addListener) MQ.addListener(onMQ); }
 
 KEYS.forEach(function(k){var f=document.createElement('iframe');f.id='f-'+k;f.setAttribute('allow','microphone; geolocation');f.title=k;document.body.appendChild(f)});
-var GATE={odash:'Sign in to open your dashboard',olist:'Sign in to see your listings',onew:'Sign in to list a property',oleads:'Sign in to see contacts and tenants',onotif:'Sign in to see your notifications',oprof:'Sign in to open your profile',favs:'Sign in to see your favorites',chat:'Sign in to chat with owners/sellers',notif:'Sign in to see your notifications',profile:'Sign in to open your profile'}, CUR='landing', STARTED=0;
+var GATE={odash:'Sign in to open your dashboard',olist:'Sign in to see your listings',onew:'Sign in to list a property',oleads:'Sign in to see contacts and tenants',onotif:'Sign in to see your notifications',oprof:'Sign in to open your profile',admin:'Sign in to open the admin console',favs:'Sign in to see your favorites',chat:'Sign in to chat with owners/sellers',notif:'Sign in to see your notifications',profile:'Sign in to open your profile'}, CUR='landing', STARTED=0;
 function guestNow(){ try{ if(window.YB_USER) return false; return !sessionStorage.getItem('yb_user'); }catch(e){ return !window.YB_USER; } }
 function clearOvl(){ var f=document.getElementById('f-landing'); f.classList.remove('ovl'); try{ f.contentWindow.document.documentElement.classList.remove('yb-ovl'); }catch(e){} }
 window.ybAskDone=clearOvl;
@@ -1952,7 +1955,7 @@ function askLogin(r,why,after){
 }
 
 /* ---------- route accessibility: page title, screen-reader announcement and keyboard focus follow every route change ---------- */
-var ROUTE_NAME={landing:'Welcome',home:'Home',search:'Search homes',listing:'Home details',favs:'Saved homes',chat:'Messages',notif:'Notifications',profile:'Profile',odash:'Owner dashboard',olist:'My listings',onew:'New listing',oleads:'Leads and tenants',onotif:'Owner notifications',oprof:'Owner profile'};
+var ROUTE_NAME={landing:'Welcome',home:'Home',search:'Search homes',listing:'Home details',favs:'Saved homes',chat:'Messages',notif:'Notifications',profile:'Profile',odash:'Owner dashboard',olist:'My listings',onew:'New listing',oleads:'Leads and tenants',onotif:'Owner notifications',oprof:'Owner profile',admin:'Admin console'};
 function ybRouteA11y(r,f){
   var nm=ROUTE_NAME[r]||'Yenebet'; if(LANG==='am'&&window.trText){ try{ nm=trText(nm); }catch(e){} }
   window.ybTitleBase='Yenebet | '+nm; try{ document.title=(document.title.match(/^\(\d+\) /)||[''])[0]+window.ybTitleBase; }catch(e){ document.title=window.ybTitleBase; }
@@ -1973,6 +1976,8 @@ function go(r,noPush){ try{ if(window.ybSkHide) ybSkHide(r); }catch(e){}
   if(_lm0&&window.YB_LIVE&&YB_LIVE.on()&&!YB_LIVE.has(+_lm0[1])){ var _r0=r; YB_LIVE.fetchOne(+_lm0[1]).then(function(){ go(_r0,noPush); }); return; }
   var _lm=/^listing\/(\d+)$/.exec(r); if(_lm){ if(+window.YB_OPEN!==+_lm[1]){ loaded.listing=0; } window.YB_OPEN=+_lm[1]; r='listing'; }
   if(!DOCS[r]) r='home';
+  /* the admin console is for admins only (the server refuses everyone else too) */
+  if(r==='admin'&&!guestNow()&&!(ybUserNow()||{}).isAdmin) r=ybIsOwner()?'odash':'home';
   try{ ybRoleSync(); var _o=ybIsOwner(), _k=YB_OWNER_KEYS.indexOf(r)>-1;
     if(_o){ if(r==='home') r='odash'; else if(r==='notif') r='onotif'; else if(r==='profile') r='oprof'; }
     else if(_k && ybUserNow()) r='home'; }catch(e){}
@@ -3150,7 +3155,7 @@ window.ybSignOut=function(o){
 };
 window.ybMapUser=function(u,fallbackRole){
  u=u||{}; var full=u.fullName||u.name||'', first=u.name||String(full).split(' ')[0]||'Friend';
- return {id:u.id,name:first,fullName:full||first,contact:u.email||u.phone||'',email:u.email||'',phone:u.phone||'',role:u.role||fallbackRole||'Renter',loc:u.loc||undefined,emailVerified:u.emailVerified,phoneVerified:u.phoneVerified};
+ return {id:u.id,name:first,fullName:full||first,contact:u.email||u.phone||'',email:u.email||'',phone:u.phone||'',role:u.role||fallbackRole||'Renter',loc:u.loc||undefined,emailVerified:u.emailVerified,phoneVerified:u.phoneVerified,isAdmin:!!u.isAdmin};
 };
 window.ybSetUser=function(u){ try{ window.YB_USER=u; sessionStorage.setItem('yb_user',JSON.stringify(u)); }catch(e){} };
 /* account actions used by the profile page and the landing page */

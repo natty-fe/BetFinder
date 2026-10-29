@@ -9,6 +9,8 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { contractsRouter } from './routes/contracts.js';
 import { propertiesRouter } from './routes/properties.js';
 import { yenebetRouter } from './routes/yenebet.js';
+import { adminRouter } from './routes/admin.js';
+import { requireRole } from './middleware/requireRole.js';
 import { aiConfigured } from './services/ai.js';
 import { NotFoundError } from './utils/AppError.js';
 
@@ -75,6 +77,8 @@ export function createApp() {
 
   app.use('/api/properties', propertiesRouter);
   app.use('/api/contracts', contractsRouter);
+  // admin console: signed in and role "admin" in profiles, nothing else
+  app.use('/v1/admin', authenticate, requireRole('admin'), adminRouter);
   app.use('/v1', yenebetRouter);
 
   app.use((req, res, next) => {

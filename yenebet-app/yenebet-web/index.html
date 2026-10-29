@@ -50,7 +50,7 @@ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else ini
 @media (max-width:720px){#ybSk .m{grid-template-columns:1fr}}
 @keyframes ybsk{0%{background-position:100% 50%}100%{background-position:0 50%}}
 @media (prefers-reduced-motion:reduce){#ybSk .b{animation:none}}</style><script id="yb-sk-js">(function(){
-var K={home:'grid',search:'grid',favs:'grid',listing:'detail',chat:'list',notif:'list',olist:'list',oleads:'list',onotif:'list',profile:'form',oprof:'form',onew:'form',odash:'dash',landing:'hero'};
+var K={home:'grid',search:'grid',favs:'grid',listing:'detail',chat:'list',notif:'list',olist:'list',oleads:'list',onotif:'list',profile:'form',oprof:'form',onew:'form',odash:'dash',admin:'dash',landing:'hero'};
 function b(w,h,r,x){return '<i class="b" style="width:'+w+';height:'+h+(r?';border-radius:'+r:'')+(x||'')+'"></i>';}
 function top(){return '<div class="h">'+b('40px','40px','12px')+b('110px','18px')+'<span style="flex:1"></span>'+b('34px','34px','50%')+b('34px','34px','50%')+'</div>';}
 function rep(n,f){var o='',i;for(i=0;i<n;i++)o+=f(i);return o;}
@@ -86,8 +86,8 @@ window.ybSk=function(f){
 })();</script><link rel="stylesheet" href="css/fonts.css?v=136"></head><body>
 <noscript>Yenebet needs JavaScript to run. Please enable it and reload the page.</noscript>
 <div id="ybRoute" class="yb-sr" role="status" aria-live="polite" aria-atomic="true"></div>
-<script src="js/config.js?v=163"></script>
-<script src="js/app.js?v=163"></script>
+<script src="js/config.js?v=164"></script>
+<script src="js/app.js?v=164"></script>
 </script><script id="yb-a11y-js">ybA11y(document,"shell");</script><script id="yb-pwa">(function(){try{
  if(!/^https?:$/.test(location.protocol))return;
  var h=document.head;
@@ -96,5 +96,5 @@ window.ybSk=function(f){
   var m={name:'Yenebet',short_name:'Yenebet',description:'Find a home in Ethiopia',start_url:location.origin+location.pathname,scope:new URL('./',location.href).href,display:'standalone',background_color:'#101218',theme_color:'#101218',icons:ic?[{src:ic.href,sizes:'180x180',type:'image/png'}]:[]};
   var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));h.appendChild(l);
  }
- if('serviceWorker' in navigator)navigator.serviceWorker.register('yenebet-sw.js?v=163').catch(function(){});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('yenebet-sw.js?v=164').catch(function(){});
 }catch(e){}})();</script></body></html>
