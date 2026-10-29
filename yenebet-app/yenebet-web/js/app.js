@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="162";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="163";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1745,6 +1745,7 @@ window.ybSetRole=function(role){
    localStorage.setItem('yb-acc-prof',JSON.stringify(m));
   }catch(e){}
   go(role==='Owner'?'odash':'home');
+  setTimeout(function(){ try{ ybWarmPages(); }catch(e){} },1500);
  }catch(e){}
 };
 window.ybModeSwitch=function(win){
@@ -3097,7 +3098,10 @@ window.ybAISync=function(r){ try{ ybAI.sync(r); }catch(e){} };
  setTimeout(tick,60);
 })();
 
-(function(){ var idle=window.requestIdleCallback||function(f){ setTimeout(f,1500); }; window.addEventListener('load',function(){ idle(function(){ ['home','search','listing'].forEach(function(k){ ybDocLoad(k,function(){}); }); }); }); })();
+/* while the person is idle, fetch every page of their current mode, so the first visit to each is quick */
+(function(){ var idle=window.requestIdleCallback||function(f){ setTimeout(f,1500); };
+ function warm(){ var own=false; try{ own=ybIsOwner(); }catch(e){} var keys=own?['odash','olist','onew','oleads','onotif','oprof','chat','listing']:['home','search','listing','favs','chat','notif','profile']; keys.forEach(function(k,i){ setTimeout(function(){ idle(function(){ try{ ybDocLoad(k,function(){}); }catch(e){} }); },i*250); }); }
+ window.addEventListener('load',function(){ idle(warm); }); window.ybWarmPages=warm; })();
 
 /* ===== v124: live mode (a backend is set in js/config.js) =====
    One place for everything that talks to the server: session restore, listings, favorites, chat, sign-out, account actions.
