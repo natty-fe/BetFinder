@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="175";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="176";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1871,7 +1871,52 @@ window.ybModeSwitch=function(win){
   function start(){ if(!document.body) return; clean(document.body); var tm=0; try{ new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(function(){ clean(document.body); },40); }).observe(document.body,{childList:true,subtree:true,characterData:true}); }catch(e){} }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
 })();
+/* v176: everything moves about a third faster. Every stylesheet on a page is adjusted once:
+   animation and transition times between 0.15 s and 1.6 s (and their delays) are multiplied by 0.65.
+   Endless loops and the slow, deliberate ones (carousel timer, photo zoom) are left as they are. */
+window.ybFast=function(doc){
+ try{
+  var K=0.65, seen=doc.__ybFastSeen||(doc.__ybFastSeen=[]);
+  function scale(v,isDelay){ return String(v).split(',').map(function(p){ p=p.trim(); var m=/^(-?\d*\.?\d+)(m?s)$/.exec(p); if(!m) return p; var sec=parseFloat(m[1])/(m[2]==='ms'?1000:1);
+   if(isDelay){ if(sec<=0||sec>1.2) return p; } else if(sec<0.15||sec>1.6) return p; return (Math.round(sec*K*1000)/1000)+'s'; }).join(', '); }
+  /* "transition: transform .8s var(--ease)": with a variable inside, the browser keeps only the whole value, so adjust the times in it */
+  function parts(v){ var out=[], depth=0, cur=''; for(var i=0;i<v.length;i++){ var c=v[i]; if(c==='(') depth++; else if(c===')') depth--; if(c===','&&!depth){ out.push(cur); cur=''; } else cur+=c; } out.push(cur); return out; }
+  function shorthand(st,prop){
+   var v=st.getPropertyValue(prop); if(!v||!/var\(/.test(v)) return;
+   if(prop==='animation'&&/infinite/.test(v)) return;
+   var n=parts(v).map(function(seg){ var k=0; return seg.replace(/(^|[\s(])(-?\d*\.?\d+)(m?s)(?=[\s,)]|$)/g,function(all,pre,num,unit){ var sec=parseFloat(num)/(unit==='ms'?1000:1), isDelay=k++>0;
+     if(isDelay?(sec<=0||sec>1.2):(sec<0.15||sec>1.6)) return all; return pre+(Math.round(sec*K*1000)/1000)+'s'; }); }).join(',');
+   if(n!==v) st.setProperty(prop,n,st.getPropertyPriority(prop));
+  }
+  function fix(st){
+   if(!st) return;
+   shorthand(st,'transition'); shorthand(st,'animation');
+   /* timing variables such as --t: .8s */
+   for(var i=0;i<st.length;i++){ var nm=st[i]; if(nm.indexOf('--')!==0) continue; var cv=st.getPropertyValue(nm).trim(); if(!/^-?\d*\.?\d+m?s$/.test(cv)) continue; var sv=scale(cv,0); if(sv!==cv) st.setProperty(nm,sv,st.getPropertyPriority(nm)); }
+   var it=st.getPropertyValue('animation-iteration-count'); var loop=/infinite/.test(it);
+   [['transition-duration',0],['transition-delay',1],['animation-duration',0],['animation-delay',1]].forEach(function(x){
+    if(loop&&x[0].indexOf('animation')===0) return;
+    var v=st.getPropertyValue(x[0]); if(!v||/var\(/.test(v)) return; var n=scale(v,x[1]); if(n!==v) st.setProperty(x[0],n,st.getPropertyPriority(x[0]));
+   });
+  }
+  function walk(rules){ for(var i=0;i<rules.length;i++){ var r=rules[i]; if(r.cssRules&&!r.style) walk(r.cssRules); else if(r.style) fix(r.style); } }
+  [].forEach.call(doc.styleSheets,function(sh){ if(seen.indexOf(sh)>-1) return; var rules; try{ rules=sh.cssRules; }catch(e){ return; } if(!rules) return; seen.push(sh); walk(rules); });
+  [].forEach.call(doc.querySelectorAll('[style*="animation"],[style*="transition"]'),function(el){ if(el.__ybFast) return; el.__ybFast=1; fix(el.style); });
+ }catch(e){}
+};
+function ybFastWatch(doc){
+ try{ if(doc.__ybFastObs) return; window.ybFast(doc); var t=0, w=doc.defaultView||window;
+  doc.__ybFastObs=new w.MutationObserver(function(){ clearTimeout(t); t=setTimeout(function(){ window.ybFast(doc); },60); });
+  doc.__ybFastObs.observe(doc.documentElement,{childList:true,subtree:true});
+  w.addEventListener('load',function(){ window.ybFast(doc); });
+  /* stylesheets that are still loading cannot be read yet: check again as each one arrives */
+  function links(){ [].forEach.call(doc.querySelectorAll('link[rel=stylesheet]'),function(l){ if(l.__ybFastL) return; l.__ybFastL=1; l.addEventListener('load',function(){ window.ybFast(doc); }); }); }
+  links(); [300,1200,3000].forEach(function(ms){ setTimeout(function(){ links(); window.ybFast(doc); },ms); });
+ }catch(e){}
+}
+try{ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ ybFastWatch(document); }); else ybFastWatch(document); }catch(e){}
 window.ybAttach=function(win){
+  try{ ybFastWatch(win.document); }catch(e){}
   try{ ybTourHook(win); }catch(e){}
   try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win); ybRentCard(win);
     try{ if(window.ybEC) window.ybEC.watch(win.document); }catch(e){}
