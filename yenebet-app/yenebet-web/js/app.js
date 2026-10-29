@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="166";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="167";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1337,11 +1337,28 @@ function trText(s){
   else o=trSeg(t);
   return o===t ? s : s.replace(t,function(){ return o; });
 }
+/* v167: no dashes anywhere people read. Text keeps its original (n.__en) so page scripts still match it;
+   only what is shown changes. E-mail addresses and links keep their hyphens. */
+var DASH_W='A-Za-z0-9\u1200-\u137F';
+var RE_RANGE=new RegExp('(\\d)\\s*[\u2012\u2013\u2014\u2015]\\s*(?=\\d)','g'),
+    RE_SPACED=/\s+[-\u2010-\u2015\u2212]+\s+/g,
+    RE_TIGHT=/[\u2012-\u2015]+/g,
+    RE_EDGE=/^(\s*)[-\u2010-\u2015\u2212]+\s+|\s+[-\u2010-\u2015\u2212]+(\s*)$/g,
+    RE_WORD=new RegExp('(['+DASH_W+'])[-\u2010\u2011](?=['+DASH_W+'])','g');
+function noDash(s){
+  if(!s||!/[-\u2010-\u2015\u2212]/.test(s)) return s;
+  var t=s.trim();
+  if(/^[-\u2010-\u2015\u2212]+$/.test(t)) return s.replace(t,'');
+  var out=s.replace(RE_RANGE,'$1 to ').replace(RE_SPACED,', ').replace(RE_EDGE,'$1$2').replace(RE_TIGHT,', ');
+  out=out.replace(/\S+/g,function(tok){ return /@|:\/\/|^www\.|\.(com|et|org|net|app)\b/i.test(tok)?tok:tok.replace(RE_WORD,'$1 '); });
+  return out.replace(/,\s*,/g,',').replace(/\s+,/g,',');
+}
+window.ybNoDash=noDash;
 function trNode(n){
   var cur=n.nodeValue;
   if(n.__tr!==undefined && cur!==n.__tr) n.__en=cur;      /* page changed it itself */
   else if(n.__en===undefined) n.__en=cur;
-  var out=LANG==='en' ? n.__en : trText(n.__en);
+  var out=noDash(LANG==='en' ? n.__en : trText(n.__en));
   if(out!==cur) n.nodeValue=out;
   n.__tr=out;
 }
@@ -1352,7 +1369,7 @@ function trAttrs(doc){
     for(var j=0;j<ATTRS.length;j++){ var a=ATTRS[j]; if(!el.hasAttribute(a)) continue;
       var cur=el.getAttribute(a), kE='__en_'+a, kT='__tr_'+a;
       if(el[kT]!==undefined && cur!==el[kT]) el[kE]=cur; else if(el[kE]===undefined) el[kE]=cur;
-      var out=LANG==='en' ? el[kE] : trText(el[kE]);
+      var out=a==='alt'?(LANG==='en' ? el[kE] : trText(el[kE])):noDash(LANG==='en' ? el[kE] : trText(el[kE]));
       if(out!==cur) el.setAttribute(a,out); el[kT]=out; } }
 }
 /* original (English) text of an element, so page scripts can still recognise buttons after translation */
@@ -1365,6 +1382,8 @@ window.ybEn=function(el){
 };
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
+/* v167 */
+(function(){ var add={"Not given":"አልተገለጸም"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v166 */
 (function(){ var add={"ACCOUNT":"መለያ","Password and account":"የይለፍ ቃልና መለያ","Change your password, or delete your account and everything saved in it.":"የይለፍ ቃልዎን ይቀይሩ፣ ወይም መለያዎንና በውስጡ የተቀመጠውን ሁሉ ይሰርዙ።"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v165: Amharic for the new landing, location picker and renter profile */
@@ -1694,7 +1713,7 @@ function trWin(win){
     doc.documentElement.setAttribute('lang',LANG);
     if(win.__ybObs) win.__ybObs.disconnect();
     var w=doc.createTreeWalker(doc.body,4,null), n;
-    while((n=w.nextNode())){ var p=n.parentNode&&n.parentNode.nodeName; if(p==='SCRIPT'||p==='STYLE') continue; trNode(n); }
+    while((n=w.nextNode())){ var p=n.parentNode&&n.parentNode.nodeName; if(p==='SCRIPT'||p==='STYLE'||p==='TEXTAREA') continue; trNode(n); }
     trAttrs(doc);
     if(win.__ybObs){ win.__ybObs.takeRecords(); win.__ybObs.observe(doc.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTRS}); }
   }catch(e){}
@@ -1779,6 +1798,11 @@ window.ybModeSwitch=function(win){
   run(); win.addEventListener('DOMContentLoaded',run);
  }catch(e){}
 };
+(function(){
+  function clean(root){ try{ var w=document.createTreeWalker(root,4,null), n; while((n=w.nextNode())){ var p=n.parentNode&&n.parentNode.nodeName; if(p==='SCRIPT'||p==='STYLE'||p==='TEXTAREA'||p==='IFRAME') continue; var v=n.nodeValue, o=noDash(v); if(o!==v){ if(n.__en===undefined) n.__en=v; n.nodeValue=o; } } }catch(e){} }
+  function start(){ if(!document.body) return; clean(document.body); var tm=0; try{ new MutationObserver(function(){ clearTimeout(tm); tm=setTimeout(function(){ clean(document.body); },40); }).observe(document.body,{childList:true,subtree:true,characterData:true}); }catch(e){} }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
 window.ybAttach=function(win){
   try{ ybTourHook(win); }catch(e){}
   try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win); ybRentCard(win);
@@ -3220,9 +3244,9 @@ window.YB_LIVE=(function(){
   h.area=l.area||l.sub||''; h.loc=typeof l.loc==='string'?l.loc:(l.loc&&l.loc.label)||h.area; h.tag=l.tag||(l.mode==='sale'?'For sale':'For rent');
   h.thumb=l.thumb||(l.photoUrls&&l.photoUrls[0])||''; h.nophoto=!(h.thumb||l.photos>0); h.bd=l.bd||0; h.ba=l.ba||0; h.price=+l.price||0;
   /* fields the pages read: fill what the server leaves out so no page has to guess */
-  h.furn=h.furn||''; h.cond=h.cond||''; h.built=h.built||'-'; h.floor=h.floor||'-'; h.parking=h.parking||0; h.pets=!!h.pets; h.water=!!h.water; h.gen=!!h.gen;
+  h.furn=h.furn||''; h.cond=h.cond||''; h.built=(h.built&&h.built!=='-')?h.built:'Not given'; h.floor=(h.floor&&h.floor!=='-')?h.floor:'Not given'; h.parking=h.parking||0; h.pets=!!h.pets; h.water=!!h.water; h.gen=!!h.gen;
   h.photoDays=+h.photoDays||0; h.listedDays=+h.listedDays||0; h.availDays=+h.availDays||0;
-  h.terms=h.terms||(h.mode==='rent'?('Deposit: '+(h.deposit!=null?h.deposit+' months':'-')):(h.docs||'-'));
+  h.terms=h.terms||(h.mode==='rent'?('Deposit: '+(h.deposit!=null?h.deposit+' months':'Not given')):(h.docs||'Not given'));
   return h;
  }
  function replaceAll(arr,items){ arr.length=0; items.forEach(function(x){ arr.push(x); }); }

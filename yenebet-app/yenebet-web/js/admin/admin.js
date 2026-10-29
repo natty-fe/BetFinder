@@ -6,8 +6,8 @@ var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, filters={users:'all',li
 var TABS=[['overview','Overview'],['issues','Issues'],['users','Users'],['listings','Listings'],['reports','Reports'],['payments','Payments'],['announce','Announce'],['log','Activity log']];
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 var etb=function(n){ return 'ETB '+Math.round(Number(n)||0).toLocaleString('en-US'); };
-var num=function(n){ return n==null?'–':Number(n).toLocaleString('en-US'); };
-function when(ts){ if(!ts) return '–'; var d=new Date(ts), m=Math.round((Date.now()-d)/6e4); if(m<1) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<24) return h+' h ago'; var dd=Math.round(h/24); if(dd<30) return dd+' days ago'; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+var num=function(n){ return n==null?'0':Number(n).toLocaleString('en-US'); };
+function when(ts){ if(!ts) return 'never'; var d=new Date(ts), m=Math.round((Date.now()-d)/6e4); if(m<1) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<24) return h+' h ago'; var dd=Math.round(h/24); if(dd<30) return dd+' days ago'; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
 function load(key,path,force){
  if(cache[key]&&!force) return Promise.resolve(cache[key]);
  if(busy[key]) return busy[key];
