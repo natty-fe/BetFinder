@@ -29,7 +29,8 @@ const envSchema = z.object({
   // Optional integrations. They remain server-only and are intentionally
   // unavailable to browser code.
   GEMINI_API_KEY: z.string().min(1).optional(),
-  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  // gemini-2.5-flash is closed to new accounts; 3.5-flash answers in about 3 seconds
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash'),
   // The assistant falls back to the next provider when one is rate limited or down.
   GROQ_API_KEY: z.string().min(1).optional(),
   GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
