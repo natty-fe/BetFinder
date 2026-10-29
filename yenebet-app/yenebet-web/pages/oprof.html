@@ -49,7 +49,7 @@ html[data-theme=light] .yb-pm button[data-a=rm]{color:#C7372F}
 .own-ring{--p:0%;width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--ac) var(--p),var(--bd) 0);display:flex;align-items:center;justify-content:center;flex:none;transition:background .4s ease}
 .own-ring div{width:40px;height:40px;border-radius:50%;background:var(--s1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--act)}
 .own-pct{min-width:0}.own-pct b{display:block;font-size:14px;font-weight:800;color:var(--tx)}.own-pct small{display:block;font-size:12.5px;color:var(--mu);margin-top:2px;overflow-wrap:anywhere}
-</style><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
+</style><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/owner.css?v=155"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -94,7 +94,7 @@ html[data-theme=light] .yb-pm button[data-a=rm]{color:#C7372F}
 </div>
 
 
-<script>
+<script src="js/owner/kit.js?v=155"></script><script>
 (function(){
 var Y=parent.YBO;
 function $(s,r){return (r||document).querySelector(s)}
@@ -128,9 +128,8 @@ function pcChecks(u,pr){
   ['name',nm.length>=2&&!/^(friend|owner)$/i.test(nm)],
   ['phone number',String(u.phone||'').replace(/\D/g,'').length>=9],
   ['email',MAILRE.test(String(u.email||'').trim())],
-  ['about you',!!String(pr.bio||'').trim()],
-  ['ID verification',!!pr.idv]
- ];
+  ['about you',!!String(pr.bio||'').trim()]
+ ].concat((parent.ybLiveOn&&parent.ybLiveOn())?[]:[['ID verification',!!pr.idv]]);
 }
 function pcInfo(u,pr){var c=pcChecks(u,pr),n=c.filter(function(x){return x[1]}).length;return{pct:Math.round(n/c.length*100),miss:c.filter(function(x){return !x[1]}).map(function(x){return x[0]})}}
 function pcText(i){return i.pct===100?'Profile complete':'Still missing: '+i.miss.join(', ')}
@@ -298,28 +297,61 @@ function mountOwnerLocation(u){
  ownerLocWidget.set(u&&u.loc?u.loc:'',true);
 }
 function U(){try{return parent.ybUserNow()||{}}catch(e){return {}}}
+var ptab=(Y.tab&&Y.tab.prof)||'profile'; if(Y.tab) Y.tab.prof=null;
+var PREFS=[['lead','New contacts','When someone messages you or books a viewing'],['msg','New messages','When a renter or buyer writes to you'],['rent','Rent reminders','Before rent is due, when it is overdue, and when a tenant pays'],['contract','Contract endings','Before a tenant’s contract ends'],['view','Viewing reminders','The day before a booked viewing']];
 function render(){
  var D=Y.get(),u=U(),L=D.listings,nm=u.fullName||u.name||'Owner',pr=D.prof;
  var act=L.filter(function(l){return l.status==='active'}).length,ten=D.tenants.length;
- var h=hdr('Your owner/seller account','Your <span>profile</span>');
- h+='<div class="grid2" style="grid-template-columns:1fr 1.2fr"><div style="display:flex;flex-direction:column;gap:20px">'
-  +'<section class="card"><div class="row" style="gap:16px;flex-wrap:nowrap">'+avHtml(nm)+'<div style="min-width:0"><div style="font-size:20px;font-weight:800;overflow-wrap:anywhere">'+esc(nm)+'</div><div class="row" style="gap:6px;margin-top:6px"><span class="chip active">Owner / Seller mode</span><span class="chip '+(pr.idv?'active':'pending')+'">'+(pr.idv?'ID verified':'ID not verified')+'</span></div></div></div>'
+ var showVerify=!LIVE||pr.idv;
+ var h=hdr('Your owner/seller account','Your <span>profile</span>','<button class="b" data-a="pubprev">View my public profile</button>');
+ h+='<div class="tabs" role="tablist">'+[['profile','Profile'],['alerts','Alerts & Telegram'],['account','Account']].map(function(t){return '<button data-a="ptab" data-tab="'+t[0]+'" aria-pressed="'+(ptab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
+ /* profile */
+ h+='<div class="grid2" style="grid-template-columns:1fr 1.2fr"'+(ptab==='profile'?'':' hidden')+'><div style="display:flex;flex-direction:column;gap:20px">'
+  +'<section class="card"><div class="row" style="gap:16px;flex-wrap:nowrap">'+avHtml(nm)+'<div style="min-width:0"><div style="font-size:20px;font-weight:800;overflow-wrap:anywhere">'+esc(nm)+'</div><div class="row" style="gap:6px;margin-top:6px"><span class="chip active">Owner / Seller mode</span>'+(pr.idv?'<span class="chip active">ID verified</span>':'')+'</div></div></div>'
   +pcHtml(u,pr)
   +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;text-align:center"><div class="tile"><span class="v" style="font-size:22px">'+act+'</span><span class="n">active</span></div><div class="tile"><span class="v" style="font-size:22px">'+L.length+'</span><span class="n">listings</span></div><div class="tile"><span class="v" style="font-size:22px">'+ten+'</span><span class="n">tenants</span></div></div></section>'
-  +'<section class="card"><h2>Verification</h2><div class="sub">Verified owners/sellers build trust and get more replies.</div><div class="item" style="margin-top:6px"><span class="ic">'+ICN.doc+'</span><div class="tx"><b>Government ID</b><small>'+(pr.idv?'Your ID has been checked.':'Upload your national ID or passport.')+'</small></div>'+(pr.idv?'':(LIVE?'<span class="chip pending">Coming soon</span>':'<button class="b sm p" data-a="idv">Verify ID</button>'))+'</div><div class="item"><span class="ic">'+ICN.doc+'</span><div class="tx"><b>Proof of ownership</b><small>Title deed or house card for each property.</small></div>'+(LIVE?'<span class="chip pending">Coming soon</span>':'<button class="b sm" data-a="deed">Add document</button>')+'</div></section></div>'
+  +(showVerify?'<section class="card"><h2>Verification</h2><div class="sub">Verified owners/sellers build trust and get more replies.</div><div class="item" style="margin-top:6px"><span class="ic">'+ICN.doc+'</span><div class="tx"><b>Government ID</b><small>'+(pr.idv?'Your ID has been checked.':'Upload your national ID or passport.')+'</small></div>'+(pr.idv?'':'<button class="b sm p" data-a="idv">Verify ID</button>')+'</div>'+(LIVE?'':'<div class="item"><span class="ic">'+ICN.doc+'</span><div class="tx"><b>Proof of ownership</b><small>Title deed or house card for each property.</small></div><button class="b sm" data-a="deed">Add document</button></div>')+'</section>':'')
+  +'</div>'
   +'<section class="card"><div class="row"><h2>Account details</h2><span class="sp"></span>'+(editing?'':'<button class="b sm" data-a="edit">Edit</button>')+'</div>'
-  +(editing?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><label class="f">FULL NAME<input type="text" id="p-n" value="'+esc(nm)+'"></label><label class="f">PHONE<input type="tel" id="p-p" value="'+esc(u.phone||'')+'"></label><label class="f" style="grid-column:1/-1">EMAIL<input type="email" id="p-e" value="'+esc(u.email||'')+'"></label><div class="f" style="grid-column:1/-1">LOCATION<input type="hidden" id="p-loc" value="'+esc(u.loc&&u.loc.label||u.loc||'')+'"><div id="p-loc-mount"></div></div><label class="f">I LIST AS<select id="p-k"><option'+(pr.kind==='Individual owner'?' selected':'')+'>Individual owner</option><option'+(pr.kind==='Real estate company'?' selected':'')+'>Real estate company</option></select></label><label class="f">COMPANY NAME<input type="text" id="p-c" value="'+esc(pr.company)+'" placeholder="Optional"></label><label class="f">PREFERRED CONTACT<select id="p-ct"><option'+(pr.contact==='Chat and phone'?' selected':'')+'>Chat and phone</option><option'+(pr.contact==='Chat only'?' selected':'')+'>Chat only</option></select></label><label class="f" style="grid-column:1/-1">ABOUT YOU<textarea id="p-b" maxlength="300" placeholder="A short note renters/buyers will see on your listings">'+esc(pr.bio)+'</textarea></label></div><div class="acts" style="margin-top:14px"><button class="b p" data-a="save">Save changes</button><button class="b" data-a="cancel">Cancel</button></div>'
-   :'<div style="margin-top:8px">'+[['PHONE',u.phone||'–'],['EMAIL',u.email||u.contact||'–'],['LOCATION',u.loc&&u.loc.label?u.loc.label:(u.loc&&u.loc.region?u.loc.region:'–')],['LISTS AS',pr.kind+(pr.company?' · '+pr.company:'')],['PREFERRED CONTACT',pr.contact]].map(function(r){return '<div class="item" style="padding:11px 0"><div class="tx"><small style="margin:0;font-weight:800;letter-spacing:.03em">'+r[0]+'</small><b style="font-weight:700;overflow-wrap:anywhere">'+esc(String(r[1]))+'</b></div></div>'}).join('')+(pr.bio?'<div class="item" style="padding:11px 0"><div class="tx"><small style="margin:0;font-weight:800">ABOUT</small><b style="font-weight:600">'+esc(pr.bio)+'</b></div></div>':'')+'</div>')
+  +(editing?'<div class="fgrid"><label class="f">Full name<input type="text" id="p-n" value="'+esc(nm)+'"></label><label class="f">Phone<input type="tel" id="p-p" value="'+esc(u.phone||'')+'"></label><label class="f wide">Email<input type="email" id="p-e" value="'+esc(u.email||'')+'"></label><div class="f wide">Location<input type="hidden" id="p-loc" value="'+esc(u.loc&&u.loc.label||u.loc||'')+'"><div id="p-loc-mount"></div></div><label class="f">I list as<select id="p-k"><option'+(pr.kind==='Individual owner'?' selected':'')+'>Individual owner</option><option'+(pr.kind==='Real estate company'?' selected':'')+'>Real estate company</option></select></label><label class="f">Company name<input type="text" id="p-c" value="'+esc(pr.company)+'" placeholder="Optional"></label><label class="f">Preferred contact<select id="p-ct"><option'+(pr.contact==='Chat and phone'?' selected':'')+'>Chat and phone</option><option'+(pr.contact==='Chat only'?' selected':'')+'>Chat only</option></select></label><label class="f wide">About you<textarea id="p-b" maxlength="300" placeholder="A short note renters/buyers will see on your listings">'+esc(pr.bio)+'</textarea></label></div><div class="acts" style="margin-top:14px"><button class="b p" data-a="save">Save changes</button><button class="b" data-a="cancel">Cancel</button></div>'
+   :'<div style="margin-top:8px">'+[['Phone',u.phone||'–'],['Email',u.email||u.contact||'–'],['Location',u.loc&&u.loc.label?u.loc.label:(u.loc&&u.loc.region?u.loc.region:'–')],['Lists as',pr.kind+(pr.company?' · '+pr.company:'')],['Preferred contact',pr.contact]].map(function(r){return '<div class="item" style="padding:11px 0"><div class="tx"><small style="margin:0;font-weight:800">'+r[0]+'</small><b style="font-weight:700;overflow-wrap:anywhere">'+esc(String(r[1]))+'</b></div></div>'}).join('')+(pr.bio?'<div class="item" style="padding:11px 0"><div class="tx"><small style="margin:0;font-weight:800">About</small><b style="font-weight:600">'+esc(pr.bio)+'</b></div></div>':'')+'</div>')
   +'</section></div>';
- h+='<section class="card"><h2>Date calendar</h2><div class="sub" style="line-height:1.55">Choose Gregorian or Ethiopian dates for every date in Yenebet, including property availability, contract end dates, rent due dates and viewings. You can change this setting here at any time.</div><div id="owner-calendar"></div></section>';
- h+='<section class="card"><h2>Telegram</h2><div class="sub" id="owner-telegram-status">Checking connection…</div><div class="sub" id="owner-telegram-link" style="margin:8px 0">Connect Telegram for account recovery and Yenebet notifications.</div><div class="acts"><button class="b p" data-a="telegram-connect">Connect Telegram</button><button class="b" data-a="telegram-disconnect" hidden>Disconnect</button></div><div id="owner-email-verify" hidden style="margin-top:14px"><div class="sub" id="owner-email-status">Your email is not verified. Telegram remains your recovery method until you verify it.</div><input id="owner-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit email code"><div class="acts"><button class="b" data-a="email-send">Send email code</button><button class="b p" data-a="email-check">Verify email</button></div></div></section>';
- h+='<section class="card"><h2>Account mode</h2><div class="sub" style="line-height:1.55">You are in owner/seller mode. You can list, rent out and sell properties, and talk to renters and buyers. You can switch to renter/buyer mode at any time with the same account to search, rent or buy.</div><div class="acts" style="margin-top:14px"><button class="b" data-a="mode">Switch to renter/buyer mode</button> <button class="b" data-a="chpw">Change password</button> <button class="b" data-a="out">Sign out</button> <button class="b" data-a="delacct" style="color:#E5484D;border-color:#E5484D">Delete account</button></div></section>';
+ /* alerts & telegram */
+ h+='<div class="grid2"'+(ptab==='alerts'?'':' hidden')+'><section class="card"><h2>What to be alerted about</h2><div class="sub">Changes are saved straight away.'+(LIVE?' Alerts appear in Notifications, and on Telegram when it is connected.':'')+'</div>'
+  +PREFS.map(function(p){return '<label class="tog"><div class="tx" style="min-width:0"><b style="font-size:14px">'+p[1]+'</b><small>'+p[2]+'</small></div><span class="sw"><input type="checkbox" data-p="'+p[0]+'"'+(D.prefs[p[0]]!==false?' checked':'')+' aria-label="'+p[1]+'"><i></i></span></label>'}).join('')
+  +'<div class="sub" style="margin-top:10px">How many days before rent and contract dates you are reminded is set in <button class="lnk" data-a="sched">Contacts &amp; tenants</button>.</div></section>'
+  +'<section class="card"><h2>Telegram</h2><div class="sub" id="owner-telegram-status">Checking connection…</div><div class="sub" id="owner-telegram-link" style="margin:8px 0">Connect Telegram for account recovery and Yenebet notifications.</div><div class="acts"><button class="b p" data-a="telegram-connect">Connect Telegram</button><button class="b" data-a="telegram-disconnect" hidden>Disconnect</button></div><div id="owner-email-verify" hidden style="margin-top:14px"><div class="sub" id="owner-email-status">Your email is not verified. Telegram remains your recovery method until you verify it.</div><input id="owner-email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit email code"><div class="acts"><button class="b" data-a="email-send">Send email code</button><button class="b p" data-a="email-check">Verify email</button></div></div></section></div>';
+ /* account */
+ h+='<div class="grid2"'+(ptab==='account'?'':' hidden')+'><section class="card"><h2>Date calendar</h2><div class="sub" style="line-height:1.55">Gregorian or Ethiopian dates everywhere in Yenebet: availability, rent due dates, contract ends and viewings.</div><div id="owner-calendar"></div></section>'
+  +'<section class="card"><h2>Account</h2><div class="sub" style="line-height:1.55">You are in owner/seller mode. Switch to renter/buyer mode any time with the same account to search, rent or buy.</div><div class="acts" style="margin-top:14px"><button class="b" data-a="mode">Switch to renter/buyer mode</button><button class="b" data-a="chpw">Change password</button><button class="b" data-a="out">Sign out</button></div>'
+  +'<div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--bd)"><button class="b d" data-a="delacct">Delete account</button></div></section></div>';
  $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
  if(editing) mountOwnerLocation(u);
  mountOwnerCalendar();
  mountOwnerTelegram();
  if(parent.YB_API&&parent.YB_API.live)parent.YB_API.me().then(function(me){var box=document.getElementById('owner-email-verify');if(box&&me.emailVerified===false)box.hidden=false;}).catch(function(){});
 }
+/* v155: tabs, public profile preview, alert switches (saved straight away) */
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button[data-a]'); if(!b) return;
+ var a=b.getAttribute('data-a');
+ if(a==='ptab'){ e.stopImmediatePropagation(); ptab=b.getAttribute('data-tab'); editing=false; render(); return; }
+ if(a==='sched'){ e.stopImmediatePropagation(); Y.tab.leads='tenants'; parent.go('oleads'); return; }
+ if(a==='pubprev'){
+  e.stopImmediatePropagation();
+  var D=Y.get(),u=U(),pr=D.prof,nm=u.fullName||u.name||'Owner',ph=myPhoto(),L=D.listings.filter(function(l){return l.status==='active'});
+  window.OK.dialog({title:'Your public profile',ok:'Close',extra:{label:'Edit details',value:'edit'},
+   html:'<p>This is what renters and buyers see next to your listings.</p><div style="display:flex;gap:14px;align-items:center"><div style="width:64px;height:64px;border-radius:50%;overflow:hidden;background:var(--s2);display:grid;place-items:center;font:800 24px Manrope,sans-serif">'+(ph?'<img alt="" src="'+esc(ph)+'" style="width:100%;height:100%;object-fit:cover">':esc(nm.charAt(0).toUpperCase()))+'</div><div><b style="font-size:17px">'+esc(nm)+'</b><div style="font-size:13px;color:var(--mu)">'+esc(pr.kind+(pr.company?' · '+pr.company:''))+(pr.idv?' · ID verified':'')+'</div></div></div>'
+    +(pr.bio?'<p style="color:var(--tx)">'+esc(pr.bio)+'</p>':'<p>No “About you” yet. A short note helps renters trust you.</p>')
+    +'<p>'+L.length+' active listing'+(L.length===1?'':'s')+' · Prefers '+esc(pr.contact==='Chat only'?'chat':'chat and phone calls')+'</p>'})
+  .then(function(v){ if(v.choice==='edit'){ ptab='profile'; editing=true; render(); } },function(){});
+ }
+},true);
+document.addEventListener('change',function(e){
+ var p=e.target.getAttribute&&e.target.getAttribute('data-p'); if(!p) return;
+ Y.get().prefs[p]=e.target.checked; toast('Saving…');
+ Y.commit().then(function(){ toast('Saved'); },function(){ toast('Not saved. Check your connection and try again.'); });
+});
 var ownerTelegramChallenge='',ownerTelegramPoll=0;
 function mountOwnerTelegram(){if(!parent.YB_API||!parent.YB_API.live)return;parent.YB_API.telegramStatus().then(function(s){var st=document.getElementById('owner-telegram-status'),connect=document.querySelector('[data-a="telegram-connect"]'),disconnect=document.querySelector('[data-a="telegram-disconnect"]');if(st)st.textContent=s.connected?'Connected':'Not connected';if(connect)connect.hidden=!!s.connected;if(disconnect)disconnect.hidden=!s.connected;}).catch(function(){var st=document.getElementById('owner-telegram-status');if(st)st.textContent='Status unavailable';});}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),D=Y.get();if(!a)return;
@@ -362,10 +394,11 @@ render();
  var side=document.querySelector('.side'); if(!side) return;
  function fix(){
   if(window.innerWidth>1000) return;
-  side.classList.remove('yb-closed');
+  /* only touch the class when it is there: an unconditional remove re-triggers the observer forever */
+  if(side.classList.contains('yb-closed')) side.classList.remove('yb-closed');
   [].forEach.call(side.children,function(c){ try{ c.inert=false; }catch(e){} });
  }
- fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); setInterval(fix,500);
+ fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); try{ new MutationObserver(fix).observe(side,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 </script>
 <link rel="stylesheet" href="css/c30.css?v=111"><style>

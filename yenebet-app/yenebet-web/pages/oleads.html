@@ -4,7 +4,7 @@ html,body{margin:0;background:var(--bg)}
 html .card .body{flex:1}html .card .stats{margin-top:auto !important}html .card .loc{padding-bottom:6px}
 html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-child{margin-top:auto !important}
 </style><link rel="stylesheet" href="css/c24.css?v=111"><link rel="stylesheet" href="css/c33.css?v=111"><link rel="stylesheet" href="css/c31.css?v=111"><link rel="stylesheet" href="css/c7.css?v=111"><link rel="stylesheet" href="css/c0.css?v=111"><link rel="stylesheet" href="css/c10.css?v=111"><link rel="stylesheet" href="css/c19.css?v=111"><link rel="stylesheet" href="css/c9.css?v=111"><link rel="stylesheet" href="css/c6.css?v=111"><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=111"><link rel="stylesheet" href="css/c2.css?v=111">
-<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
+<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/owner.css?v=155"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -49,104 +49,17 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 </div>
 
 
-<script>
-(function(){
-var Y=parent.YBO;
-function $(s,r){return (r||document).querySelector(s)}
-function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function go(r){try{parent.go(r)}catch(e){}}
-var _tt=0;
-function toast(m){var t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(function(){t.classList.remove('on')},2600)}
-var HOUSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/></svg>';
-var ICN={
- bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg>',
- cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
- cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
- doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
- msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
- pause:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>',
- user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
-};
-function T(l){return l?l.title:'(removed listing)'}
-function hdr(eb,h1,right){return '<header class="hd"><div><div class="eb">'+eb+'</div><h1>'+h1+'</h1></div>'+(right||'')+'</header>'}
-function sendNote(){try{var w=parent.document.getElementById('f-odash');}catch(e){}}
-
-var CHIP={new:'pending',viewing:'confirmed',done:'done'},LAB={new:'New',viewing:'Viewing booked',done:'Done'};var tab=Y.tab.leads||'leads';Y.tab.leads=null;var addOpen=false,endPend=0;
-function render(){
- var D=Y.get(),pend=D.leads.filter(function(x){return x.status==='new'}).length;
- var h=hdr('People who contact you directly, and the people living in your homes','Viewings &amp; <span>tenants</span>');
- h+='<div class="tabs"><button data-t="leads" aria-pressed="'+(tab==='leads')+'">Contacts<i>'+pend+' new</i></button><button data-t="tenants" aria-pressed="'+(tab==='tenants')+'">Tenants &amp; rent<i>'+D.tenants.length+'</i></button></div>';
- h+=tab==='leads'?leads(D):tenants(D);
- $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
- var dueInput=$('#t-d');
- if(dueInput&&!dueInput.value){var dueDate=new Date(Y.day(30));dueInput.value=dueDate.getFullYear()+'-'+('0'+(dueDate.getMonth()+1)).slice(-2)+'-'+('0'+dueDate.getDate()).slice(-2);}
-try{parent.ybEC.attach($('#t-e'));parent.ybEC.attach($('#t-d'));}catch(e){}
-}
-function grp(title,arr,D){
- if(!arr.length)return '';
- return '<section class="card"><h2>'+title+'</h2>'+arr.map(function(x){var l=Y.listing(x.lid),A='';
-  var CB='<button class="b sm p" data-a="call" data-id="'+x.id+'">Call</button><button class="b sm" data-a="chat">Message</button>';
-  if(x.status==='new')A=CB+'<button class="b sm" data-a="seen" data-id="'+x.id+'">Got it</button>';
-  else if(x.status==='viewing')A=CB+'<button class="b sm" data-a="done" data-id="'+x.id+'">Mark as done</button>';
-  else A=CB;
-  return '<div class="item"><span class="ic">'+ICN.user+'</span><div class="tx"><div class="row" style="gap:8px"><b style="display:inline">'+esc(x.name)+'</b><span class="chip '+(CHIP[x.status]||'done')+'">'+(LAB[x.status]||'Done')+'</span></div><small>'+Y.fd(x.when,0)+' at '+esc(x.time)+' · '+esc(T(l))+'</small><small>'+esc(x.phone)+(x.note?' · “'+esc(x.note)+'”':'')+'</small></div><div class="acts">'+A+'</div></div>'}).join('')+'</section>';
-}
-function leads(D){
- var by=function(s){return D.leads.filter(function(x){return s.indexOf(x.status)>-1}).sort(function(a,b){return a.when-b.when})};
- var o=grp('New contacts',by(['new']))+grp('Viewings booked',by(['viewing']))+grp('Past contacts',by(['done']));
- return o||'<section class="card"><div class="empty"><b>No contacts yet</b>When a renter or buyer messages you or books a viewing, they show up here. You do not need to accept anyone.</div></section>';
-}
-function tenants(D){
- var h='<div class="row"><span class="sub" style="margin:0">Track rent and contract dates for homes you have rented out.</span><span class="sp"></span><button class="b p sm" data-a="addt">'+(addOpen?'Close':'+ Record a tenant')+'</button></div>';
- if(addOpen){
-  var opts=D.listings.filter(function(l){return l.mode==='rent'&&l.status!=='draft'&&!D.tenants.some(function(t){return t.lid===l.id})}).map(function(l){return '<option value="'+l.id+'">'+esc(l.title)+'</option>'}).join('');
-  h+='<section class="card"><h2>Record a tenant</h2>'+(opts?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><label class="f" style="grid-column:1/-1">PROPERTY<select id="t-l">'+opts+'</select></label><label class="f">TENANT NAME<input type="text" id="t-n"></label><label class="f">PHONE<input type="tel" id="t-p"></label><label class="f">MONTHLY RENT (ETB)<input type="number" id="t-r" min="1"></label><label class="f">NEXT RENT DUE<input type="date" id="t-d"></label><label class="f" style="grid-column:1/-1">CONTRACT ENDS<input type="date" id="t-e"></label></div><div class="sub" style="margin-top:10px">You can change the Gregorian or Ethiopian calendar for every date in your profile settings.</div><div class="em" id="t-err" style="margin-top:8px"></div><div class="acts" style="margin-top:14px"><button class="b p" data-a="savet">Save tenant</button></div>':'<div class="empty">Every rental listing already has a tenant.</div>')+'</section>';
- }
- if(!D.tenants.length)return h+'<section class="card"><div class="empty"><b>No tenants recorded</b>Mark a listing as rented or record a tenant to start tracking rent.</div></section>';
- return h+D.tenants.map(function(t){
-  var l=Y.listing(t.lid),dd=Y.daysTo(t.due),ce=Y.daysTo(t.end),tot=Math.max(1,Math.round((t.end-t.since)/864e5)),pc=Math.min(100,Math.max(0,Math.round((tot-ce)/tot*100)));
-  var st=t.paid?'paid':dd<0?'overdue':dd<=3?'due':'paid';
-  var lab=t.paid?'Paid. Next rent '+Y.fd(t.due):dd<0?'Overdue by '+(-dd)+' day'+(dd===-1?'':'s'):dd===0?'Due today':'Due '+Y.fd(t.due);
-  var pending=!t.paid;
-  return '<section class="card"><div class="row" style="align-items:flex-start"><span class="ic">'+ICN.user+'</span><div class="tx"><b style="font-size:16px">'+esc(t.name)+'</b><small>'+esc(T(l))+' · '+esc(t.phone)+'</small></div><span class="chip '+st+'">'+lab+'</span></div>'
-   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px"><div><div class="sub" style="margin:0">MONTHLY RENT</div><b style="font-size:20px">'+Y.etb(t.rent)+'</b></div><div><div class="sub" style="margin:0">CONTRACT ENDS</div><b style="font-size:20px">'+Y.fd(t.end,1)+'</b></div></div>'
-   +'<div class="bar" style="margin-top:14px"><i style="width:'+pc+'%;'+(ce<=60?'background:#E0A030':'')+'"></i></div><div class="sub">'+(ce<0?'Contract ended '+(-ce)+' days ago':ce+' day'+(ce===1?'':'s')+' left on the contract')+(t.remind?' · reminder sent '+Y.fd(t.remind):'')+'</div>'
-   +'<div class="acts" style="margin-top:14px">'+(pending?'<button class="b sm p" data-a="paid" data-id="'+t.id+'">Mark rent as paid</button><button class="b sm" data-a="remind" data-id="'+t.id+'">Send reminder</button>':'<button class="b sm" data-a="unpaid" data-id="'+t.id+'">Start next month</button>')+'<button class="b sm" data-a="renew" data-id="'+t.id+'">Offer renewal</button><button class="b sm" data-a="chat">Message</button><button class="b sm d" data-a="end" data-id="'+t.id+'">'+(endPend===t.id?'Tap again to confirm':'End tenancy')+'</button></div></section>'}).join('');
-}
-document.addEventListener('click',function(e){
- var tb=e.target.closest('[data-t]');if(tb){tab=tb.getAttribute('data-t');addOpen=false;return render()}
- var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),id=+b.getAttribute('data-id'),D=Y.get();if(!a)return;
- var x=D.leads.filter(function(z){return z.id===id})[0],t=D.tenants.filter(function(z){return z.id===id})[0];
- if(a==='chat')return go('chat');
- if(a==='seen'&&x){x.status='viewing';toast('Marked as seen')}
- if(a==='call'&&x){toast('Calling '+x.name);try{location.href='tel:'+String(x.phone).replace(/\s+/g,'')}catch(e){}return}
- if(a==='done'&&x){x.status='done';toast('Marked as done')}
- if(a==='paid'&&t){t.paid=true;t.due=Math.max(t.due,Y.day(0))+30*864e5;Y.note('rent',t.name+' paid '+Y.etb(t.rent));toast('Rent recorded')}
- if(a==='unpaid'&&t){t.paid=false;toast('Rent is now pending for next month')}
- if(a==='remind'&&t){t.remind=Date.now();toast('Reminder sent to '+t.name)}
- if(a==='renew'&&t){t.end=t.end+365*864e5;toast('Renewal offered. Contract end moved one year, pending '+t.name+'’s reply')}
- if(a==='end'&&t){if(endPend!==id){endPend=id;render();return}endPend=0;D.tenants=D.tenants.filter(function(z){return z.id!==id});Y.upd(t.lid,{status:'active'});toast('Tenancy ended. Listing is active again.')}
- if(a==='addt'){addOpen=!addOpen;return render()}
- if(a==='savet'){var n=$('#t-n').value.trim(),r=+$('#t-r').value,due=$('#t-d').value,en=$('#t-e').value,ln=+$('#t-l').value;
-  if(!n||!(r>0)||!due||!en){$('#t-err').textContent='Enter the tenant’s name, rent, next rent due date and contract end date.';return}
-  if(new Date(due+'T00:00:00').getTime()>new Date(en+'T00:00:00').getTime()){$('#t-err').textContent='The next rent due date must be on or before the contract end date.';return}
-  D.tenants.push({id:D.next++,name:n,phone:$('#t-p').value.trim()||'–',lid:ln,rent:r,due:new Date(due+'T00:00:00').getTime(),paid:true,since:Y.day(0),end:new Date(en+'T00:00:00').getTime(),remind:0});Y.upd(ln,{status:'rented'});addOpen=false;toast('Tenant recorded. Listing marked as rented.')}
- Y.save();render();
-});
-render();
-
-})();
-</script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
+<script src="js/owner/kit.js?v=155"></script><script src="js/owner/oleads.js?v=155"></script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
 <script>
 (function(){
  var side=document.querySelector('.side'); if(!side) return;
  function fix(){
   if(window.innerWidth>1000) return;
-  side.classList.remove('yb-closed');
+  /* only touch the class when it is there: an unconditional remove re-triggers the observer forever */
+  if(side.classList.contains('yb-closed')) side.classList.remove('yb-closed');
   [].forEach.call(side.children,function(c){ try{ c.inert=false; }catch(e){} });
  }
- fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); setInterval(fix,500);
+ fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); try{ new MutationObserver(fix).observe(side,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 </script>
 <link rel="stylesheet" href="css/c30.css?v=111"><style>

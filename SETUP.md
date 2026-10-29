@@ -192,6 +192,32 @@ Expected response:
 {"status":"ok"}
 ```
 
+## 5.3 Rent payments, reminders and listing photos
+
+Apply the migration `20261029120000_owner_workspace_v2.sql` (`supabase db push`).
+It adds the `yenebet-listing-photos` storage bucket, server-side contacts,
+listing statistics, tenancies and rent payment records.
+
+Add these backend environment variables in Vercel:
+
+```text
+YENEBET_API_ORIGIN=https://your-backend.vercel.app   # Chapa calls back to this URL
+CHAPA_SECRET_KEY=CHASECK_TEST-...                     # from the Chapa dashboard; use the test key first
+CHAPA_WEBHOOK_SECRET=...                              # the "Secret hash" you set in Chapa > Webhooks
+CRON_SECRET=a-long-random-string                      # Vercel Cron sends it to the reminder job
+```
+
+- In the Chapa dashboard, set the webhook URL to
+  `https://your-backend.vercel.app/v1/payments/chapa/webhook`.
+- `vercel.json` runs `/v1/cron/owner-reminders` every day at 04:00 UTC
+  (07:00 in Addis Ababa). It creates rent, contract and viewing reminders in
+  Notifications (and on Telegram when linked), and permanently removes
+  listings that were deleted more than 30 days ago.
+- A renter can pay rent only when their landlord recorded their phone number
+  on the tenant, and that number matches the renter's Yenebet account.
+- Sales are never paid through Yenebet.
+- Without `CHAPA_SECRET_KEY` the pay button stays hidden; everything else works.
+
 ## 6. Property API milestone
 
 Apply migrations before using property endpoints:

@@ -4,7 +4,7 @@ html,body{margin:0;background:var(--bg)}
 html .card .body{flex:1}html .card .stats{margin-top:auto !important}html .card .loc{padding-bottom:6px}
 html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-child{margin-top:auto !important}
 </style><link rel="stylesheet" href="css/c24.css?v=111"><link rel="stylesheet" href="css/c33.css?v=111"><link rel="stylesheet" href="css/c31.css?v=111"><link rel="stylesheet" href="css/c7.css?v=111"><link rel="stylesheet" href="css/c0.css?v=111"><link rel="stylesheet" href="css/c10.css?v=111"><link rel="stylesheet" href="css/c19.css?v=111"><link rel="stylesheet" href="css/c9.css?v=111"><link rel="stylesheet" href="css/c6.css?v=111"><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=111"><link rel="stylesheet" href="css/c2.css?v=111">
-<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
+<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/owner.css?v=155"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -49,96 +49,17 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 </div>
 
 
-<script>
-(function(){
-var Y=parent.YBO;
-function $(s,r){return (r||document).querySelector(s)}
-function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function go(r){try{parent.go(r)}catch(e){}}
-var _tt=0;
-function toast(m){setTimeout(function(){var t=$('#toast');if(!t)return;t.textContent=m;t.style.pointerEvents='';t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(function(){t.classList.remove('on')},2600)},0)}function undoToast(m,fn){setTimeout(function(){var t=$('#toast');if(!t)return;t.textContent='';var sp=document.createElement('span');sp.textContent=m;var b=document.createElement('button');b.type='button';b.textContent='Undo';b.setAttribute('aria-label','Undo delete');b.style.cssText='margin-left:12px;font:inherit;font-weight:800;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;pointer-events:auto';b.onclick=function(){t.classList.remove('on');t.style.pointerEvents='';fn()};t.appendChild(sp);t.appendChild(b);t.style.pointerEvents='auto';t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(function(){t.classList.remove('on');t.style.pointerEvents=''},7000)},0)}
-var HOUSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/></svg>';
-var ICN={
- bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg>',
- cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
- cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
- doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
- msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
- pause:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>',
- user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
-};
-function T(l){return l?l.title:'(removed listing)'}
-function hdr(eb,h1,right){return '<header class="hd"><div><div class="eb">'+eb+'</div><h1>'+h1+'</h1></div>'+(right||'')+'</header>'}
-function sendNote(){try{var w=parent.document.getElementById('f-odash');}catch(e){}}
-
-var tab='all',q='',sort='new',pend=null,cur=0;
-if(Y.flash){setTimeout(function(){toast(Y.flash);Y.flash=''},200)}
-var ST=[['all','All'],['active','Active'],['rented','Rented'],['sold','Sold'],['paused','Paused'],['draft','Drafts']];
-function render(){
- var D=Y.get(),L=D.listings,cnt={all:L.length};L.forEach(function(l){cnt[l.status]=(cnt[l.status]||0)+1});
- var h=hdr('Everything you have listed','My <span>listings</span>','<button class="b p" data-go="onew">+ List a property</button>');
- h+='<section class="card"><div class="row olbar"><div class="tabs">'+ST.map(function(s){return '<button data-t="'+s[0]+'" aria-pressed="'+(tab===s[0])+'">'+s[1]+'<i>'+(cnt[s[0]]||0)+'</i></button>'}).join('')+'</div>'
-  +'<div class="olf"><input type="text" id="q" placeholder="Search your listings" value="'+esc(q)+'" aria-label="Search your listings" autocomplete="off"><select id="so" aria-label="Sort"><option value="new"'+(sort==='new'?' selected':'')+'>Newest first</option><option value="views"'+(sort==='views'?' selected':'')+'>Most views</option><option value="price"'+(sort==='price'?' selected':'')+'>Highest price</option></select></div></div>';
- var R=L.filter(function(l){return (tab==='all'||l.status===tab)&&(!q||(l.title+' '+l.area+' '+l.sub).toLowerCase().indexOf(q.toLowerCase())>-1)});
- R.sort(function(a,b){return sort==='views'?b.views-a.views:sort==='price'?b.price-a.price:b.created-a.created});
- h+=R.length?'<div style="margin-top:8px">'+R.map(row).join('')+'</div>':'<div class="empty"><b>Nothing here</b>'+(L.length?'No listings match this filter.':'You have not listed a property yet.')+'<br><br><button class="b p" data-go="onew">+ List a property</button></div>';
- h+='</section>';
- $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
- var qi=$('#q');if(qi&&window.__f){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
-}
-function row(l){
- var pm=l.mode==='rent'?Y.etb(l.price)+' <small style="color:var(--mu);font-weight:600">/ month</small>':Y.etb(l.price);
- var A='';
- if(pend&&pend.id===l.id){A='<span style="font-size:13px;font-weight:700">'+(pend.kind==='del'?'Delete this listing for good?':pend.kind==='rent'?(l.mode==='rent'?'Mark as rented?':'Mark as sold?'):'')+'</span><button class="b sm '+(pend.kind==='del'?'d':'p')+'" data-a="yes" data-id="'+l.id+'">Yes</button><button class="b sm" data-a="no">Cancel</button>'}
- else{
-  A='<button class="b sm" data-a="edit" data-id="'+l.id+'">Edit</button>';
-  if(l.status==='active')A+='<button class="b sm" data-a="pause" data-id="'+l.id+'">Pause</button><button class="b sm" data-a="close" data-id="'+l.id+'">'+(l.mode==='rent'?'Mark rented':'Mark sold')+'</button>';
-  if(l.status==='paused')A+='<button class="b sm p" data-a="resume" data-id="'+l.id+'">Resume</button>';
-  if(l.status==='draft')A+='<button class="b sm p" data-a="pub" data-id="'+l.id+'">Publish</button>';
-  if(l.status==='rented'||l.status==='sold')A+='<button class="b sm" data-a="relist" data-id="'+l.id+'">'+(l.mode==='rent'?'Re-list':'Re-open')+'</button>';
-  if(l.status!=='draft')A+='<button class="b sm" data-a="view" data-id="'+l.id+'">View public page</button>';
-  A+='<button class="b sm d" data-a="del" data-id="'+l.id+'">Delete</button>';
- }
- return '<div class="item'+(cur===l.id?' cur':'')+'" data-id="'+l.id+'" tabindex="0"><i class="trk" aria-hidden="true"></i><div class="thumb">'+(l.thumb?'<img alt="" src="'+esc(l.thumb)+'">':HOUSE)+'</div><div class="tx olx"><div class="row" style="gap:8px"><span class="chip '+l.status+'">'+l.status.charAt(0).toUpperCase()+l.status.slice(1)+'</span><span class="chip">'+(l.mode==='rent'?'For rent':'For sale')+'</span></div><b style="margin-top:6px;font-size:15.5px">'+esc(l.title)+'</b><small>'+esc(l.area)+', '+esc(l.sub)+' · '+l.bd+' bd · '+l.ba+' ba · '+l.size+' m² · '+(l.photos||0)+' photos</small><small style="margin-top:4px;color:var(--tx);font-weight:700">'+pm+'</small></div>'
-  +'<div class="olst"><div><b style="display:block;font-size:18px;color:var(--tx)">'+l.views+'</b>views</div><div><b style="display:block;font-size:18px;color:var(--tx)">'+l.saves+'</b>saves</div><div><b style="display:block;font-size:18px;color:var(--tx)">'+l.inq+'</b>inquiries</div></div>'
-  +'<div class="acts" style="flex-basis:100%;justify-content:flex-end;align-items:center">'+A+'</div></div>';
-}
-/* the row the pointer / keyboard is on keeps a lit edge and a small beating dot, so the owner always knows where they are */
-function setCur(it){var id=+it.getAttribute('data-id');if(cur===id)return;cur=id;$$('.item.cur').forEach(function(n){n.classList.remove('cur')});it.classList.add('cur')}
-document.addEventListener('focusin',function(e){var it=e.target.closest&&e.target.closest('.item[data-id]');if(it)setCur(it)});
-document.addEventListener('click',function(e){
- var it0=e.target.closest('.item[data-id]');if(it0)setCur(it0);
- var t=e.target.closest('[data-t]');if(t){tab=t.getAttribute('data-t');pend=null;return render()}
- var b=e.target.closest('button');if(!b)return;
- var g=b.getAttribute('data-go');if(g){if(g==='onew')Y.editId=null;return go(g)}
- var a=b.getAttribute('data-a'),id=+b.getAttribute('data-id');if(!a)return;
- if(a==='edit'){Y.editId=id;return go('onew')}
- if(a==='view')return go('listing/'+id);
- if(a==='pause'){Y.upd(id,{status:'paused'});toast('Listing paused. Renters/Buyers can no longer see it.')}
- if(a==='resume'||a==='relist'){Y.upd(id,{status:'active'});toast('Listing is live')}
- if(a==='pub'){var l=Y.listing(id);if(!l.title||!l.price||!(l.photos>0)){Y.editId=id;toast('Finish the missing details first');return go('onew')}Y.upd(id,{status:'active'});toast('Published')}
- if(a==='close'){pend={id:id,kind:'rent'}}
- if(a==='del'){pend={id:id,kind:'del'}}
- if(a==='no'){pend=null}
- if(a==='yes'&&pend){if(pend.kind==='del'){Y.del(id);undoToast('Listing deleted',function(){if(Y.undoDel&&Y.undoDel()){render();toast('Listing restored')}})}else{var l2=Y.listing(id);Y.upd(id,{status:l2.mode==='rent'?'rented':'sold'});toast(l2.mode==='rent'?'Marked as rented':'Marked as sold')}pend=null}
- render();
-});
-document.addEventListener('input',function(e){if(e.target.id==='q'){q=e.target.value;window.__f=1;render()}});
-document.addEventListener('change',function(e){if(e.target.id==='so'){sort=e.target.value;render()}});
-render();
-
-})();
-</script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
+<script src="js/owner/kit.js?v=155"></script><script src="js/owner/olist.js?v=155"></script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
 <script>
 (function(){
  var side=document.querySelector('.side'); if(!side) return;
  function fix(){
   if(window.innerWidth>1000) return;
-  side.classList.remove('yb-closed');
+  /* only touch the class when it is there: an unconditional remove re-triggers the observer forever */
+  if(side.classList.contains('yb-closed')) side.classList.remove('yb-closed');
   [].forEach.call(side.children,function(c){ try{ c.inert=false; }catch(e){} });
  }
- fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); setInterval(fix,500);
+ fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); try{ new MutationObserver(fix).observe(side,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 </script>
 <link rel="stylesheet" href="css/c30.css?v=111"><style>
@@ -218,18 +139,4 @@ render();
  try{ new MutationObserver(refresh).observe(root,{attributes:true,attributeFilter:['data-theme']}); }catch(e){}
  refresh();
 })();</script>
-<link rel="stylesheet" href="css/c21.css?v=111"><link rel="stylesheet" href="css/c29.css?v=111"><style>
-/* ===== v79 My listings: every row has its own tracker ===== */
-main.own .item{position:relative;padding:16px 18px;margin:0 -18px;border-radius:18px;transition:background .25s ease,box-shadow .25s ease,transform .25s ease !important}
-main.own .item::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;opacity:0;transition:opacity .25s ease;
- background:conic-gradient(from var(--yel),transparent 0 52%,rgba(var(--acr),.3) 70%,var(--ac) 88%,transparent 100%);
- -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
- mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
-main.own .item .trk{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--ac);box-shadow:0 0 10px var(--ac);opacity:0;pointer-events:none}
-main.own .item:hover,main.own .item:focus-within{background:rgba(var(--acr),.07);transform:translateY(-1px)}
-main.own .item:hover::before,main.own .item:focus-within::before{opacity:1;animation:yelspin 3.2s linear infinite}
-main.own .item:hover .trk,main.own .item:focus-within .trk{opacity:1;animation:yelbeat 1.1s ease-in-out infinite}
-main.own .item.cur{background:rgba(var(--acr),.09)}
-main.own .item.cur::before{opacity:.6;animation:yelspin 8s linear infinite}
-main.own .item.cur .trk{opacity:1;animation:yelbeat 2.4s ease-in-out infinite}
-main.own .item:focus{outline:none}</style><style id="yb-a11y">.yb-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><script id="yb-a11y-js">try{parent.ybA11y(document,"olist");}catch(e){}</script></body></html>
+<link rel="stylesheet" href="css/c21.css?v=111"><link rel="stylesheet" href="css/c29.css?v=111"><style id="yb-a11y">.yb-sr{position:absolute !important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}</style><script id="yb-a11y-js">try{parent.ybA11y(document,"olist");}catch(e){}</script></body></html>

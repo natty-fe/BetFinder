@@ -329,6 +329,46 @@ html body #ybF a[data-footer]{cursor:pointer}
  var h2=[].slice.call(document.querySelectorAll('h2')).filter(function(x){return x.textContent.trim()==='About this home';})[0];
  var anchor=h2&&h2.parentElement; if(anchor&&anchor.parentElement) anchor.parentElement.insertBefore(sec,anchor.nextSibling);
  try{ if(P.ybAttach) P.ybAttach(window); }catch(e){}
+})();</script><script id="yb-gallery">(function(){
+/* v155: the owner's real photos, with a full-screen viewer. Sale listings get a note on how buying works. */
+var P=window.parent,h=null;try{var id=+P.YB_OPEN||0;P.HOMES.forEach(function(x){if(+x.id===id)h=x;});if(!h&&P.YBO)h=P.YBO.listing(id);}catch(e){return;}
+if(!h)return;
+var photos=(h.photoUrls&&h.photoUrls.length?h.photoUrls:(h.thumb?[h.thumb]:[])).filter(function(u){return /^(https:|data:image\/)/.test(String(u));});
+var g=document.querySelector('.gal .g');
+if(g&&photos.length){
+ var safe=function(u){return String(u).replace(/["\()]/g,'');};
+ g.style.background='url("'+safe(photos[0])+'") center/cover no-repeat var(--s2)';
+ [].slice.call(g.querySelectorAll('.yb-phn,svg')).forEach(function(n){n.remove();});
+ g.style.cursor='zoom-in';g.setAttribute('role','button');g.setAttribute('tabindex','0');g.setAttribute('aria-label','Open photos');
+ var all=document.createElement('button');all.type='button';all.textContent=photos.length>1?'Show all '+photos.length+' photos':'Open photo';
+ all.style.cssText='position:absolute;right:16px;bottom:16px;z-index:2;padding:9px 16px;border-radius:999px;border:0;background:rgba(255,255,255,.94);color:#12263f;font:800 13px Manrope,sans-serif;cursor:pointer';
+ g.appendChild(all);
+ var open=function(i){
+  var o=document.createElement('div'),cur=i;o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Photos');
+  o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px';
+  var im=document.createElement('img');im.alt='';im.style.cssText='max-width:100%;max-height:calc(100vh - 120px);object-fit:contain;border-radius:12px';
+  var bar=document.createElement('div');bar.style.cssText='display:flex;gap:10px;align-items:center;color:#fff;font:700 14px Manrope,sans-serif';
+  var B=function(t,l){var b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',l);b.style.cssText='min-width:44px;height:44px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff;font:800 18px Manrope,sans-serif;cursor:pointer;padding:0 14px';return b;};
+  var pv=B('\u2190','Previous photo'),nx=B('\u2192','Next photo'),cl=B('\u00d7','Close'),ct=document.createElement('span');
+  bar.append(pv,ct,nx,cl);o.append(im,bar);document.body.appendChild(o);
+  var show=function(){im.src=photos[cur];ct.textContent=(cur+1)+' / '+photos.length;pv.disabled=nx.disabled=photos.length<2;};
+  var close=function(){o.remove();document.removeEventListener('keydown',key);g.focus();};
+  var key=function(e){if(e.key==='Escape')close();if(e.key==='ArrowRight'){cur=(cur+1)%photos.length;show();}if(e.key==='ArrowLeft'){cur=(cur-1+photos.length)%photos.length;show();}};
+  pv.onclick=function(){cur=(cur-1+photos.length)%photos.length;show();};nx.onclick=function(){cur=(cur+1)%photos.length;show();};cl.onclick=close;
+  o.addEventListener('click',function(e){if(e.target===o)close();});document.addEventListener('keydown',key);show();cl.focus();
+ };
+ g.addEventListener('click',function(){open(0);});g.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();open(0);}});
+}
+if(h.mode==='sale'){
+ var aside=document.querySelector('aside.stick');
+ if(aside&&!document.getElementById('ybSaleNote')){
+  var n=document.createElement('div');n.id='ybSaleNote';
+  n.style.cssText='margin-top:14px;padding:14px 16px;border-radius:16px;border:1px solid var(--bd);background:var(--s2);font-size:13.5px;line-height:1.5;color:var(--tx)';
+  n.innerHTML='<b style="display:block;margin-bottom:4px">Buying safely</b>Yenebet does not take payments for property sales. Check the title deed with the seller, sign the contract at the document authentication office, and register the transfer with the city land administration office. Never pay before the documents are checked.';
+  aside.appendChild(n);
+ }
+}
+try{if(P.ybAttach)P.ybAttach(window);}catch(e){}
 })();</script><script id="yb-listing-own">(function(){
  var P=window.parent,id; try{ id=+P.YB_OPEN||0; }catch(e){ return; }
  var own=null; try{ own=P.YBO&&P.YBO.listing(id); }catch(e){}

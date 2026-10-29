@@ -36,7 +36,11 @@ export function createApp() {
       allowedHeaders: ['Authorization', 'Content-Type', 'If-Match', 'Accept-Language'],
     })
   );
-  app.use(express.json());
+  // Listing photos are sent as resized JPEG data URLs; every other route keeps
+  // the small default limit. The raw body is kept for webhook signatures.
+  const keepRaw = (req, res, buf) => { req.rawBody = buf; };
+  app.use('/v1/owner/photos', express.json({ limit: '4mb', verify: keepRaw }));
+  app.use(express.json({ verify: keepRaw }));
 
   // Applies to every route below. 100 requests / 15 min per IP is a
   // starting point, not a tuned value — revisit once real traffic

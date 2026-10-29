@@ -239,10 +239,11 @@ render();
  var side=document.querySelector('.side'); if(!side) return;
  function fix(){
   if(window.innerWidth>1000) return;
-  side.classList.remove('yb-closed');
+  /* only touch the class when it is there: an unconditional remove re-triggers the observer forever */
+  if(side.classList.contains('yb-closed')) side.classList.remove('yb-closed');
   [].forEach.call(side.children,function(c){ try{ c.inert=false; }catch(e){} });
  }
- fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); setInterval(fix,500);
+ fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); try{ new MutationObserver(fix).observe(side,{attributes:true,attributeFilter:["class"]}); }catch(e){}
 })();
 </script>
 <link rel="stylesheet" href="css/c30.css?v=111"><style>

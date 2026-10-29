@@ -30,6 +30,12 @@ const envSchema = z.object({
   // unavailable to browser code.
   GEMINI_API_KEY: z.string().min(1).optional(),
   GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  // The assistant falls back to the next provider when one is rate limited or down.
+  GROQ_API_KEY: z.string().min(1).optional(),
+  GROQ_MODEL: z.string().min(1).default('openai/gpt-oss-120b'),
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  OPENROUTER_MODEL: z.string().min(1).default('openrouter/free'),
+  AI_PROVIDER_ORDER: z.string().default('gemini,groq,openrouter'),
   YENEBET_DEV_VERIFICATION_CODE: z.string().regex(/^\d{6}$/).optional(),
   BREVO_API_KEY: z.string().min(1).optional(),
   BREVO_SENDER_EMAIL: z.string().email().optional(),
@@ -41,9 +47,27 @@ const envSchema = z.object({
   TELEGRAM_WEBHOOK_SECRET: z.string().min(16).optional(),
   TELEGRAM_WEBHOOK_URL: z.string().url().optional(),
   GOOGLE_OAUTH_ENABLED: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  // Public URL of this API (e.g. https://yenebet-api.vercel.app). Payment
+  // providers call back to it, so rent payments need it.
+  YENEBET_API_ORIGIN: z.string().url().optional(),
+  // Chapa (https://developer.chapa.co). Test keys start with CHASECK_TEST-.
+  CHAPA_SECRET_KEY: z.string().min(1).optional(),
+  // The "Secret hash" set in the Chapa dashboard webhook settings.
+  CHAPA_WEBHOOK_SECRET: z.string().min(1).optional(),
+  // Vercel Cron sends "Authorization: Bearer <CRON_SECRET>".
+  CRON_SECRET: z.string().min(16).optional(),
 });
 
-const parsed = envSchema.safeParse(process.env);
+// Accept the other names AI keys are commonly saved under.
+const ALIASES = { GEMINI_API_KEY: ['GOOGLE_API_KEY', 'GEMINI_KEY', 'GOOGLE_GEMINI_API_KEY'], GROQ_API_KEY: ['GROQ_KEY'], OPENROUTER_API_KEY: ['OPENROUTER_KEY', 'OPEN_ROUTER_API_KEY'] };
+const source = { ...process.env };
+for (const [name, others] of Object.entries(ALIASES)) {
+  if (!source[name]) { const found = others.find((other) => source[other]); if (found) source[name] = source[found]; }
+}
+// An empty line like "GROQ_API_KEY=" means "not set", not an invalid value.
+for (const key of Object.keys(source)) if (source[key] === '') delete source[key];
+
+const parsed = envSchema.safeParse(source);
 
 if (!parsed.success) {
   console.error('Invalid environment configuration:');

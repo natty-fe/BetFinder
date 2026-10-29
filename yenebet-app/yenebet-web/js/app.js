@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="154";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="155";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -362,6 +362,33 @@ window.ybLoc=(function(){
  function lbl(r,s){ return !s?(r||''):(s===r?s:s+', '+r); }
  function hav(a,b,c,d){ var R=6371,p=Math.PI/180,x=(c-a)*p,y=(d-b)*p,q=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*p)*Math.cos(c*p)*Math.sin(y/2)*Math.sin(y/2); return 2*R*Math.asin(Math.sqrt(q)); }
  function nearest(lat,lng){ var best=null,bd=1e9; for(var k in YB_COORDS){ var c=YB_COORDS[k],d=hav(lat,lng,c[0],c[1]); if(d<bd){bd=d;best=k;} } if(!best) return null; var p=best.split('|'); return {region:p[0],sub:p[1],km:bd}; }
+ /* Sub-cities are irregular shapes, so "closest centre point" often names the wrong one.
+    Ask OpenStreetMap which sub-city / town the exact point is in, and only fall back to the closest centre. */
+ var ALIAS={'akaki':'Akaky Kaliti','akaky':'Akaky Kaliti','nefas silk':'Nifas Silk-Lafto','nifas silk':'Nifas Silk-Lafto','kolfe':'Kolfe Keranio','gulele':'Gullele','gullele':'Gullele','lemi kura':'Lemi Kura','addis ketema':'Addis Ketema','arada':'Arada','bole':'Bole','kirkos':'Kirkos','qirqos':'Kirkos','lideta':'Lideta','yeka':'Yeka','debre zeyit':'Bishoftu','bishoftu':'Bishoftu','nazret':'Adama','nazareth':'Adama','adama':'Adama','awasa':'Hawassa','hawassa':'Hawassa','mekele':'Mekelle','mekelle':'Mekelle','gonder':'Gondar','gondar':'Gondar','aksum':'Axum','axum':'Axum','sodo':'Wolaita Sodo','hosana':'Hosaena','hosaena':'Hosaena','burayu':'Burayu','sebeta':'Sebeta','sululta':'Burayu'};
+ var RCACHE={};
+ function nm(s){ return String(s||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/sub[\s-]?city|kifle ketema|woreda|special zone|zone|town|city/g,' ').replace(/[^a-z]+/g,' ').trim(); }
+ function regionOf(sub){ var R=window.LOCS||{}; for(var r in R){ if(R[r].subs.indexOf(sub)>-1) return r; } return null; }
+ function matchAddress(a,lat,lng){
+  var R=window.LOCS||{}, fields=[a.city_district,a.suburb,a.borough,a.town,a.city,a.municipality,a.county,a.state_district];
+  for(var i=0;i<fields.length;i++){ var f=nm(fields[i]); if(!f) continue;
+   for(var r in R){ for(var j=0;j<R[r].subs.length;j++){ var s=R[r].subs[j]; if(f===nm(s)) return {region:r,sub:s}; } }
+   for(var k in ALIAS){ if((' '+f+' ').indexOf(' '+k+' ')>-1){ var sub=ALIAS[k], reg=regionOf(sub); if(reg) return {region:reg,sub:sub}; } }
+  }
+  return null;
+ }
+ function resolvePlace(lat,lng){
+  var key=lat.toFixed(4)+','+lng.toFixed(4), near=nearest(lat,lng);
+  if(RCACHE[key]) return Promise.resolve(RCACHE[key]);
+  if(!near||near.km>150) return Promise.resolve(null);
+  var ctl=window.AbortController?new AbortController():null, to=setTimeout(function(){ try{ ctl&&ctl.abort(); }catch(e){} },6000);
+  return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=14&accept-language=en&lat='+lat+'&lon='+lng,{signal:ctl?ctl.signal:undefined,headers:{'Accept':'application/json'}})
+   .then(function(r){ return r.ok?r.json():null; }).then(function(j){
+    clearTimeout(to); var m=j&&j.address?matchAddress(j.address,lat,lng):null;
+    /* a name match must still be near that place, otherwise trust the distance */
+    if(m){ var c=YB_COORDS[m.region+'|'+m.sub]; if(!c||hav(lat,lng,c[0],c[1])>(m.region==='Addis Ababa'?20:60)) m=null; }
+    var out=m?{region:m.region,sub:m.sub,km:0,src:'osm'}:near; RCACHE[key]=out; return out;
+   },function(){ clearTimeout(to); return near; });
+ }
  function geo(ok,bad){
   var nav=null; try{ nav=navigator; }catch(e){}
   if(!nav||!nav.geolocation){ bad(0); return function(){}; }
@@ -388,9 +415,9 @@ window.ybLoc=(function(){
   function fire(silent){ if(!silent&&opts.onChange){ try{ opts.onChange(val); }catch(e){} } }
   function mark(a){ [].forEach.call(el.opts,function(b){ b.setAttribute('aria-pressed',String(b.getAttribute('data-a')===a)); }); }
   function vis(n){ setTimeout(function(){ try{ n.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} },60); }
-  function show(){ el.res.hidden=!val; if(val) vis(el.res); if(val){ el.r.textContent=val.label; el.v.textContent=VIA[val.via]||''; } }
+  function show(){ el.res.hidden=!val; if(val) vis(el.res); if(val){ el.r.textContent=val.label; el.v.textContent=(VIA[val.via]||'')+(val.acc>1500?' · Approximate (within about '+Math.round(val.acc/1000)+' km). Tap Change if it is wrong.':''); } }
   function setVal(v,silent){ val=v; show(); syncDD(); drawMap(); fire(silent); }
-  function build(region,sub,via,lat,lng){ var c=YB_COORDS[region+'|'+sub]||[]; return {region:region,sub:sub,label:lbl(region,sub),lat:lat!=null?lat:c[0],lng:lng!=null?lng:c[1],via:via}; }
+  function build(region,sub,via,lat,lng,acc){ var c=YB_COORDS[region+'|'+sub]||[], v={region:region,sub:sub,label:lbl(region,sub),lat:lat!=null?lat:c[0],lng:lng!=null?lng:c[1],via:via}; if(acc) v.acc=acc; if(lat!=null) v.exact=true; return v; }
   /* dropdowns */
   var L=function(){ try{ return window.parent.LOCS; }catch(e){ return {}; } };
   function fillRegions(){ var R=L(),h='<option value="">Select a region</option>'; Object.keys(R).forEach(function(k){ h+='<option value="'+k+'">'+k+'</option>'; }); el.reg.innerHTML=h; }
@@ -404,7 +431,24 @@ window.ybLoc=(function(){
   function pins(){ var out=[]; if(view==='addis'){ for(var k in YB_COORDS){ if(k.indexOf('Addis Ababa|')===0){ var c=YB_COORDS[k]; out.push({region:'Addis Ababa',sub:k.split('|')[1],lat:c[0],lng:c[1],big:1}); } } }
    else { var a=false; for(var k2 in YB_COORDS){ var p=k2.split('|'),c2=YB_COORDS[k2]; if(p[0]==='Addis Ababa'){ if(!a){ a=true; out.push({region:'Addis Ababa',sub:null,lat:9.03,lng:38.75,big:1}); } continue; } out.push({region:p[0],sub:p[1],lat:c2[0],lng:c2[1],big:BIG[p[1]]}); } }
    return out; }
-  var map=null, markers=[];
+  var map=null, markers=[], selMarker=null;
+  /* the exact chosen point, draggable so the person can fine-tune it */
+  function placeSel(lib){
+   if(!map) return;
+   if(!val||val.lat==null){ if(selMarker){ selMarker.remove(); selMarker=null; } return; }
+   if(!selMarker){ selMarker=new lib.Marker({draggable:true,color:'#E5604F'}).setLngLat([val.lng,val.lat]).addTo(map);
+    selMarker.on('dragend',function(){ var p=selMarker.getLngLat(); pickPoint(p.lat,p.lng); }); }
+   else selMarker.setLngLat([val.lng,val.lat]);
+  }
+  function pickPoint(lat,lng){
+   var st=el.box.querySelector('.yl-map-status'); if(st) st.textContent='Finding the area…';
+   resolvePlace(lat,lng).then(function(place){
+    if(!place){ if(st) st.textContent='Choose a place in Ethiopia.'; return; }
+    if(st) st.textContent='Drag the red pin to adjust';
+    if(place.region==='Addis Ababa'){ view='addis'; el.zoom.hidden=false; }
+    setVal(build(place.region,place.sub,'map',lat,lng));
+   });
+  }
   function pickMapPlace(p){
    if(!p.sub){view='addis';el.zoom.hidden=false;el.hint.textContent='Tap the map or a marker to select a subcity';if(map)map.flyTo({center:[38.75,9.03],zoom:11.4});drawMap();return;}
    setVal(build(p.region,p.sub,'map',p.lat,p.lng));
@@ -424,13 +468,16 @@ window.ybLoc=(function(){
    if(!el.box.querySelector('.yl-mapcanvas'))el.box.innerHTML='<div class="yl-mapcanvas" role="application" aria-label="Map of Ethiopia"></div><div class="yl-map-status" role="status">Loading the interactive map…</div>';
    var canvas=el.box.querySelector('.yl-mapcanvas'),status=el.box.querySelector('.yl-map-status');
    function setStatus(s){if(status)status.textContent=s;}
-   if(map){map.resize();updateMapMarkers(doc.defaultView.maplibregl);map.flyTo({center:view==='addis'?[38.75,9.03]:[39.5,9.1],zoom:view==='addis'?11.4:5.4});return;}
+   if(map){map.resize();var lib0=doc.defaultView.maplibregl;updateMapMarkers(lib0);placeSel(lib0);
+    if(val&&val.lat!=null) map.flyTo({center:[val.lng,val.lat],zoom:Math.max(map.getZoom(),val.exact?14:12)}); else map.flyTo({center:view==='addis'?[38.75,9.03]:[39.5,9.1],zoom:view==='addis'?11.4:5.4});
+    return;}
    parent.ybMapLibreLoad(doc).then(function(lib){
     if(!el.box.isConnected||tab!=='map')return;
     map=new lib.Map({container:canvas,style:'https://tiles.openfreemap.org/styles/liberty',center:view==='addis'?[38.75,9.03]:[39.5,9.1],zoom:view==='addis'?11.4:5.4});
     map.addControl(new lib.NavigationControl({showCompass:false}),'top-right');
-    map.on('load',function(){setStatus('Select a marker or tap the map');updateMapMarkers(lib);map.resize();});
-    map.on('click',function(event){var place=nearest(event.lngLat.lat,event.lngLat.lng);if(!place||place.km>150){setStatus('Choose a place in Ethiopia.');return;}var coords=YB_COORDS[place.region+'|'+place.sub];if(place.region==='Addis Ababa'&&view==='country'){pickMapPlace({region:'Addis Ababa',sub:null,lat:9.03,lng:38.75});return;}pickMapPlace({region:place.region,sub:place.sub,lat:coords[0],lng:coords[1]});});
+    map.on('load',function(){setStatus(val&&val.lat!=null?'Drag the red pin to adjust':'Tap the exact place on the map');updateMapMarkers(lib);placeSel(lib);if(val&&val.lat!=null)map.jumpTo({center:[val.lng,val.lat],zoom:val.exact?14:12});map.resize();});
+    /* keep the exact point that was tapped; only the area name comes from the lookup */
+    map.on('click',function(event){pickPoint(event.lngLat.lat,event.lngLat.lng);});
     map.on('error',function(){if(status&&!map.loaded())setStatus('Map tiles are unavailable. Choose an area from the dropdown instead.');});
    }).catch(function(){setStatus('Map could not load. Choose an area from the dropdown instead.');});
   }
@@ -450,13 +497,14 @@ window.ybLoc=(function(){
    timers.push(setTimeout(function(){ el.st.textContent=S[1]; },1600),setTimeout(function(){ el.st.textContent=S[2]; },3400));
    timers.push(setTimeout(function(){ if(my===token&&busy) fail(3); },20000));   /* the browser's permission prompt can wait forever */
    var t0=Date.now();
-   cancel=geo(function(p){ if(my!==token) return; var n=nearest(p.coords.latitude,p.coords.longitude);
+   cancel=geo(function(p){ if(my!==token) return; var la=p.coords.latitude, lo=p.coords.longitude, acc=p.coords.accuracy||0;
+     resolvePlace(la,lo).then(function(n){
      var wait=Math.max(0,2200-(Date.now()-t0));
      timers.push(setTimeout(function(){ if(my!==token) return;
       if(!n||n.km>150){ fail(9); return; }
       el.st.textContent='Location found'; el.scan.classList.add('ok');
-      timers.push(setTimeout(function(){ if(my!==token) return; busy=false; el.scan.hidden=true; setVal(build(n.region,n.sub,'auto',p.coords.latitude,p.coords.longitude)); },900));
-     },wait)); },
+      timers.push(setTimeout(function(){ if(my!==token) return; busy=false; el.scan.hidden=true; setVal(build(n.region,n.sub,'auto',la,lo,acc)); },900));
+     },wait)); }); },
     function(code){ if(my!==token) return; var wait=Math.max(0,1500-(Date.now()-t0)); timers.push(setTimeout(function(){ if(my===token) fail(code); },wait)); });
   }
   host.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-a]'); if(!b||b===el.zoom) return; var a=b.getAttribute('data-a');
@@ -471,7 +519,7 @@ window.ybLoc=(function(){
     val=v||null; fillRegions(); show(); syncDD(); drawMap(); mark(''); if(!silent) fire(); }
   };
  }
- return {mount:mount,nearest:nearest,label:lbl};
+ return {mount:mount,nearest:nearest,resolve:resolvePlace,label:lbl};
 })();
 
 /* ===== Yenebet owner area: data store + sidebar + routing helpers (v76) ===== */
@@ -607,7 +655,7 @@ window.YB_API=(function(){
   notificationRead:function(id){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/'+e(id)+'/read',null,{base:base}); },
   notificationsReadAll:function(){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/read-all',null,{base:base}); },
   /* AI assistant goes through the backend, so no key lives in the browser */
-  aiChat:function(messages,page,role){ return req('POST','/ai/chat',{messages:messages,page:page,role:role}); },
+  aiChat:function(messages,page,role,listingId){ return req('POST','/ai/chat',{messages:messages,page:page,role:role,listingId:listingId||undefined,lang:window.LANG==='am'?'am':'en'}); },
   /* owner workspace */
   ownerGet:function(){ return full('GET','/owner/state').then(function(r){ if(!r.ok) throw fail(r); if(r.etag) etag=r.etag; return r.body; }); },
   ownerQueueSave:function(state){ pending=state; retryN=0; clearTimeout(saveT); saveT=setTimeout(trySave,C.saveDebounceMs||600); },
@@ -619,7 +667,18 @@ window.YB_API=(function(){
     if(pending===s) pending=null; fire('yb:savefailed',er); throw er; }); }
    return once();
   },
-  hasPendingSave:function(){ return !!pending; }
+  hasPendingSave:function(){ return !!pending; },
+  /* counts and contacts kept by the server (never part of the saved workspace) */
+  ownerLive:function(){ return req('GET','/owner/live'); },
+  leadStatus:function(id,status){ return req('PATCH','/owner/leads/'+e(id),{status:status}); },
+  uploadPhoto:function(dataUrl){ return req('POST','/owner/photos',{data:dataUrl}).then(function(r){ return r.url; }); },
+  ownerPayments:function(){ return req('GET','/owner/payments').then(function(r){ return (r&&r.items)||[]; }); },
+  /* rent paid through Yenebet (Chapa) */
+  myRent:function(){ return req('GET','/me/rent'); },
+  payRent:function(id,months){ return req('POST','/me/rent/'+e(id)+'/pay',{months:months}); },
+  rentPayment:function(ref){ return req('GET','/me/rent/payments/'+e(ref)); },
+  /* Google accounts add a phone number and password before using the app */
+  completeSignup:function(p){ return req('POST','/me/complete-signup',p); }
  };
  return A;
 })();
@@ -704,8 +763,46 @@ window.YBO=(function(){
   listing:function(id){ return load().listings.filter(function(l){ return l.id===id; })[0]||null; },
   upd:function(id,p){ var l=Y.listing(id); if(!l) return; for(var k in p) l[k]=p[k]; save(); },
   add:function(l){ var D=load(); l.id=D.next++; D.listings.unshift(l); save(); return l; },
-  undoDel:function(){ var x=window.__ybLastDel; if(!x) return false; var D=load(); if(!D.listings.some(function(l){ return l.id===x.l.id; })) D.listings.splice(Math.min(x.i,D.listings.length),0,x.l); window.__ybLastDel=null; save(); return true; },
-  del:function(id){ var D=load(); try{ for(var q=0;q<D.listings.length;q++) if(D.listings[q].id===id){ window.__ybLastDel={l:JSON.parse(JSON.stringify(D.listings[q])),i:q}; break; } }catch(e){} D.listings=D.listings.filter(function(l){ return l.id!==id; }); D.leads=D.leads.filter(function(x){ return x.lid!==id; }); D.tenants=D.tenants.filter(function(x){ return x.lid!==id; }); save(); },
+  /* Undo puts back the listing together with its contacts and tenants (the server keeps a deleted listing for 30 days) */
+  undoDel:function(){ var x=window.__ybLastDel; if(!x) return false; var D=load(); if(!D.listings.some(function(l){ return l.id===x.l.id; })) D.listings.splice(Math.min(x.i,D.listings.length),0,x.l);
+   (x.leads||[]).forEach(function(a){ if(!D.leads.some(function(b){ return b.id===a.id; })) D.leads.push(a); });
+   (x.tenants||[]).forEach(function(a){ if(!D.tenants.some(function(b){ return b.id===a.id; })) D.tenants.push(a); });
+   window.__ybLastDel=null; save(); return true; },
+  del:function(id){ var D=load(); try{ for(var q=0;q<D.listings.length;q++) if(D.listings[q].id===id){ window.__ybLastDel=JSON.parse(JSON.stringify({l:D.listings[q],i:q,leads:D.leads.filter(function(x){ return x.lid===id; }),tenants:D.tenants.filter(function(x){ return x.lid===id; })})); break; } }catch(e){} D.listings=D.listings.filter(function(l){ return l.id!==id; }); D.leads=D.leads.filter(function(x){ return x.lid!==id; }); D.tenants=D.tenants.filter(function(x){ return x.lid!==id; }); save(); },
+  /* calendar months, so the 31st stays the last day of shorter months */
+  addMonths:function(ts,n){ var d=new Date(ts), dd=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n); d.setDate(Math.min(dd,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); return d.getTime(); },
+  /* rent is due again on its own: the state comes from the due date, never from a stored "paid" flag */
+  rentState:function(t){ var dd=Y.daysTo(t.due); return {days:dd,state:dd<0?'overdue':(dd<=3?'due':'ok')}; },
+  payRent:function(id,months,amount,via){ var D=load(), t=D.tenants.filter(function(z){ return z.id===id; })[0]; if(!t) return null; months=Math.max(1,+months||1);
+   var from=t.due||day(0), to=Y.addMonths(from,months);
+   t.payments=(t.payments||[]).concat([{ts:Date.now(),amount:+amount>0?+amount:t.rent*months,months:months,from:from,to:to,via:via||'manual'}]).slice(-60);
+   t.due=to; t.paid=true; save(); return t; },
+  activeTenants:function(){ var t0=day(0); return load().tenants.filter(function(t){ return !t.end||t.end>=t0; }); },
+  lead:function(id){ return load().leads.filter(function(x){ return x.id===id; })[0]||null; },
+  leadStatus:function(id,status){ var x=Y.lead(id); if(!x) return Promise.resolve(); x.status=status;
+   if(YB_API.live&&id>=1000000){ try{ localStorage.setItem(K(),JSON.stringify(mem)); }catch(e){} return YB_API.leadStatus(id,status).catch(function(er){ try{ ybNote(er.message||'That change could not be saved.'); }catch(z){} }); }
+   save(); return Promise.resolve(); },
+  /* live mode: fresh counts and contacts from the server, merged in without saving the workspace */
+  refreshLive:function(){
+   if(!YB_API.live||!Y.isReady()) return Promise.resolve(false);
+   return YB_API.ownerLive().then(function(r){ var D=load(), S=(r&&r.stats)||{}; D.leads=(r&&r.leads)||[];
+    D.listings.forEach(function(l){ var s=S[l.id]||{}; ['views','views7','viewsPrev7','saves','saves7','inq','inq7'].forEach(function(k){ l[k]=+s[k]||0; }); });
+    try{ localStorage.setItem(K(),JSON.stringify(D)); }catch(e){} return true; },function(){ return false; });
+  },
+  /* demo mode only: rent / contract reminders on this device (live mode gets them from the server every morning) */
+  localReminders:function(){
+   if(YB_API.live) return false; var PS=window.ybSched; if(!PS) return false;
+   var D=load(), first=!D.alertBase, ch=false, t0=day(0); D.alertSent=D.alertSent||{};
+   function bkt(days,arr){ if(!arr||!arr.length) return null; if(days<0) return -1; for(var i=arr.length-1;i>=0;i--){ if(arr[i]>=days) return arr[i]; } return null; }
+   function plu(n,w){ return n+' '+w+(n===1?'':'s'); }
+   D.tenants.forEach(function(t){ var l=Y.listing(t.lid), nm=l?l.title:'your property', days, b, key;
+    if(D.prefs.rent&&t.due){ days=Y.daysTo(t.due); b=bkt(days,PS.list('pay','o'));
+     if(b!==null){ key='rent:'+t.id+':'+t.due+':'+b+(b===-1?':'+t0:''); if(!D.alertSent[key]){ D.alertSent[key]=1; ch=true; if(!first) Y.note('rent',days<0?('Rent for '+nm+' is '+plu(-days,'day')+' overdue'):days===0?('Rent from '+t.name+' for '+nm+' is due today'):('Rent from '+t.name+' for '+nm+' is due in '+plu(days,'day'))); } } }
+    if(D.prefs.contract&&t.end){ days=Y.daysTo(t.end); b=days<-30?null:bkt(days,PS.list('con','o'));
+     if(b!==null){ key='con:'+t.id+':'+t.end+':'+b; if(!D.alertSent[key]){ D.alertSent[key]=1; ch=true; if(!first) Y.note('contract',days<0?(t.name+'’s contract ended'):days===0?(t.name+'’s contract ends today'):(t.name+'’s contract ends in '+plu(days,'day'))); } } }
+   });
+   if(first){ D.alertBase=true; ch=true; } if(ch) save(); return ch;
+  },
   note:function(t,text){ var D=load(); D.notifs.unshift({id:D.next++,t:t,text:text,ts:Date.now(),read:false}); save(); },
   etb:function(n){ return 'ETB '+Number(n||0).toLocaleString('en-US'); },
   fd:function(ts,long){ try{ var dt=new Date(ts); return dt.toLocaleDateString('en-GB',long?{day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'})+' · '+ybEC.str(dt,!!long); }catch(e){ return ''; } },
@@ -713,6 +810,46 @@ window.YBO=(function(){
  };
  return Y;
 })();
+
+/* owner notifications: the server list when signed in (rent, payments, viewings, messages are all created there), the device list in demo mode */
+window.ybOwnerNotes=(function(){
+ var list=null, loading=null;
+ function live(){ return !!(YB_API.live&&YB_API.hasSession()); }
+ function fromServer(n){ return {id:n.id,type:n.type,title:n.title,body:n.body||'',text:n.title+(n.body?': '+n.body:''),ts:new Date(n.created_at).getTime(),read:!!n.read_at,data:n.data||{}}; }
+ function local(){ try{ return (YBO.get().notifs||[]).map(function(n){ return {id:n.id,type:n.t,title:n.text,body:'',text:n.text,ts:n.ts,read:!!n.read,data:n.data||{}}; }); }catch(e){ return []; } }
+ function items(){ return (live()?(list||[]):local()).slice().sort(function(a,b){ return b.ts-a.ts; }); }
+ function load(){
+  if(!live()){ badge(); return Promise.resolve(items()); }
+  if(loading) return loading;
+  loading=YB_API.notifications().then(function(rows){ list=(rows||[]).map(fromServer); loading=null; badge(); return items(); },function(er){ loading=null; throw er; });
+  return loading;
+ }
+ function markRead(id){
+  if(live()) return YB_API.notificationRead(id).then(load);
+  var D=YBO.get(); D.notifs.forEach(function(n){ if(n.id===id) n.read=true; }); YBO.save(); badge(); return Promise.resolve();
+ }
+ function markAll(){
+  if(live()) return YB_API.notificationsReadAll().then(load);
+  YBO.get().notifs.forEach(function(n){ n.read=true; }); YBO.save(); badge(); return Promise.resolve();
+ }
+ /* where a notification leads */
+ function open(n){
+  if(!n) return;
+  if(!n.read) markRead(n.id).catch(function(){});
+  var t=n.type||'', d=n.data||{};
+  if(t==='chat_message'||t==='msg'){ if(d.thread_id&&window.YB_LIVE&&YB_LIVE.openThread) return YB_LIVE.openThread(d.thread_id); return go('chat'); }
+  if(/^rent|contract/.test(t)){ YBO.tab.leads='tenants'; return go('oleads'); }
+  if(/viewing|lead/.test(t)){ YBO.tab.leads='leads'; return go('oleads'); }
+  if(t==='listing') return go('olist');
+ }
+ function badge(){
+  var n=items().filter(function(x){ return !x.read; }).length;
+  try{ [].forEach.call(document.querySelectorAll('iframe'),function(f){ try{ var b=f.contentDocument&&f.contentDocument.querySelector('[data-ogo="onotif"]'); if(!b) return; var s=b.querySelector('.yb-onb'); if(!n){ if(s) s.remove(); return; } if(!s){ s=f.contentDocument.createElement('span'); s.className='yb-onb'; s.style.cssText='margin-left:auto;min-width:22px;height:22px;border-radius:999px;background:var(--bad,#E5604F);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center'; b.appendChild(s); } s.textContent=n; }catch(e){} }); }catch(e){}
+ }
+ setInterval(function(){ try{ if(ybIsOwner()&&live()) load().catch(function(){}); }catch(e){} },30000);
+ return {load:load,items:items,unread:function(){ return items().filter(function(x){ return !x.read; }).length; },markRead:markRead,markAll:markAll,open:open,badge:badge,live:live};
+})();
+window.ybOwnerBadge=function(){ ybOwnerNotes.badge(); };
 
 /* sidebar for owner accounts: replaces the renter links on every signed-in page */
 window.ybOwnerSide=function(win){
@@ -733,11 +870,11 @@ window.ybOwnerSide=function(win){
   var ITEMS=[['odash','Dashboard'],['olist','My listings'],['onew','List a property'],['oleads','Contacts & tenants'],['chat','Chat'],['onotif','Notifications'],['oprof','Profile']];
   var cur=(window.CUR||''); try{ cur=parent.CUR; }catch(e){}
   var first=navs[0], frag=d.createDocumentFragment(), unread=0;
-  try{ unread=YBO.get().notifs.filter(function(n){ return !n.read; }).length; }catch(e){}
+  try{ unread=ybOwnerNotes.unread(); }catch(e){}
   ITEMS.forEach(function(it){
    var b=d.createElement('button'); b.className='nav'+(it[0]===cur?' on':''); b.setAttribute('data-ogo',it[0]); b.setAttribute('type','button');
    b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+IC[it[0]]+'</svg>'+it[1]
-    +(it[0]==='onotif'&&unread?'<span style="margin-left:auto;min-width:22px;height:22px;border-radius:999px;background:#F87171;color:#2A0A0A;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">'+unread+'</span>':'');
+    +(it[0]==='onotif'&&unread?'<span class="yb-onb" style="margin-left:auto;min-width:22px;height:22px;border-radius:999px;background:var(--bad,#E5604F);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center">'+unread+'</span>':'');
    frag.appendChild(b);
   });
   side.insertBefore(frag,first);
@@ -1222,6 +1359,58 @@ window.ybEn=function(el){
 };
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
+/* v155: Amharic for the reworked owner pages, rent payments, Google sign-up and the location picker */
+(function(){ var add={
+"Get started":"ይጀምሩ","A few steps that get your first renters and buyers to call.":"የመጀመሪያ ተከራዮችና ገዢዎች እንዲደውሉልዎ የሚያግዙ ጥቂት ደረጃዎች።",
+"List your first property":"የመጀመሪያ ንብረትዎን ያስመዝግቡ","Add at least 4 photos to a listing":"ለአንድ ዝርዝር ቢያንስ 4 ፎቶዎች ያክሉ","Add a profile photo so renters recognise you":"ተከራዮች እንዲያውቁዎት የመገለጫ ፎቶ ያክሉ","Connect Telegram to get alerts on your phone":"ማሳወቂያዎች በስልክዎ እንዲደርሱ ቴሌግራምን ያገናኙ",
+"Go":"ሂድ","Hide":"ደብቅ","Views, last 7 days":"ዕይታዎች፣ ያለፉት 7 ቀናት","waiting for your reply":"ምላሽዎን በመጠበቅ ላይ","Reply":"መልስ","Mark as seen":"እንደታየ አመልክት",
+"Record payment":"ክፍያ መዝግብ","Remind by SMS":"በኤስኤምኤስ አስታውስ","Renew or end":"አድስ ወይም አቋርጥ","Add more photos":"ተጨማሪ ፎቶዎች ያክሉ","Add photos":"ፎቶዎች ያክሉ",
+"No contacts, payments or contracts need you right now.":"አሁን እርስዎን የሚፈልግ ደንበኛ፣ ክፍያ ወይም ውል የለም።","Views in the last 7 days, compared with the week before":"ያለፉት 7 ቀናት ዕይታዎች፣ ከቀደመው ሳምንት ጋር ሲነጻጸር",
+"Publish a listing to see how it performs.":"አፈጻጸሙን ለማየት ዝርዝር ያትሙ።","See all contacts":"ሁሉንም ደንበኞች ይመልከቱ","When a renter or buyer books a viewing, it shows up here. No approval is needed.":"ተከራይ ወይም ገዢ ጉብኝት ሲይዝ እዚህ ይታያል። ፈቃድ አያስፈልግም።",
+"Moved to “In touch”":"ወደ «በግንኙነት ላይ» ተዛውሯል","Moved to past contacts":"ወደ ያለፉ ደንበኞች ተዛውሯል","Continue editing":"ማስተካከል ቀጥል","Mark as rented":"እንደተከራየ አመልክት","Mark as sold":"እንደተሸጠ አመልክት","More actions":"ተጨማሪ ተግባሮች",
+"views, 7 days":"ዕይታዎች፣ 7 ቀናት","No listings match your search.":"ከፍለጋዎ ጋር የሚዛመድ ዝርዝር የለም።","No listings in this group.":"በዚህ ምድብ ዝርዝር የለም።","Add a description":"መግለጫ ያክሉ",
+"Mark as rented?":"እንደተከራየ ይመዝገብ?","Record the tenant to track rent and contract dates, and let them pay rent in Yenebet.":"ኪራይና የውል ቀኖችን ለመከታተል እና ኪራይ በየኔቤት እንዲከፍሉ ተከራዩን ይመዝግቡ።","Record the tenant":"ተከራዩን መዝግብ","Just mark as rented":"እንደተከራየ ብቻ አመልክት",
+"Mark as sold?":"እንደተሸጠ ይመዝገብ?","The listing is hidden from buyers. You can re-open it later.":"ዝርዝሩ ከገዢዎች ይደበቃል። በኋላ እንደገና መክፈት ይችላሉ።","Delete this listing?":"ይህን ዝርዝር ይሰርዙ?","Listing deleted":"ዝርዝሩ ተሰርዟል","Listing restored":"ዝርዝሩ ተመልሷል","Undo":"ቀልብስ","OK":"እሺ",
+"Property":"ንብረት","Photos":"ፎቶዎች","Price":"ዋጋ","Extras":"ተጨማሪዎች","Review":"ማረጋገጫ","Property type":"የንብረት ዓይነት","Toilets":"መጸዳጃ ቤቶች","Size (m²)":"ስፋት (ሜ²)","Plot size (m²)":"የቦታ ስፋት (ሜ²)","Listing title":"የዝርዝሩ ርዕስ",
+"If you are at the property now, detect it automatically. Otherwise choose the area, or tap the exact spot on the map.":"አሁን ንብረቱ ጋ ካሉ በራስ-ሰር ያግኙት። ካልሆነ አካባቢውን ይምረጡ ወይም በካርታው ላይ ትክክለኛውን ቦታ ይንኩ።","Neighbourhood or landmark":"ሰፈር ወይም መለያ ምልክት",
+"Photos and description":"ፎቶዎችና መግለጫ","Add clear photos of the main rooms and the outside. The first photo is the cover. Listings with 4 or more photos get more views.":"የዋና ክፍሎቹንና የውጪውን ግልጽ ፎቶዎች ያክሉ። የመጀመሪያው ፎቶ የሽፋን ፎቶ ነው። 4 እና ከዚያ በላይ ፎቶ ያላቸው ዝርዝሮች ብዙ ተመልካች ያገኛሉ።",
+"Cover":"ሽፋን","Uploading…":"በመጫን ላይ…","+ Add photos":"+ ፎቶዎች ያክሉ","Cover photo changed":"የሽፋን ፎቶው ተቀይሯል","Move left":"ወደ ግራ","Move right":"ወደ ቀኝ","Make cover":"ሽፋን አድርግ",
+"Asking price (ETB)":"የመሸጫ ዋጋ (ብር)","Rent paid in advance":"ቅድሚያ የሚከፈል ኪራይ","Monthly":"በየወሩ","3 months":"3 ወራት","6 months":"6 ወራት","12 months":"12 ወራት","Ready to move in from":"መግባት የሚቻልበት ቀን",
+"Bank debt on this condominium":"በዚህ ኮንዶሚኒየም ላይ ያለ የባንክ ዕዳ","Fully paid, no bank debt":"ሙሉ በሙሉ ተከፍሏል፣ የባንክ ዕዳ የለም","Bank debt still left to pay":"ያልተከፈለ የባንክ ዕዳ አለ","Unpaid bank debt (ETB)":"ያልተከፈለ የባንክ ዕዳ (ብር)",
+"Water and electricity are included in the rent":"ውሃና መብራት በኪራዩ ውስጥ ተካተዋል","The price is negotiable":"ዋጋው ለድርድር ክፍት ነው",
+"Yenebet does not handle sale payments. The buyer pays and the transfer is registered through the official process (document authentication and the city land administration office). Never accept money before the buyer has checked the title deed.":"የኔቤት የሽያጭ ክፍያዎችን አያስተናግድም። ገዢው ይከፍላል፤ ዝውውሩም በይፋዊው ሂደት (በሰነዶች ማረጋገጫና በከተማው የመሬት አስተዳደር ቢሮ) ይመዘገባል። ገዢው የይዞታ ማረጋገጫውን ሳያይ ገንዘብ አይቀበሉ።",
+"(optional)":"(አማራጭ)","These help renters and buyers decide faster. Skip anything you are not sure about.":"እነዚህ ተከራዮችና ገዢዎች በፍጥነት እንዲወስኑ ይረዳሉ። እርግጠኛ ያልሆኑበትን ይዝለሉ።","Nothing extra is needed for land.":"ለቦታ ተጨማሪ መረጃ አያስፈልግም።",
+"Contact preference":"የመገናኛ ምርጫ","Before you publish":"ከማተምዎ በፊት","Next: Location":"ቀጣይ፦ አካባቢ","Next: Photos":"ቀጣይ፦ ፎቶዎች","Next: Price":"ቀጣይ፦ ዋጋ","Next: Extras":"ቀጣይ፦ ተጨማሪዎች","Next: Review":"ቀጣይ፦ ማረጋገጫ",
+"How renters and buyers see it":"ተከራዮችና ገዢዎች እንዴት እንደሚያዩት","Ready to publish":"ለማተም ዝግጁ","Fix":"አስተካክል","Add":"አክል","(recommended)":"(ይመከራል)","Everything is filled in":"ሁሉም ተሞልቷል","Everything is filled in.":"ሁሉም ተሞልቷል።",
+"A title":"ርዕስ","The size":"ስፋት","The area":"አካባቢ","The neighbourhood or a landmark":"ሰፈር ወይም መለያ ምልክት","At least one photo":"ቢያንስ አንድ ፎቶ","The price":"ዋጋ","The bank debt still owed":"የቀረው የባንክ ዕዳ","A valid phone number":"ትክክለኛ ስልክ ቁጥር","A short description":"አጭር መግለጫ",
+"Back to my listings":"ወደ ዝርዝሮቼ ተመለስ","Start over":"እንደገና ጀምር","Start over?":"እንደገና ይጀምሩ?","Discard changes":"ለውጦቹን ተው","Discard your changes?":"ለውጦቹን ይተዉ?","Discard":"ተው",
+"People who contact you, and the people living in your homes":"የሚያነጋግሩዎት ሰዎችና በቤቶችዎ የሚኖሩ ሰዎች","New":"አዲስ","In touch":"በግንኙነት ላይ","Reopen":"እንደገና ክፈት","Mark as done":"እንደተጠናቀቀ አመልክት",
+"When a renter or buyer messages you or books a viewing, they appear here automatically. You do not need to accept anyone.":"ተከራይ ወይም ገዢ መልዕክት ሲልክልዎ ወይም ጉብኝት ሲይዝ እዚህ በራሱ ይታያል። ማንንም መቀበል አያስፈልግዎትም።",
+"Monthly rent":"ወርሃዊ ኪራይ","Contract ends":"ውሉ የሚያበቃበት","Payments":"ክፍያዎች","Receipt":"ደረሰኝ","paid in Yenebet":"በየኔቤት የተከፈለ","Show less":"ያነሰ አሳይ","Renew contract":"ውል አድስ","Edit tenant details":"የተከራይ መረጃ አስተካክል",
+"Tenant’s name *":"የተከራዩ ስም *","Phone":"ስልክ","They can pay rent in Yenebet with this number.":"በዚህ ቁጥር በየኔቤት ኪራይ መክፈል ይችላሉ።","Monthly rent (ETB) *":"ወርሃዊ ኪራይ (ብር) *","First rent due *":"የመጀመሪያው ኪራይ የሚከፈልበት ቀን *","Contract ends *":"ውሉ የሚያበቃበት ቀን *",
+"Every rental listing already has a tenant. Publish a rental listing first.":"እያንዳንዱ የኪራይ ዝርዝር ተከራይ አለው። መጀመሪያ የኪራይ ዝርዝር ያትሙ።","Reminder settings":"የማስታወሻ ቅንብሮች","Rent due":"የኪራይ ክፍያ ቀን","days before":"ቀናት በፊት",
+"When you are reminded before rent is due and before a contract ends.":"ኪራይ ከመድረሱና ውል ከማብቃቱ በፊት መቼ እንደሚያስታውስዎ።","Turned off in Profile › Alerts.":"በመገለጫ › ማሳወቂያዎች ውስጥ ጠፍቷል።",
+"Track rent and contract dates. Rent becomes due again by itself each month.":"የኪራይና የውል ቀኖችን ይከታተሉ። ኪራይ በየወሩ በራሱ እንደገና ይደርሳል።",
+"Record a tenant to track rent and contract dates. Tenants with a Yenebet account can then pay rent in the app.":"ኪራይና የውል ቀኖችን ለመከታተል ተከራይ ይመዝግቡ። የየኔቤት መለያ ያላቸው ተከራዮች ከዚያ በመተግበሪያው ኪራይ መክፈል ይችላሉ።",
+"Record a rent payment":"የኪራይ ክፍያ መዝግብ","Months paid":"የተከፈሉ ወራት","Amount received (ETB)":"የተቀበሉት መጠን (ብር)","Enter the amount you received.":"የተቀበሉትን መጠን ያስገቡ።","New contract end":"አዲስ የውል ማብቂያ","Save renewal":"እድሳቱን አስቀምጥ",
+"Name":"ስም","Tenant updated":"የተከራዩ መረጃ ተዘምኗል","Reminder settings saved":"የማስታወሻ ቅንብሮች ተቀምጠዋል","Set the new end date and rent. This changes your records; tell your tenant too.":"አዲሱን የማብቂያ ቀንና ኪራይ ያስገቡ። ይህ መዝገብዎን ይቀይራል፤ ለተከራይዎም ይንገሩ።",
+"Rent, payments, contracts, viewings and messages":"ኪራይ፣ ክፍያዎች፣ ውሎች፣ ጉብኝቶችና መልዕክቶች","Alert settings":"የማሳወቂያ ቅንብሮች","Unread":"ያልተነበቡ","Loading…":"በመጫን ላይ…","No unread notifications":"ያልተነበበ ማሳወቂያ የለም","No notifications yet":"እስካሁን ማሳወቂያ የለም",
+"Rent reminders, payments, contract endings, viewings and messages show up here.":"የኪራይ ማስታወሻዎች፣ ክፍያዎች፣ የውል ማብቂያዎች፣ ጉብኝቶችና መልዕክቶች እዚህ ይታያሉ።",
+"Rent received":"ኪራይ ደርሷል","Rent due soon":"ኪራይ ሊደርስ ነው","Rent overdue":"ኪራይ አልፎበታል","Contract ending":"ውል ሊያበቃ ነው","Contract ended":"ውል አብቅቷል","Viewing coming up":"ጉብኝት ቀርቧል","New chat message":"አዲስ የውይይት መልዕክት","New viewing request":"አዲስ የጉብኝት ጥያቄ","Viewing rescheduled":"ጉብኝት ተቀይሯል","Payment successful":"ክፍያው ተሳክቷል",
+"View my public profile":"የሕዝብ መገለጫዬን ይመልከቱ","Alerts & Telegram":"ማሳወቂያዎችና ቴሌግራም","Changes are saved straight away.":"ለውጦች ወዲያውኑ ይቀመጣሉ።","Rent reminders":"የኪራይ ማስታወሻዎች",
+"Before rent is due, when it is overdue, and when a tenant pays":"ኪራይ ከመድረሱ በፊት፣ ሲያልፍበትና ተከራይ ሲከፍል","Before a tenant’s contract ends":"የተከራይ ውል ከማብቃቱ በፊት","The day before a booked viewing":"ከተያዘ ጉብኝት አንድ ቀን በፊት","When someone messages you or books a viewing":"አንድ ሰው መልዕክት ሲልክልዎ ወይም ጉብኝት ሲይዝ",
+"How many days before rent and contract dates you are reminded is set in":"ከኪራይና ከውል ቀኖች ስንት ቀን በፊት እንደሚያስታውስዎ የሚወሰነው በ",
+"Gregorian or Ethiopian dates everywhere in Yenebet: availability, rent due dates, contract ends and viewings.":"በየኔቤት በሁሉም ቦታ የግሪጎሪያን ወይም የኢትዮጵያ ቀኖች፦ የሚገኝበት ቀን፣ የኪራይ ቀኖች፣ የውል ማብቂያዎችና ጉብኝቶች።",
+"You are in owner/seller mode. Switch to renter/buyer mode any time with the same account to search, rent or buy.":"በባለቤት/ሻጭ ሁነታ ላይ ነዎት። ለመፈለግ፣ ለመከራየት ወይም ለመግዛት በዚሁ መለያ በማንኛውም ጊዜ ወደ ተከራይ/ገዢ ሁነታ ይቀይሩ።",
+"Your public profile":"የሕዝብ መገለጫዎ","Edit details":"መረጃ አስተካክል","This is what renters and buyers see next to your listings.":"ተከራዮችና ገዢዎች ከዝርዝሮችዎ ጎን የሚያዩት ይህ ነው።",
+"I list as":"የምመዘግበው እንደ","Company name":"የኩባንያ ስም","Preferred contact":"የሚመርጡት የመገናኛ መንገድ","About you":"ስለ እርስዎ","Lists as":"የሚመዘግበው እንደ","About":"ስለ",
+"Your rent":"ኪራይዎ","Pay your rent here. Your landlord is notified as soon as the payment goes through.":"ኪራይዎን እዚህ ይክፈሉ። ክፍያው እንደተሳካ አከራይዎ ይነገራቸዋል።","Your landlord tracks your rent in Yenebet.":"አከራይዎ ኪራይዎን በየኔቤት ይከታተላሉ።",
+"Pay with Chapa":"በቻፓ ይክፈሉ","telebirr, CBE Birr, M-Pesa or card":"ቴሌብር፣ ሲቢኢ ብር፣ ኤም-ፔሳ ወይም ካርድ","Opening Chapa…":"ቻፓን በመክፈት ላይ…","Months to pay":"የሚከፈሉ ወራት",
+"Open photo":"ፎቶውን ክፈት","Buying safely":"በጥንቃቄ መግዛት",
+"Yenebet does not take payments for property sales. Check the title deed with the seller, sign the contract at the document authentication office, and register the transfer with the city land administration office. Never pay before the documents are checked.":"የኔቤት ለንብረት ሽያጭ ክፍያ አይቀበልም። የይዞታ ማረጋገጫውን ከሻጩ ጋር ያረጋግጡ፣ ውሉን በሰነዶች ማረጋገጫ ቢሮ ይፈርሙ፣ ዝውውሩንም በከተማው የመሬት አስተዳደር ቢሮ ያስመዝግቡ። ሰነዶቹ ሳይረጋገጡ አይክፈሉ።",
+"Sign up with Google":"በጉግል ይመዝገቡ","Continue with Google":"በጉግል ይቀጥሉ","or":"ወይም","For signing in and resetting your password.":"ለመግባትና የይለፍ ቃል ዳግም ለማስጀመር።",
+"Finding the area…":"አካባቢውን በመፈለግ ላይ…","What are you offering?":"ምን ያቀርባሉ?","Where is it?":"የት ነው?","Price and terms":"ዋጋና ውሎች","How should people reach you?":"ሰዎች እንዴት ያግኙዎት?","Still needed:":"የሚቀረው፦","Ready to publish. Tip:":"ለማተም ዝግጁ ነው። ምክር፦","Description":"መግለጫ","Size (m²)":"ስፋት (ሜ²)","Plot size (m²)":"የቦታ ስፋት (ሜ²)","Drag the red pin to adjust":"ለማስተካከል ቀዩን ምልክት ይጎትቱ","Tap the exact place on the map":"በካርታው ላይ ትክክለኛውን ቦታ ይንኩ","Choose a place in Ethiopia.":"በኢትዮጵያ ውስጥ ቦታ ይምረጡ።"
+}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* strings used by the new profile-photo menu (existing translations are kept) */
 (function(){ var add={"Profile photo": "የመገለጫ ፎቶ", "Upload photo": "ፎቶ ስቀል", "Remove photo": "ፎቶ አስወግድ", "Cancel": "ይቅር", "Change photo": "ፎቶ ቀይር", "Photo updated": "ፎቶው ተዘምኗል", "Photo removed": "ፎቶው ተወግዷል", "Please choose an image file": "እባክዎ የምስል ፋይል ይምረጡ", "That image is too large (max 15 MB)": "ምስሉ በጣም ትልቅ ነው (ከፍተኛ 15 ሜባ)", "Couldn't read that image": "ምስሉን ማንበብ አልተቻለም"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 (function(){ var add={"Your next chapter starts here": "አዲሱ ምዕራፍዎ እዚህ ይጀምራል", "Find a place to call home.": "የሚኖሩበት ቤት ያግኙ።", "Discover homes to rent or buy across Ethiopia. Find the right place, in the right neighborhood, at the right price.": "በመላው ኢትዮጵያ የሚከራዩና የሚሸጡ ቤቶችን ያግኙ። ትክክለኛውን ቤት፣ በትክክለኛው ሰፈር፣ በትክክለኛ ዋጋ ያግኙ።", "Explore featured homes": "ተመራጭ ቤቶችን ይመልከቱ", "A simpler way to find your next home": "ቀጣዩን ቤትዎን ለማግኘት ቀላሉ መንገድ", "Find your place": "ቤትዎን ያግኙ", "ETHIOPIA": "ኢትዮጵያ", "Buy": "ግዢ", "Property type": "የንብረት ዓይነት", "Maximum budget (ETB)": "ከፍተኛ በጀት (ብር)", "All property types": "ሁሉም የንብረት ዓይነቶች", "Search properties": "ንብረቶችን ፈልግ", "e.g. Bole, Addis Ababa": "ለምሳሌ ቦሌ፣ አዲስ አበባ", "e.g. 25000": "ለምሳሌ 25000", "How it works": "እንዴት ይሰራል", "Open the app": "መተግበሪያውን ክፈት", "List a property": "ንብረት ያስመዝግቡ", "A place for every chapter": "ለእያንዳንዱ ምዕራፍ የሚሆን ቦታ", "Homes worth coming home to.": "ወደ ቤት መመለስ የሚያስደስቱ ቤቶች።", "A few of the homes you can discover on Yenebet.": "በየኔቤት ላይ ከሚያገኟቸው ቤቶች መካከል የተወሰኑት።", "Browse all properties": "ሁሉንም ንብረቶች ይመልከቱ", "Photo coming soon": "ፎቶ\u0020በቅርቡ\u0020ይመጣል", "Local search that makes sense": "ትርጉም ያለው የአካባቢ ፍለጋ", "Find homes by area, neighborhood and price.": "ቤቶችን በአካባቢ፣ በሰፈር እና በዋጋ ያግኙ።", "Trust comes first": "እምነት ቅድሚያ ይሰጠዋል", "Clear listing details and meaningful seller verification.": "ግልጽ የዝርዝር መረጃ እና ትርጉም ያለው የሻጭ ማረጋገጫ።", "Keep your favorites close": "ተወዳጆችዎን ቅርብ ያድርጉ", "Save properties and revisit the places you love.": "ንብረቶችን ያስቀምጡ እና የወደዱትን ቦታ እንደገና ይጎብኙ።", "Never miss a rent day": "የኪራይ ቀን አያመልጥዎትም", "Reminders that grow louder as time runs out.": "ጊዜ ሲቀንስ እየጨመሩ የሚመጡ ማስታወሻዎች።", "Have a property to share?": "የሚያጋሩት ንብረት አለዎት?", "Help someone find their next place to call home.": "ሌላ ሰው ቀጣዩን ቤቱን እንዲያገኝ ይርዱ።", "List your property": "ንብረትዎን ያስመዝግቡ", "Made for finding home in Ethiopia.": "ቤት ለማግኘት በኢትዮጵያ የተሰራ።", "Saved to favorites": "ወደ ተወዳጆች ተቀምጧል", "Removed from favorites": "ከተወዳጆች ተወግዷል", "Save property": "ንብረቱን አስቀምጥ", "Switch theme": "ገጽታ ቀይር", "Open menu": "ምናሌ ክፈት", "Rent or buy": "ኪራይ ወይስ ግዢ", "Popular areas": "ተወዳጅ ሰፈሮች", "Language": "ቋንቋ", "Main": "ዋና"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
@@ -1570,7 +1759,7 @@ window.ybModeSwitch=function(win){
 };
 window.ybAttach=function(win){
   try{ ybTourHook(win); }catch(e){}
-  try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win);
+  try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win); ybRentCard(win);
     try{ if(window.ybEC) window.ybEC.watch(win.document); }catch(e){}
     if(!win.__ybObs){ var tm=0;
       win.__ybObs=new win.MutationObserver(function(){ win.clearTimeout(tm); tm=win.setTimeout(function(){ trWin(win); },30); }); }
@@ -1844,8 +2033,8 @@ window.ybTour=(function(){
       am:['ፍለጋ','ቤቶችን በአካባቢ፣ በዋጋ ወይም በዓይነት ይፈልጉ፤ በማጣሪያዎችም ያጥቡ።']},
   r5:{en:['Profile','Manage your account, location and preferences.'],
       am:['መገለጫ','መለያዎን፣ አካባቢዎን እና ምርጫዎችዎን እዚህ ያስተዳድሩ።']},
-  o0:{en:['Welcome to your owner workspace','A quick look at how to manage your properties and the people interested in them. Skip it if you like \u2014 you can replay it later.'],
-      am:['እንኳን ወደ የባለቤት መስሪያ ቦታዎ በደህና መጡ','ንብረቶችዎንና የሚፈልጓቸውን ሰዎች እንዴት እንደሚያስተዳድሩ በፍጥነት እናሳይዎት። ከፈለጉ ይዝለሉት፤ በኋላ እንደገና መድገም ይችላሉ።']},
+  o0:{en:['Welcome to your owner workspace','In one minute: how to list a property, where renters and buyers reach you, and how rent is tracked and paid. Skip it if you like \u2014 you can replay it later.'],
+      am:['እንኳን ወደ የባለቤት መስሪያ ቦታዎ በደህና መጡ','በአንድ ደቂቃ፦ ንብረት እንዴት እንደሚመዘግቡ፣ ተከራዮችና ገዢዎች የት እንደሚያገኙዎት፣ ኪራይ እንዴት እንደሚከታተልና እንደሚከፈል። ከፈለጉ ይዝለሉት፤ በኋላ እንደገና መድገም ይችላሉ።']},
   o1:{en:['List a property','Add a home for rent or sale. It\u2019s free, and there\u2019s no broker.'],
       am:['ንብረት ይመዝግቡ','ለኪራይ ወይም ለሽያጭ ቤት ያስመዝግቡ። ነጻ ነው፤ ደላላም አያስፈልግም።']},
   o2:{en:['My listings','See, edit and manage everything you\u2019ve listed.'],
@@ -1872,6 +2061,19 @@ window.ybTour=(function(){
            am:['ቋንቋ','በፈለጉት ጊዜ በእንግሊዝኛና በአማርኛ መካከል ይቀያይሩ። ወደ እንግሊዝኛ ለመመለስ EN ይንኩ።','ቋንቋ ይንኩ']};
  TX.rtheme={en:['Light or dark','Pick the look that is easiest on your eyes.','Tap the theme button'],
             am:['ብርሃን ወይም ጨለማ','ለዓይንዎ የሚመች ገጽታ ይምረጡ።','የገጽታ ቁልፉን ይንኩ']};
+ /* v155: the owner tour explains what an owner has to know, not just where the menu items are */
+ TX.oatt={en:['Start here every day','“Needs your attention” lists what is waiting for you: new contacts, rent that is due or overdue, contracts ending soon and unfinished drafts. Each item has its own button.'],
+          am:['በየቀኑ እዚህ ይጀምሩ','«የእርስዎን ትኩረት ይፈልጋል» የሚጠብቅዎትን ያሳያል፦ አዳዲስ ደንበኞች፣ የደረሰ ወይም ያለፈበት ኪራይ፣ የሚያበቁ ውሎችና ያልተጠናቀቁ ረቂቆች። እያንዳንዱ የራሱ ቁልፍ አለው።']};
+ TX.o1={en:['List a property','Five short steps: the property, where it is, photos, price, and optional extras. Only the essentials are required, and your progress is kept if you leave.','Tap “List a property”'],
+        am:['ንብረት ይመዝግቡ','አምስት አጭር ደረጃዎች፦ ንብረቱ፣ ያለበት ቦታ፣ ፎቶዎች፣ ዋጋና አማራጭ ተጨማሪዎች። አስፈላጊዎቹ ብቻ ግዴታ ናቸው፤ ቢወጡም የሞሉት ይቀመጣል።','«ንብረት ይመዝግቡ»ን ይንኩ']};
+ TX.ostep={en:['One step at a time','Use Next and Back to move between steps. The checklist shows what is still missing before you can publish. More photos means more views.'],
+           am:['አንድ በአንድ','በደረጃዎቹ መካከል «ቀጣይ» እና «ተመለስ»ን ይጠቀሙ። ከማተምዎ በፊት የጎደለውን ዝርዝሩ ያሳያል። ብዙ ፎቶ ብዙ ተመልካች ያመጣል።']};
+ TX.o2={en:['My listings','Every listing shows its views, saves and inquiries for the last 7 days. Edit it, pause it or mark it rented here; the ⋯ button holds the rest.','Tap “My listings”'],
+        am:['የእኔ ዝርዝሮች','እያንዳንዱ ዝርዝር ያለፉት 7 ቀናት ዕይታ፣ ቁጠባና ጥያቄ ያሳያል። እዚህ ያስተካክሉ፣ ያቁሙ ወይም እንደተከራየ ያመልክቱ፤ ሌሎቹ በ ⋯ ቁልፍ ውስጥ ናቸው።','«የእኔ ዝርዝሮች»ን ይንኩ']};
+ TX.o3={en:['Contacts & tenants','Renters and buyers who message you or book a viewing appear here by themselves. Record your tenants to track rent: tenants with a Yenebet account can pay rent in the app, and you are notified when they do.','Tap “Contacts & tenants”'],
+        am:['ደንበኞችና ተከራዮች','መልዕክት የሚልኩልዎ ወይም ጉብኝት የሚይዙ ተከራዮችና ገዢዎች እዚህ በራሳቸው ይታያሉ። ኪራይ ለመከታተል ተከራዮችዎን ይመዝግቡ፤ የየኔቤት መለያ ያላቸው ተከራዮች በመተግበሪያው ኪራይ መክፈል ይችላሉ፣ ሲከፍሉም ይነገርዎታል።','«ደንበኞችና ተከራዮች»ን ይንኩ']};
+ TX.o5={en:['Notifications','Rent due, payments received, contracts ending and viewings coming up. Tap a notification to open what it is about. Connect Telegram in your profile to get them on your phone too.','Tap “Notifications”'],
+        am:['ማሳወቂያዎች','የደረሰ ኪራይ፣ የተቀበሉት ክፍያ፣ የሚያበቁ ውሎችና የሚመጡ ጉብኝቶች። ስለሚመለከተው ለመክፈት ማሳወቂያውን ይንኩ። በስልክዎም እንዲደርስዎ በመገለጫዎ ቴሌግራምን ያገናኙ።','«ማሳወቂያዎች»ን ይንኩ']};
  TX.o6={en:['Profile','Manage your account and preferences. Next, let’s set the language and theme.','Tap Profile to open it'],
         am:['መገለጫ','መለያዎንና ምርጫዎችዎን ያስተዳድሩ። ቀጥሎ ቋንቋና ገጽታ እናስተካክል።','ለመክፈት «መገለጫ»ን ይንኩ']};
  ['o1','o2','o3','o4','o5'].forEach(function(k){ var t=TX[k]; if(t.en.length<3) t.en.push('Tap “'+t.en[0]+'” to open it'); if(t.am.length<3) t.am.push('ለመክፈት «'+t.am[0]+'»ን ይንኩ'); });
@@ -1929,12 +2131,14 @@ window.ybTour=(function(){
   if(tr==='g') S=[{k:'g0'},{k:'g1',t:sel('#sf')},{k:'g2',t:sel('header.top .links','#menuBtn')},langStep(),themeStep(),{k:'g4',t:sel('#signupBtn','#menuBtn'),guest:1},endStep()];
   else if(tr==='o') S=[
    {k:'o0',pg:'odash'},
-   {k:'aio',pg:'odash',t:topEl('ybAiFab'),ai:1},
-   nav('o2','odash',ogo('olist')),
-   nav('o1','olist',ogo('onew')),
-   nav('o3','onew',ogo('oleads')),
+   {k:'oatt',pg:'odash',t:sel('#oAttention')},
+   nav('o1','odash',ogo('onew')),
+   {k:'ostep',pg:'onew',t:sel('#oSteps')},
+   nav('o2','onew',ogo('olist')),
+   nav('o3','olist',ogo('oleads')),
    nav('o4','oleads',ogo('chat')),
    nav('o5','chat',ogo('onotif')),
+   {k:'aio',pg:'onotif',t:topEl('ybAiFab'),ai:1},
    nav('o6','onotif',ogo('oprof')),
    langStep('oprof'),themeStep('oprof'),endStep('oprof')];
   else S=[
@@ -2298,7 +2502,7 @@ var SKDIR=1,SKN=0,NOSKIP=false;
   opts=opts||{}; AUTO=!!opts.auto; PEND=null; watch();
   var tr=opts.track||pickTrack();
   steps=build(tr); idx=0; ACTIVE=true; NAVTO=-1; PGTRY=0;
-  if(AUTO||tr==='g'){ var S=read(); S[tr]=1; write(S); }
+  if(AUTO||tr==='g'){ var S=read(); S[tr==='o'?'o2':tr]=1; write(S); }
   var old=document.getElementById('ybTourToast'); if(old) old.remove();
   mount();
   document.addEventListener('keydown',onKey,true); window.addEventListener('resize',onResize);
@@ -2339,7 +2543,8 @@ var SKDIR=1,SKN=0,NOSKIP=false;
    else if(r==='odash') tr='o';
   }catch(e){}
   if(!tr) return;
-  var S=read(); if(S.all||S[tr]) return;
+  /* owners get the rewritten tour once, even if they saw the old one */
+  var S=read(); if(S.all||S[tr==='o'?'o2':tr]) return;
   /* renters get the app's "add your dates" pop-up first, so give it a little longer */
   soonT=setTimeout(function(){ attempt(tr,r,0); },tr==='r'?3200:1500);
  }
@@ -2425,7 +2630,7 @@ window.ybAI=(function(){
   if(window.YB_API&&YB_API.live&&(YB_CONFIG.aiViaBackend!==false)){
    var bm=MSGS.filter(function(m){ return !m.err; }).slice(-HIST).map(function(m){ return {role:m.r==='user'?'user':'assistant',text:m.t}; });
    while(bm.length&&bm[0].role!=='user') bm.shift();
-   return YB_API.aiChat(bm,CUR,ybIsOwner()?'Owner':'Renter').then(function(j){ if(!j||!j.text) throw new Error('empty'); return {text:String(j.text).trim()}; });
+   return YB_API.aiChat(bm,CUR,ybIsOwner()?'Owner':'Renter',CUR==='listing'?(+window.YB_OPEN||0):0).then(function(j){ if(!j||!j.text) throw new Error('empty'); return {text:String(j.text).trim()}; });
   }
   var c=cfg(), url=c.endpoint||('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model||'gemini-2.5-flash')+':generateContent');
   var h={'Content-Type':'application/json'}; if(c.apiKey&&!c.endpoint) h['x-goog-api-key']=c.apiKey;
@@ -2665,8 +2870,10 @@ window.ybAI=(function(){
   text=String(text||'').trim().slice(0,1000); if(!text||BUSY) return;
   MSGS.push({r:'user',t:text}); save(); BUSY=true; render(true);
   var p=live()?ask():Promise.resolve(demo(text));
-  p.then(function(r){ MSGS.push({r:'model',t:r.text}); },function(){
-   var d=demo(text); MSGS.push({r:'model',t:d.text,err:true,note:T('I couldn\u2019t reach Gemini just now, so this is a basic answer instead.','አሁን ጀሚኒን ማግኘት አልቻልኩም፤ በምትኩ መሠረታዊ መልስ ነው።')});
+  p.then(function(r){ MSGS.push({r:'model',t:r.text}); },function(er){
+   /* the server says why (busy, too many questions); the app still gives a basic answer from its own data */
+   var why=er&&er.status&&er.message?er.message+' ':'';
+   var d=demo(text); MSGS.push({r:'model',t:d.text,err:true,note:why+T('Here is a basic answer instead.','በምትኩ መሠረታዊ መልስ ይኸውና።')});
   }).then(function(){ BUSY=false; save(); render(false); try{ panel.querySelector('textarea').focus({preventScroll:true}); }catch(e){} });
  }
  function open(){ build(); paintVars(); OPEN=true; panel.classList.add('open'); fab.setAttribute('aria-expanded','true'); render(false); setTimeout(function(){ try{ panel.querySelector('textarea').focus({preventScroll:true}); }catch(e){} },60); }
@@ -2718,7 +2925,7 @@ window.ybAISync=function(r){ try{ ybAI.sync(r); }catch(e){} };
    return ybSched.list('con','r').filter(function(x){ return x>0&&left<=x; }).length;
   }catch(e){ return 0; }
  }
- function ownerNotifs(){ try{ return YBO.get().notifs.filter(function(n){ return !n.read; }); }catch(e){ return []; } }
+ function ownerNotifs(){ try{ return ybOwnerNotes.items().filter(function(n){ return !n.read; }); }catch(e){ return []; } }
  function notifUnread(){
   if(owner()) return ownerNotifs().length;
   var s=sentWarn(), seen=+(lsGet(SK)||0);
@@ -3055,7 +3262,9 @@ window.YB_LIVE=(function(){
   replaceAll(HOMES,[]); replaceAll(FAVS,[]); replaceAll(CHATS,[]);
   var rest=YB_API.restore().then(function(u){
    if(!u) return null;
-   var m=ybMapUser(u); ybSetUser(m); return m;
+   ybSetUser(ybMapUser(u));
+   /* a Google account that has not added its phone number and password yet finishes that first */
+   return ybFinishSetup(u).then(function(done){ if(!done) return null; var m=ybMapUser(done); ybSetUser(m); return m; });
   },function(){ return null; });
   return rest.then(function(){ return Promise.all([loadListings().catch(function(){ ybNote('We could not load homes. Check your connection and refresh.'); }),ybUserNow()?start():null,ybUserNow()?ybLoadCalendarPreference():null]); }).then(function(){
    if(ybIsOwner()) return YBO.hydrate().catch(function(){});
@@ -3063,7 +3272,13 @@ window.YB_LIVE=(function(){
  }
  /* a person just signed in or signed up in the landing page */
  function afterAuth(){ stop(); return Promise.all([loadListings().catch(function(){}),start(),ybLoadCalendarPreference()]).then(function(){ if(ybIsOwner()) return YBO.hydrate().catch(function(){}); }).then(function(){ try{ Object.keys(loaded).forEach(function(k){ if(k!=='landing') loaded[k]=0; }); }catch(e){} }); }
- return {on:on,boot:boot,afterAuth:afterAuth,start:start,stop:stop,has:has,fetchOne:fetchOne,openFor:openFor,bookViewing:bookViewing,send:send,opened:opened,view:view,refreshChat:loadThreads,reloadPages:reloadPages,map:mapListing,loadListings:loadListings};
+ /* open one conversation by its id (from a contact or a notification) */
+ function openThread(id){
+  function idx(){ var i=-1; CHATS.forEach(function(x,j){ if(String(x.id)===String(id)) i=j; }); return i; }
+  var i=idx(); if(i>-1){ CHAT_OPEN=i; return go('chat'); }
+  return loadThreads().then(function(){ var j=idx(); CHAT_OPEN=j>-1?j:0; go('chat'); },function(){ CHAT_OPEN=0; go('chat'); });
+ }
+ return {openThread:openThread,on:on,boot:boot,afterAuth:afterAuth,start:start,stop:stop,has:has,fetchOne:fetchOne,openFor:openFor,bookViewing:bookViewing,send:send,opened:opened,view:view,refreshChat:loadThreads,reloadPages:reloadPages,map:mapListing,loadListings:loadListings};
 })();
 window.addEventListener('yb:unauthorized',function(){
  if(!ybUserNow()) return;
@@ -3082,6 +3297,91 @@ window.addEventListener('yb:conflict',function(e){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"DATE CALENDAR":"የቀን አቆጣጠር","TELEGRAM":"ቴሌግራም","Telegram":"ቴሌግራም","Checking connection…":"ግንኙነቱን በመፈተሽ ላይ…","Connected":"ተገናኝቷል","Not connected":"አልተገናኘም","Status unavailable":"ሁኔታውን ማወቅ አልተቻለም","Connect Telegram":"ቴሌግራምን ያገናኙ","Disconnect":"ግንኙነቱን ያቋርጡ","Connect Telegram for account recovery and Yenebet notifications.":"ለመለያ መልሶ ማግኛ እና ለየነቤት ማሳወቂያዎች ቴሌግራምን ያገናኙ።","Help center":"የእገዛ ማዕከል"};for(var k in a)if(!I18N.dict[k])I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50)})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Open the bot and press Start: ":"ቦቱን ከፍተው Start የሚለውን ይጫኑ፦ ","Open Telegram":"ቴሌግራምን ክፈት",". This page will confirm the link.":"። ይህ ገጽ ግንኙነቱን ያረጋግጣል።","Creating a secure Telegram link…":"ደህንነቱ የተጠበቀ የቴሌግራም ማገናኛ በመፍጠር ላይ…","Telegram opened. Press Start in the bot, then return here.":"ቴሌግራም ተከፍቷል። በቦቱ ውስጥ Start ን ይጫኑ፣ ከዚያ ወደዚህ ይመለሱ።","Telegram is connected to your account.":"ቴሌግራም ከመለያዎ ጋር ተገናኝቷል።","This link expired. Create a new one to try again.":"ይህ ማገናኛ ጊዜው አልፎበታል። እንደገና ለመሞከር አዲስ ይፍጠሩ።","Telegram has been disconnected.":"የቴሌግራም ግንኙነት ተቋርጧል።","Telegram linking is temporarily unavailable. Please try again later.":"የቴሌግራም ማገናኘት ለጊዜው አይገኝም። እባክዎ ቆይተው እንደገና ይሞክሩ።","Could not disconnect Telegram. Please try again.":"የቴሌግራም ግንኙነትን ማቋረጥ አልተቻለም። እንደገና ይሞክሩ።"};for(var k in a)I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50)})();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Dates & reminders":"ቀኖች እና ማስታወሻዎች","MY DATES":"ቀኖቼ","CONTRACT ENDS":"ውል የሚያበቃበት ቀን","NEXT RENT DUE":"ቀጣይ የኪራይ ክፍያ","Save dates & reminders":"ቀኖችንና ማስታወሻዎችን አስቀምጥ","Choose your contract end and next rent due date. The calendar choice applies across the app and can be changed in Profile.":"የውል ማብቂያና ቀጣይ የኪራይ ቀንዎን ይምረጡ። የቀን አቆጣጠሩ በመላው መተግበሪያ ላይ ይሠራል፤ በመገለጫ ገጽ ሊቀይሩት ይችላሉ።","Choose a valid contract end date.":"ትክክለኛ የውል ማብቂያ ቀን ይምረጡ።","Choose a valid rent due date.":"ትክክለኛ የኪራይ ክፍያ ቀን ይምረጡ።","Your dates could not be saved.":"ቀኖችዎን ማስቀመጥ አልተቻለም።"};for(var k in a)I18N.dict[k]=a[k];clearInterval(t)}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000)})();
+/* ===== Google sign-up: the account is finished here. Phone number and password are required;
+   the name comes from Google and can be edited (it is required when Google did not send one). ===== */
+window.ybFinishSetup=function(user){
+ if(!user||!user.setupRequired) return Promise.resolve(user);
+ return new Promise(function(resolve){
+  var old=document.getElementById('ybSetup'); if(old) old.remove();
+  var am=window.LANG==='am', T=function(en,a){ return am?a:en; };
+  var o=document.createElement('div'); o.id='ybSetup'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','ybSetupT');
+  o.style.cssText='position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:16px;background:rgba(7,16,25,.66);backdrop-filter:blur(4px);overflow:auto';
+  var IN='width:100%;height:48px;border-radius:12px;border:1px solid var(--bd2,#B8C6D2);background:transparent;color:inherit;padding:0 14px;font:600 15px Manrope,system-ui,sans-serif;box-sizing:border-box';
+  var LB='display:flex;flex-direction:column;gap:6px;font:800 13px Manrope,system-ui,sans-serif';
+  o.innerHTML='<form novalidate style="width:min(420px,100%);padding:24px;border-radius:20px;background:var(--bg,#fff);color:var(--tx,#10243A);border:1px solid var(--bd2,#2A5442);box-shadow:0 24px 70px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:14px;font:600 14px/1.5 Manrope,system-ui,sans-serif">'
+   +'<h2 id="ybSetupT" style="margin:0;font:800 22px/1.2 Manrope,system-ui,sans-serif">'+T('Finish your account','መለያዎን ያጠናቅቁ')+'</h2>'
+   +'<p style="margin:0;color:var(--mu,#5B6B7A)">'+T('You signed up with Google. Add your phone number and a password so you can also sign in with them.','በጉግል ተመዝግበዋል። በስልክ ቁጥርና በይለፍ ቃል መግባት እንዲችሉ ያስገቡዋቸው።')+'</p>'
+   +'<label style="'+LB+'">'+T('Full name','ሙሉ ስም')+' *<input id="ybsN" autocomplete="name" style="'+IN+'"></label>'
+   +'<label style="'+LB+'">'+T('Phone number','ስልክ ቁጥር')+' *<input id="ybsP" type="tel" inputmode="tel" autocomplete="tel" placeholder="09…" style="'+IN+'"></label>'
+   +'<label style="'+LB+'">'+T('Password','የይለፍ ቃል')+' *<input id="ybsW" type="password" autocomplete="new-password" placeholder="'+T('At least 6 characters','ቢያንስ 6 ቁምፊዎች')+'" style="'+IN+'"></label>'
+   +'<label style="'+LB+'">'+T('Confirm password','የይለፍ ቃሉን ያረጋግጡ')+' *<input id="ybsW2" type="password" autocomplete="new-password" style="'+IN+'"></label>'
+   +'<p id="ybsE" role="alert" style="margin:0;min-height:1.2em;color:var(--bad,#E5604F);font-weight:700"></p>'
+   +'<button type="submit" id="ybsGo" style="min-height:48px;border:0;border-radius:999px;background:var(--ac,#2FD9B0);color:var(--onac,#04201A);font:800 15px Manrope,system-ui,sans-serif;cursor:pointer">'+T('Save and continue','አስቀምጥና ቀጥል')+'</button>'
+   +'<button type="button" id="ybsOut" style="background:none;border:0;color:var(--mu,#5B6B7A);font:700 13px Manrope,system-ui,sans-serif;text-decoration:underline;cursor:pointer">'+T('Sign out instead','በምትኩ ውጣ')+'</button></form>';
+  document.body.appendChild(o);
+  var $=function(id){ return document.getElementById(id); }, f=o.querySelector('form');
+  $('ybsN').value=user.fullName||'';
+  $('ybsP').value=user.phone||'';
+  setTimeout(function(){ ($('ybsN').value?$('ybsP'):$('ybsN')).focus(); },40);
+  $('ybsOut').onclick=function(){ o.remove(); try{ ybSignOut(); }catch(e){} resolve(null); };
+  f.addEventListener('submit',function(e){
+   e.preventDefault();
+   var n=$('ybsN').value.trim(), p=$('ybsP').value.replace(/[\s-]/g,''), w=$('ybsW').value, w2=$('ybsW2').value, er=$('ybsE');
+   if(n.replace(/[^\p{L}]/gu,'').length<2){ er.textContent=T('Enter your full name.','ሙሉ ስምዎን ያስገቡ።'); $('ybsN').focus(); return; }
+   if(!/^(?:\+?251|0)?[79]\d{8}$/.test(p)){ er.textContent=T('Enter a valid Ethiopian mobile number, like 0911 234 567.','ትክክለኛ የኢትዮጵያ ሞባይል ቁጥር ያስገቡ፣ ለምሳሌ 0911 234 567።'); $('ybsP').focus(); return; }
+   if(w.length<6){ er.textContent=T('Password must be at least 6 characters.','የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።'); $('ybsW').focus(); return; }
+   if(w!==w2){ er.textContent=T('The passwords do not match.','የይለፍ ቃሎቹ አይመሳሰሉም።'); $('ybsW2').focus(); return; }
+   var role=null; try{ role=sessionStorage.getItem('yb_oauth_role'); }catch(x){}
+   $('ybsGo').disabled=true; er.textContent='';
+   YB_API.completeSignup({fullName:n,phone:p,password:w,role:role==='Owner'?'Owner':undefined}).then(function(u){
+    try{ sessionStorage.removeItem('yb_oauth_role'); }catch(x){}
+    o.remove(); resolve(u);
+   },function(err){ $('ybsGo').disabled=false; er.textContent=err.message||T('That could not be saved. Please try again.','ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።'); });
+  });
+ });
+};
+/* back from Chapa checkout: confirm the payment and say so */
+window.ybPaymentReturn=function(){
+ var ref=null; try{ ref=new URLSearchParams(location.search).get('payment'); }catch(e){}
+ if(!ref) return;
+ try{ var u=new URL(location.href); u.searchParams.delete('payment'); history.replaceState(history.state,'',u.pathname+u.search+u.hash); }catch(e){}
+ if(!YB_API.live||!YB_API.hasSession()) return;
+ var tries=0;
+ (function check(){ YB_API.rentPayment(ref).then(function(r){
+  if(r.status==='paid'){ ybNote((window.LANG==='am'?'ክፍያው ተሳክቷል። አከራይዎ ተነግሯቸዋል። ':'Payment successful. Your landlord has been notified. ')+'ETB '+Number(r.amount).toLocaleString('en-US'),'ok'); try{ window.ybRentRefresh&&ybRentRefresh(); }catch(e){} }
+  else if(r.status==='failed') ybNote(window.LANG==='am'?'ክፍያው አልተሳካም። ምንም ገንዘብ አልተቀነሰም።':'The payment did not go through. No rent was recorded.');
+  else if(++tries<5) setTimeout(check,3000);
+  else ybNote(window.LANG==='am'?'ክፍያዎ ገና እየተረጋገጠ ነው። ሲጠናቀቅ እናሳውቅዎታለን።':'Your payment is still being confirmed. We will notify you when it is done.');
+ },function(){}); })();
+};
+/* renters whose landlord recorded their phone number see their rent here and can pay it through Yenebet */
+window.ybRentCard=function(win){
+ try{
+  if(CUR!=='notif'||ybIsOwner()||!YB_API.live||!YB_API.hasSession()) return;
+  var d=win.document, main=d.querySelector('main'); if(!main||d.getElementById('ybRent')) return;
+  var box=d.createElement('section'); box.id='ybRent'; box.hidden=true;
+  box.style.cssText='background:var(--s1);border:1px solid var(--bd);border-radius:20px;padding:20px;font-family:Manrope,sans-serif;color:var(--tx)';
+  main.insertBefore(box,main.firstChild);
+  function etb(n){ return 'ETB '+Number(n||0).toLocaleString('en-US'); }
+  function day(ts){ var t=new Date(ts); t.setHours(0,0,0,0); var n=new Date(); n.setHours(0,0,0,0); return Math.round((t-n)/864e5); }
+  function fd(ts){ try{ return new Date(ts).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+(window.ybEC?' · '+ybEC.str(new Date(ts),true):''); }catch(e){ return ''; } }
+  function paint(r){
+   var items=(r&&r.items)||[]; box.hidden=!items.length; if(!items.length) return;
+   box.innerHTML='<h2 style="margin:0 0 4px;font-size:18px;font-weight:800">Your rent</h2><div style="font-size:14px;color:var(--mu)">'+(r.available?'Pay your rent here. Your landlord is notified as soon as the payment goes through.':'Your landlord tracks your rent in Yenebet.')+'</div>'
+    +items.map(function(t,i){ var dd=day(t.dueAt), st=dd<0?'Overdue by '+(-dd)+' day'+(dd===-1?'':'s'):dd===0?'Due today':'Due in '+dd+' day'+(dd===1?'':'s');
+     return '<div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--bd)"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b style="font-size:15px">'+ybEsc(t.title)+'</b><div style="font-size:13.5px;color:var(--mu)">'+ybEsc(t.owner)+' · '+etb(t.rent)+' / month · '+fd(t.dueAt)+'</div></div><span style="padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;background:'+(dd<0?'rgba(229,96,79,.16);color:var(--bad,#E5604F)':dd<=3?'rgba(240,170,60,.17);color:var(--warn,#C98A1B)':'rgba(var(--acr),.14);color:var(--act)')+'">'+st+'</span></div>'
+      +(r.available?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px"><select data-m="'+i+'" aria-label="Months to pay" style="min-height:42px;border-radius:12px;border:1px solid var(--bd2);background:transparent;color:inherit;font:700 14px Manrope,sans-serif;padding:0 10px">'+[1,2,3,6,12].map(function(m){ return '<option value="'+m+'">'+m+' month'+(m>1?'s':'')+' · '+etb(t.rent*m)+'</option>'; }).join('')+'</select><button type="button" data-pay="'+i+'" style="min-height:42px;padding:0 18px;border-radius:999px;border:0;background:var(--ac);color:var(--onac,#04201A);font:800 14px Manrope,sans-serif;cursor:pointer">Pay with Chapa</button><small style="color:var(--mu)">telebirr, CBE Birr, M-Pesa or card</small></div>':'')
+      +(t.payments.length?'<div style="margin-top:10px;font-size:13px;color:var(--mu)">Last payment: '+etb(t.payments[0].amount)+' on '+fd(t.payments[0].paidAt)+'</div>':'')+'</div>'; }).join('');
+   [].forEach.call(box.querySelectorAll('[data-pay]'),function(b){ b.onclick=function(){
+    var i=+b.getAttribute('data-pay'), m=+box.querySelector('[data-m="'+i+'"]').value; b.disabled=true; b.textContent='Opening Chapa…';
+    YB_API.payRent(items[i].id,m).then(function(x){ window.top.location.href=x.checkoutUrl; },function(er){ b.disabled=false; b.textContent='Pay with Chapa'; ybNote(er.message||'Payment could not start. Please try again.'); });
+   }; });
+   try{ if(window.ybAttach) trWin(win); }catch(e){}
+  }
+  window.ybRentRefresh=function(){ YB_API.myRent().then(paint,function(){}); };
+  window.ybRentRefresh();
+ }catch(e){}
+};
 window.__YB_OAUTH_CALLBACK=null;
 (function(){
  var p=new URLSearchParams((location.hash||'').replace(/^#/,'')),access=p.get('access_token'),refreshToken=p.get('refresh_token');
@@ -3090,18 +3390,22 @@ window.__YB_OAUTH_CALLBACK=null;
  if(!access||!refreshToken){ if((location.hash||'').indexOf('#oauth-callback')===0){ history.replaceState(null,'',location.pathname+location.search+'#landing'); ybNote('Google sign-in did not finish. Please try again.'); } return; }
  history.replaceState(null,'',location.pathname+location.search+'#landing');
  window.__YB_OAUTH_CALLBACK=YB_API.oauthSession(access,refreshToken).then(function(r){
-  window.YB_USER=r.user; try{sessionStorage.setItem('yb_user',JSON.stringify(r.user));}catch(e){}
+  ybSetUser(ybMapUser(r.user));
+  return ybFinishSetup(r.user).then(function(done){
+   if(!done){ go('landing',true); return; }
+   ybSetUser(ybMapUser(done));
    return YB_LIVE.afterAuth().catch(function(error){
     console.warn('[yenebet] signed in, but post-login data did not fully load',error&&error.status||'');
     ybNote('You are signed in, but some information could not load. Refresh the page to try again.');
-   }).then(function(){go('home',true);setTimeout(function(){window.ybOfferTelegramUpdates(r.user);},900);});
+   }).then(function(){go(ybIsOwner()?'odash':'home',true);setTimeout(function(){window.ybOfferTelegramUpdates(done);},900);});
+  });
  }).catch(function(error){
   YB_API.clearSession(); console.warn('[yenebet] Google sign-in did not complete',error&&error.status||'',error&&error.code||'');
   ybNote(error&&error.message||'Google sign-in could not be completed. Please try again.');
   go('landing',true);
  });
 })();
-(function(){ var start=function(){ go((location.hash||'#landing').slice(1),true); }; if(window.__YB_OAUTH_CALLBACK){ return; } if(YB_API.live){ YB_LIVE.boot().then(start,start); } else start(); })();
+(function(){ var start=function(){ go((location.hash||'#landing').slice(1),true); setTimeout(ybPaymentReturn,400); }; if(window.__YB_OAUTH_CALLBACK){ return; } if(YB_API.live){ YB_LIVE.boot().then(start,start); } else start(); })();
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"I want to": "ፈልጌያለሁ", "Buy instead": "በምትኩ ግዢ", "Rent instead": "በምትኩ ኪራይ", "Rent out instead": "በምትኩ አከራይ", "Sell instead": "በምትኩ ሽጥ", "For rent instead": "በምትኩ ለኪራይ", "For sale instead": "በምትኩ ለሽያጭ", "Location": "አካባቢ", "Home details": "የቤቱ ዝርዝር", "Order": "ቅደም ተከተል", "Budget": "በጀት", "READY TO MOVE IN FROM": "መግባት የሚቻልበት ቀን", "Only rent terms are shown.": "የኪራይ ውሎች ብቻ ይታያሉ።", "Only sale terms are shown.": "የሽያጭ ውሎች ብቻ ይታያሉ።", "Rooms and size, then how it is finished.": "ክፍሎችና መጠን፣ ከዚያ የአጨራረስ ሁኔታ።"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t)}}catch(e){}},50)})();
 
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){if(!I18N.dict['Sort by'])I18N.dict['Sort by']='ደርድር በ';clearInterval(t)}}catch(e){}},50)})();

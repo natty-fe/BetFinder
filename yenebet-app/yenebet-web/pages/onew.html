@@ -4,7 +4,7 @@ html,body{margin:0;background:var(--bg)}
 html .card .body{flex:1}html .card .stats{margin-top:auto !important}html .card .loc{padding-bottom:6px}
 html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-child{margin-top:auto !important}
 </style><link rel="stylesheet" href="css/c24.css?v=111"><link rel="stylesheet" href="css/c33.css?v=111"><link rel="stylesheet" href="css/c31.css?v=111"><link rel="stylesheet" href="css/c7.css?v=111"><link rel="stylesheet" href="css/c0.css?v=111"><link rel="stylesheet" href="css/c10.css?v=111"><link rel="stylesheet" href="css/c19.css?v=111"><link rel="stylesheet" href="css/c9.css?v=111"><link rel="stylesheet" href="css/c6.css?v=111"><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=111"><link rel="stylesheet" href="css/c2.css?v=111">
-<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
+<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/owner.css?v=155"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -49,178 +49,17 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 </div>
 
 
-<script>
-(function(){
-var Y=parent.YBO;
-function $(s,r){return (r||document).querySelector(s)}
-function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function go(r){try{parent.go(r)}catch(e){}}
-var _tt=0;
-function toast(m){var t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(function(){t.classList.remove('on')},2600)}
-var HOUSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/></svg>';
-var ICN={
- bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg>',
- cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
- cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
- doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
- msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
- pause:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>',
- user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
-};
-function T(l){return l?l.title:'(removed listing)'}
-function hdr(eb,h1,right){return '<header class="hd"><div><div class="eb">'+eb+'</div><h1>'+h1+'</h1></div>'+(right||'')+'</header>'}
-function sendNote(){try{var w=parent.document.getElementById('f-odash');}catch(e){}}
-
-var AM=['Water 24h','Generator','Parking','Balcony','Garden','Security guard','Internet ready','Elevator','Pets allowed'];
-var TYPES=['Apartment','Condominium','Villa','Studio','House','Commercial space','Land'];
-var edit=Y.editId?Y.listing(Y.editId):null;
-var LOC={};try{LOC=parent.LOCS||{}}catch(e){}
-var photos=[]; /* new files added this session: dataURLs */
-var S=edit?JSON.parse(JSON.stringify(edit)):{mode:'rent',type:'Apartment',title:'',region:'Addis Ababa',sub:'',area:'',price:'',bd:2,ba:1,size:'',furn:'Unfurnished',cond:'Good',deposit:2,docs:'Title deed ready',bankDebt:'paid',debtLeft:'',negotiable:false,amen:[],built:'',floor:'',parking:0,avail:'',desc:'',photos:0,contactPref:'Chat and phone',phone:''};
-if(!edit){try{var u=parent.ybUserNow();S.phone=(u&&u.phone)||''}catch(e){}}
-function dateVal(ts){if(!ts)return '';var d=new Date(ts);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-function opts(arr,sel){return arr.map(function(o){return '<option'+(o===sel?' selected':'')+'>'+esc(o)+'</option>'}).join('')}
-function floorOpts(sel){var L=['Basement','Ground floor'],i;for(i=1;i<=30;i++)L.push('Floor '+i);L.push('Top floor');sel=sel||'';var h='<option value=""'+(sel?'':' selected')+'>Select floor</option>';if(sel&&L.indexOf(sel)<0)L.unshift(sel);return h+L.map(function(o){return '<option value="'+esc(o)+'"'+(o===sel?' selected':'')+'>'+esc(o)+'</option>'}).join('')}
-function subList(){var r=LOC[S.region];return r?r.subs:[]}
-function nPhotos(){return (edit?edit.photos||0:0)+photos.length}
-function form(){
- var rent=S.mode==='rent',R=Object.keys(LOC),condoSale=!rent&&S.type==='Condominium';
- var h=hdr(edit?'Update the details renters and buyers see':'Reach renters and buyers directly. No broker, no fee',edit?'Edit <span>listing</span>':'List a <span>property</span>','<div class="acts"><button class="b" data-a="cancel">Cancel</button></div>');
- h+='<div class="grid2" style="grid-template-columns:1.5fr 1fr">';
- h+='<div style="display:flex;flex-direction:column;gap:20px">';
- /* 1 type */
- h+='<section class="card"><h2>1. What are you offering?</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><label class="f">LISTING PURPOSE<select id="mode"><option value="rent"'+(rent?' selected':'')+'>For rent</option><option value="sale"'+(!rent?' selected':'')+'>For sale</option></select></label><label class="f">PROPERTY TYPE<select id="type">'+opts(TYPES,S.type)+'</select></label>'
-  +'</div><label class="f" id="l-title" style="margin-top:14px">LISTING TITLE<textarea id="title" rows="2" maxlength="80" placeholder="e.g. Modern 2-bedroom apartment near Bole" autocomplete="off">'+esc(S.title)+'</textarea><small class="tcnt" id="tcnt">'+(S.title||'').length+' / 80</small><span class="em" id="e-title"></span></label></section>';
- /* 2 location */
- var subs=subList();
- h+='<section class="card"><h2>2. Where is it?</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">'
-  +'<label class="f" id="l-region">REGION<select id="region">'+opts(R,S.region)+'</select></label>'
-  +'<label class="f" id="l-sub">'+esc((LOC[S.region]||{}).label||'SUBCITY').toUpperCase()+'<select id="sub"><option value="">Select…</option>'+opts(subs,S.sub)+'</select><span class="em" id="e-sub"></span></label>'
-  +'<label class="f" id="l-area" style="grid-column:1/-1">NEIGHBOURHOOD OR LANDMARK<input type="text" id="area" placeholder="e.g. Bole Medhanialem, near the church" value="'+esc(S.area)+'"><span class="em" id="e-area"></span></label></div></section>';
- /* 3 details */
- h+='<section class="card"><h2>3. Property details</h2><div class="sub">Rooms and size, then how it is finished.</div><div class="dgrid">'
-  +'<label class="f">BEDROOMS<select id="bd">'+opts(['0','1','2','3','4','5','6','7+'],String(S.bd))+'</select></label>'
-  +'<label class="f">BATHROOMS<select id="ba">'+opts(['1','2','3','4','5+'],String(S.ba))+'</select></label>'
-  +'<label class="f" id="l-size">SIZE (m²)<input type="number" id="size" min="1" inputmode="numeric" value="'+esc(S.size)+'"><span class="em" id="e-size"></span></label>'
-  +'<label class="f">FLOOR<select id="floor">'+floorOpts(S.floor)+'</select></label>'
-  +'<label class="f">YEAR BUILT<input type="number" id="built" min="1900" max="2100" value="'+esc(S.built)+'"></label>'
-  +'<label class="f">PARKING SPACES<select id="parking">'+opts(['0','1','2','3+'],String(S.parking))+'</select></label>'
-  +'<label class="f">FURNISHING<select id="furn">'+opts(['Furnished','Semi-furnished','Unfurnished'],S.furn)+'</select></label>'
-  +'<label class="f">CONDITION<select id="cond">'+opts(['Brand new','Excellent','Good','Fair'],S.cond)+'</select></label></div>'
-  +'<div style="margin-top:16px;font-size:12.5px;font-weight:800;color:var(--mu);letter-spacing:.02em">WHAT’S INCLUDED</div><div class="tabs" style="margin-top:8px">'+AM.map(function(a){return '<button type="button" data-am="'+esc(a)+'" aria-pressed="'+(S.amen.indexOf(a)>-1)+'">'+esc(a)+'</button>'}).join('')+'</div></section>';
- /* 4 price */
- h+='<section class="card"><h2>4. Price and terms</h2><div class="sub">'+(rent?'Only rent terms are shown.':'Only sale terms are shown.')+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">'
-  +'<label class="f" id="l-price">'+(rent?'MONTHLY RENT (ETB)':'ASKING PRICE (ETB)')+'<input type="number" id="price" min="1" inputmode="numeric" value="'+esc(S.price)+'"><span class="em" id="e-price"></span></label>'
-  +(rent?'<label class="f">DEPOSIT<select id="deposit">'+[1,2,3,4,5,6].map(function(n){return '<option value="'+n+'"'+(+S.deposit===n?' selected':'')+'>'+n+(n===1?' month':' months')+'</option>'}).join('')+'</select></label>'
-   :'<label class="f">OWNERSHIP DOCUMENTS<select id="docs">'+opts(['Title deed ready','Mortgage possible','Condominium house card','Other'],S.docs)+'</select></label>')
-  +(condoSale?'<label class="f">BANK DEBT ON THIS CONDOMINIUM<select id="bankDebt"><option value="paid"'+(S.bankDebt!=='owed'?' selected':'')+'>Fully paid, no bank debt</option><option value="owed"'+(S.bankDebt==='owed'?' selected':'')+'>Bank debt still left to pay</option></select></label>'
-   +(S.bankDebt==='owed'?'<label class="f" id="l-debtLeft">UNPAID BANK DEBT LEFT (ETB)<input type="number" id="debtLeft" min="1" inputmode="numeric" value="'+esc(S.debtLeft)+'" placeholder="Amount still owed to the bank"><span class="em" id="e-debtLeft"></span></label>':''):'')
-  +'<label class="f">'+(rent?'AVAILABLE FROM':'READY TO MOVE IN FROM')+'<input type="date" id="avail" value="'+dateVal(S.avail)+'"></label>'
-  +(rent?'':'<label class="f" style="flex-direction:row;align-items:center;gap:10px;grid-column:1/-1"><input type="checkbox" id="neg" style="width:20px;min-height:20px"'+(S.negotiable?' checked':'')+'>Price is negotiable</label>')
-  +'</div></section>';
- /* 5 photos + desc */
- h+='<section class="card"><h2>5. Photos and description</h2><div class="sub">Add 4 or 5 clear photos of the main rooms. Listings with photos are shown first.</div>'
-  +'<div class="row" style="margin-top:12px"><label class="b" style="cursor:pointer;min-height:44px;border:1px dashed var(--ac);border-radius:14px;padding:0 18px;color:var(--act);font-weight:800;display:inline-flex;align-items:center;gap:8px">+ Add photos<input type="file" id="ph" accept="image/*" multiple style="display:none"></label><span id="pc" style="font-size:13px;color:var(--mu);font-weight:700"></span><span class="em" id="e-ph"></span></div><div id="pv" class="row" style="margin-top:12px;gap:8px"></div>'
-  +'<label class="f" style="margin-top:16px">DESCRIPTION<textarea id="desc" maxlength="600" placeholder="Describe the property, the neighbourhood and anything a renter or buyer should know.">'+esc(S.desc)+'</textarea><span style="font-weight:600;text-align:right" id="dc"></span></label></section>';
- /* 6 contact */
- h+='<section class="card"><h2>6. How should people reach you?</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px"><label class="f">CONTACT PREFERENCE<select id="cp">'+opts(['Chat only','Chat and phone'],S.contactPref||'Chat and phone')+'</select></label><label class="f">PHONE<input type="tel" id="phone" value="'+esc(S.phone)+'"></label></div></section>';
- h+='</div>';
- /* preview */
- h+='<aside style="position:sticky;top:90px;display:flex;flex-direction:column;gap:14px"><section class="card" id="pvw"></section><section class="card"><div class="row"><h2>Completeness</h2><span class="sp"></span><b id="pct">0%</b></div><div class="bar" style="margin-top:10px"><i id="pbar" style="width:0"></i></div><div class="sub" id="miss"></div></section>'
-  +'<div class="acts"><button class="b p" data-a="pub" style="flex:1">'+(edit&&edit.status!=='draft'?'Save changes':'Publish listing')+'</button><button class="b" data-a="draft">Save as draft</button></div></aside></div>';
- $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
- try{parent.ybEC.attach($('#avail'));}catch(e){}
- paintPhotos();preview();
-}
-function read(){
- var g=function(i){var e=$('#'+i);return e?e.value:null};
- S.type=g('type')||S.type;S.title=(g('title')||'').trim();S.region=g('region')||S.region;S.sub=g('sub')||'';S.area=(g('area')||'').trim();
- S.bd=g('bd')||S.bd;S.ba=g('ba')||S.ba;S.size=g('size');S.floor=g('floor')||'';S.built=g('built')||'';S.parking=g('parking')||0;S.furn=g('furn')||S.furn;S.cond=g('cond')||S.cond;
- var av=g('avail');S.avail=av?new Date(av+'T00:00:00').getTime():0;
- S.price=g('price');if(g('deposit'))S.deposit=+g('deposit');if(g('docs'))S.docs=g('docs');var n=$('#neg');if(n)S.negotiable=n.checked;if(g('bankDebt'))S.bankDebt=g('bankDebt');var dl=g('debtLeft');if(dl!==null)S.debtLeft=dl;
- S.desc=g('desc')||'';S.contactPref=g('cp')||S.contactPref;S.phone=g('phone')||'';
-}
-function missing(){
- var m=[];if(!S.title)m.push('title');if(!S.sub)m.push('location');if(!S.area)m.push('neighbourhood');if(!(+S.size>0))m.push('size');if(!(+S.price>0))m.push('price');if(nPhotos()<4)m.push('4 or 5 photos');if(!(S.desc||'').trim())m.push('description');
- if(S.mode==='sale'&&S.type==='Condominium'&&S.bankDebt==='owed'&&!(+S.debtLeft>0))m.push('unpaid bank debt');
- return m;
-}
-function preview(){
- var rent=S.mode==='rent',pr=+S.price>0?Y.etb(+S.price)+(rent?' <span style="color:var(--mu);font-weight:600;font-size:13px">/ month</span>':''):'<span style="color:var(--mu)">Add a price</span>';
- var th=photos[0]?'<img alt="" src="'+photos[0]+'">':(edit&&edit.thumb?'<img alt="" src="'+esc(edit.thumb)+'">':HOUSE);
- $('#pvw').innerHTML='<div class="sub" style="margin:0 0 10px;font-weight:800;letter-spacing:.04em">HOW RENTERS / BUYERS WILL SEE IT</div><div class="thumb" style="width:100%;height:150px;border-radius:14px">'+th+'</div><div class="row" style="gap:6px;margin-top:12px"><span class="chip active">'+(rent?'For rent':'For sale')+'</span><span class="chip">'+esc(S.furn)+'</span></div><div style="font-size:20px;font-weight:800;margin-top:8px">'+pr+'</div><div style="font-weight:700;margin-top:4px">'+(esc(S.title)||'<span style="color:var(--mu)">Your listing title</span>')+'</div><div class="sub">'+(S.area||S.sub?esc(S.area)+(S.area&&S.sub?', ':'')+esc(S.sub):'Location')+'</div><div class="sub">'+esc(S.bd)+' bd · '+esc(S.ba)+' ba · '+esc(S.size||'–')+' m²</div>';
- var m=missing(),tot=(S.mode==='sale'&&S.type==='Condominium'&&S.bankDebt==='owed')?8:7,pct=Math.round((tot-m.length)/tot*100);
- $('#pct').textContent=pct+'%';$('#pbar').style.width=pct+'%';$('#miss').textContent=m.length?'Still needed: '+m.join(', '):'Everything needed is filled in.';
- var dc=$('#dc');if(dc)dc.textContent=(S.desc||'').length+' / 600';
-}
-function paintPhotos(){
- var n=nPhotos(),pc=$('#pc');if(pc)pc.textContent=n?n+' / 5 photos'+(n<4?' (add at least 4)':'')+(edit&&edit.photos?' ('+edit.photos+' already uploaded)':''):'No photos yet';
- var pv=$('#pv');if(pv)pv.innerHTML=photos.map(function(p,i){return '<div style="position:relative"><div class="thumb" style="width:88px;height:68px"><img alt="Photo '+(i+1)+'" src="'+p+'"></div><button type="button" class="b sm" data-rm="'+i+'" aria-label="Remove photo" style="position:absolute;top:-6px;right:-6px;min-height:24px;width:24px;padding:0;border-radius:50%;background:var(--bg)">×</button></div>'}).join('');
-}
-function thumbOf(file,cb){var fr=new FileReader();fr.onload=function(){cb(fr.result)};fr.readAsDataURL(file)}
-function small(src,cb){var im=new Image();im.onload=function(){var c=document.createElement('canvas'),k=Math.min(1,640/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.7))};im.onerror=function(){cb(src)};im.src=src}
-function save(status){
- read();
- if(!parent.ybIsOwner()){toast('Switch to owner mode before saving a property.');return}
- if(parent.YB_API&&parent.YB_API.live&&!Y.isReady()){
-  if(save.waiting)return;
-  save.waiting=true;toast('Loading your listings before saving. Please wait.');
-  Y.hydrate().then(function(){save.waiting=false;if(!Y.isReady()){toast('Your listings could not be loaded. Please refresh and try again.');return}save(status)}).catch(function(){save.waiting=false;toast('Your listings could not be loaded. Please refresh and try again.')});
-  return;
- }
- if(status==='active'){
-  var m=missing();
-  if(m.length){
-   var map={title:'title',location:'sub',neighbourhood:'area',size:'size',price:'price','unpaid bank debt':'debtLeft','4 or 5 photos':'ph'};
-   $$('label.f.err').forEach(function(x){x.classList.remove('err')});$$('.em').forEach(function(x){x.textContent=''});
-   m.forEach(function(k){var id=map[k];if(!id)return;var e=$('#e-'+id);if(e)e.textContent=k==='4 or 5 photos'?'Add 4 or 5 photos (you have '+nPhotos()+')':'Required';var l=$('#l-'+id);if(l)l.classList.add('err')});
-   var f=$('.err,#e-ph:not(:empty)');toast('Please fill in: '+m.join(', '));if(f&&f.scrollIntoView)f.scrollIntoView({block:'center',behavior:'smooth'});return;
-  }
- }else if(!S.title){var e=$('#e-title');if(e)e.textContent='Give the draft a title so you can find it';var l=$('#l-title');if(l)l.classList.add('err');toast('Add a title first');return}
- var rent=S.mode==='rent',bd=parseInt(S.bd,10)||0,ba=parseInt(S.ba,10)||1;
- var rec={mode:S.mode,type:S.type,title:S.title,region:S.region,sub:S.sub,area:S.area,price:+S.price||0,status:status,bd:bd,ba:ba,size:+S.size||0,furn:S.furn,cond:S.cond,deposit:S.deposit,docs:S.docs,bankDebt:(!rent&&S.type==='Condominium')?(S.bankDebt==='owed'?'owed':'paid'):'',debtLeft:(!rent&&S.type==='Condominium'&&S.bankDebt==='owed')?(+S.debtLeft||0):0,negotiable:!!S.negotiable,amen:S.amen,built:+S.built||'',floor:S.floor,parking:parseInt(S.parking,10)||0,avail:S.avail,desc:S.desc,photos:nPhotos(),contactPref:S.contactPref,phone:S.phone};
- if(photos[0])rec.thumb=photos[0];
- if(edit){if(edit.status!=='draft'&&status==='active')rec.status=edit.status==='paused'?'paused':edit.status;Y.upd(edit.id,rec);Y.flash=status==='draft'?'Draft saved':'Changes saved'}
- else{rec.views=0;rec.saves=0;rec.inq=0;rec.created=Date.now();Y.add(rec);Y.flash=status==='draft'?'Draft saved':'Your listing is live. Renters/Buyers can now find and message you.';if(status==='active')Y.note('listing','“'+rec.title+'” is now live')}
- Y.editId=null;go('olist');
-}
-document.addEventListener('click',function(e){
- var b=e.target.closest('button');if(!b)return;
- var am=b.getAttribute('data-am');if(am){var i=S.amen.indexOf(am);if(i>-1)S.amen.splice(i,1);else S.amen.push(am);b.setAttribute('aria-pressed',String(i===-1));return}
- var rm=b.getAttribute('data-rm');if(rm!==null){photos.splice(+rm,1);paintPhotos();preview();return}
- var a=b.getAttribute('data-a');
- if(a==='cancel'){Y.editId=null;return go('olist')}
- if(a==='pub')return save('active');
- if(a==='draft')return save('draft');
-});
-document.addEventListener('change',function(e){
- var t=e.target;
- if(t.id==='mode'){read();S.mode=t.value;form();return}
- if(t.id==='region'){read();S.sub='';form();return}
- if(t.id==='type'||t.id==='bankDebt'){read();form();return}
- if(t.id==='ph'){var fs=[].slice.call(t.files).filter(function(f){return /^image\//.test(f.type)}).slice(0,Math.max(0,5-nPhotos())),left=fs.length;if(!left)return;
-  fs.forEach(function(f){thumbOf(f,function(src){small(src,function(sm){photos.push(sm);if(--left===0){paintPhotos();preview();var ee=$('#e-ph');if(ee)ee.textContent=''}})})});t.value=''}
- else{read();preview()}
-});
-document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('.card')){read();preview()}});
-form();
-
-})();
-</script><script>(function(){function fit(t){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,150)+'px'}
-function fitAll(){var t=document.getElementById('title');if(t&&t.tagName==='TEXTAREA')fit(t)}
-document.addEventListener('input',function(e){var t=e.target;if(t&&t.id==='title'){var v=t.value.replace(/[\r\n]+/g,' ');if(v!==t.value)t.value=v;fit(t);var c=document.getElementById('tcnt');if(c)c.textContent=t.value.length+' / 80'}});
-document.addEventListener('keydown',function(e){if(e.target&&e.target.id==='title'&&e.key==='Enter')e.preventDefault()});
-var a=document.getElementById('app');if(a&&window.MutationObserver)new MutationObserver(fitAll).observe(a,{childList:true,subtree:true});fitAll();})();</script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
+<script src="js/owner/kit.js?v=155"></script><script src="js/owner/onew.js?v=155"></script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
 <script>
 (function(){
  var side=document.querySelector('.side'); if(!side) return;
  function fix(){
   if(window.innerWidth>1000) return;
-  side.classList.remove('yb-closed');
+  /* only touch the class when it is there: an unconditional remove re-triggers the observer forever */
+  if(side.classList.contains('yb-closed')) side.classList.remove('yb-closed');
   [].forEach.call(side.children,function(c){ try{ c.inert=false; }catch(e){} });
  }
- fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); setInterval(fix,500);
+ fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); try{ new MutationObserver(fix).observe(side,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 </script>
 <link rel="stylesheet" href="css/c30.css?v=111"><style>

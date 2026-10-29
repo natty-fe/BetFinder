@@ -1,0 +1,101 @@
+/* Owner workspace (v155): shared components for odash, olist, onew, oleads, onotif, oprof.
+   Status colours come from three variables so they follow the theme instead of being hard-coded per page. */
+:root{--ok:#2E9E6B;--warn:#C98A1B;--bad:#E5604F}
+html[data-theme=dark]{--ok:#4ADE80;--warn:#FACC15;--bad:#F87171}
+
+main.own .chip.paused,main.own .chip.pending,main.own .chip.due,main.own .chip.seen{background:color-mix(in srgb,var(--warn) 17%,transparent);color:var(--warn)}
+main.own .chip.overdue,main.own .chip.declined{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+main.own button.b.d{border-color:color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad)}
+main.own label.f.err input,main.own label.f.err select,main.own label.f.err textarea{border-color:var(--bad)}
+main.own .em{color:var(--bad)}
+main.own label.f{letter-spacing:0;font-size:13px}
+main.own .lbl{font-size:13px;font-weight:800;color:var(--mu)}
+main.own .muted{color:var(--mu)}
+main.own .hint{font-size:12.5px;color:var(--mu);font-weight:600}
+main.own a.lnk,main.own button.lnk{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--act);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* toast lives outside the page so re-rendering never removes it */
+.yb-otoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--tx);color:var(--bg);padding:12px 20px;border-radius:999px;font:800 14px Manrope,sans-serif;z-index:99;transition:.25s;max-width:min(92vw,560px);text-align:center}
+.yb-otoast.on{opacity:1;transform:translateX(-50%)}
+.yb-otoast button{margin-left:12px;font:inherit;font-weight:800;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;pointer-events:auto}
+@media (max-width:1000px){.yb-otoast{bottom:96px}}
+
+/* trend arrows next to 7-day numbers */
+main.own .trend{font-size:12px;font-weight:800;margin-left:6px;white-space:nowrap}
+main.own .trend.up{color:var(--ok)}main.own .trend.down{color:var(--bad)}main.own .trend.flat{color:var(--mu)}
+
+/* small warning under a listing, e.g. "Add 3 more photos" */
+main.own .owarn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--warn)}
+
+/* "..." menu */
+main.own .omore{position:relative}
+main.own .omore>button{min-width:40px;padding:0 10px!important;font-size:18px!important;letter-spacing:1px}
+main.own .omenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:210px;padding:6px;border-radius:14px;background:var(--bg);border:1px solid var(--bd2);box-shadow:0 14px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+main.own .omenu[hidden]{display:none}
+main.own .omenu button{font:inherit;font-size:14px;font-weight:700;text-align:left;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--tx);cursor:pointer}
+main.own .omenu button:hover,main.own .omenu button:focus-visible{background:rgba(var(--acr),.12);outline:none}
+main.own .omenu button.d{color:var(--bad)}
+
+/* one dialog for every confirmation and small form */
+.odlg{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;font-family:Manrope,sans-serif}
+.odlg>form{width:min(440px,100%);max-height:90vh;overflow:auto;padding:22px;border-radius:20px;background:var(--bg);color:var(--tx);border:1px solid var(--bd2);display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.odlg h3{margin:0;font-size:19px;font-weight:800}
+.odlg p{margin:0;font-size:14px;line-height:1.5;color:var(--mu)}
+.odlg label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:800;color:var(--mu)}
+.odlg label.ck{flex-direction:row;align-items:center;gap:10px;color:var(--tx)}
+.odlg input:not([type=checkbox]),.odlg select{font:inherit;font-size:15px;font-weight:600;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--bd2);background:transparent;color:var(--tx);width:100%;box-sizing:border-box}
+.odlg select option{color:#12263f;background:#fff}
+.odlg .err{color:var(--bad);font-size:13px;font-weight:700;min-height:1em}
+.odlg .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.odlg button{font:inherit;font-size:14px;font-weight:800;min-height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--bd2);background:transparent;color:var(--tx);cursor:pointer}
+.odlg button.p{background:var(--ac);border-color:var(--ac);color:var(--onac,#04201A)}
+.odlg button.d{background:var(--bad);border-color:var(--bad);color:#fff}
+
+/* listing form: steps */
+main.own .osteps{display:flex;gap:6px;flex-wrap:wrap;counter-reset:st}
+main.own .osteps button{font:inherit;font-size:13px;font-weight:800;min-height:38px;padding:0 14px 0 8px;border-radius:999px;border:1px solid var(--bd);background:var(--s2);color:var(--mu);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+main.own .osteps button i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--bd);color:var(--tx);font-size:12px}
+main.own .osteps button[aria-current=step]{background:var(--ac);border-color:var(--ac);color:var(--onac,#04201A)}
+main.own .osteps button[aria-current=step] i{background:rgba(0,0,0,.15);color:inherit}
+main.own .osteps button.done i{background:var(--ok);color:#fff}
+main.own .osteps button.miss i{background:var(--bad);color:#fff}
+main.own .ostep[hidden]{display:none}
+main.own .ofoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+main.own .seg{display:inline-flex;padding:4px;border-radius:999px;background:var(--s2);border:1px solid var(--bd);gap:4px}
+main.own .seg button{font:inherit;font-size:14px;font-weight:800;min-height:38px;padding:0 18px;border-radius:999px;border:0;background:transparent;color:var(--mu);cursor:pointer}
+main.own .seg button[aria-pressed=true]{background:var(--ac);color:var(--onac,#04201A)}
+main.own .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:14px}
+main.own .fgrid .wide{grid-column:1/-1}
+main.own details.more{margin-top:16px;border-top:1px solid var(--bd);padding-top:12px}
+main.own details.more summary{cursor:pointer;font-weight:800;color:var(--act)}
+
+/* listing form: photos */
+main.own .ophotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+main.own .ophoto{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:var(--s2);border:1px solid var(--bd)}
+main.own .ophoto img{width:100%;height:100%;object-fit:cover;display:block}
+main.own .ophoto .cv{position:absolute;left:6px;top:6px;padding:2px 8px;border-radius:999px;background:var(--ac);color:var(--onac,#04201A);font-size:11px;font-weight:800}
+main.own .ophoto .pa{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;gap:3px;padding:5px;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+main.own .ophoto .pa button{flex:1;min-width:0;height:30px;border-radius:9px;border:0;background:rgba(255,255,255,.92);color:#12263f;font:800 13px Manrope,sans-serif;cursor:pointer;padding:0 6px}
+main.own .ophoto .pa button:disabled{opacity:.35;cursor:default}
+main.own .ophoto.up{display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--mu)}
+main.own .oadd{display:grid;place-items:center;aspect-ratio:4/3;border-radius:14px;border:2px dashed var(--ac);color:var(--act);font-weight:800;cursor:pointer;text-align:center;padding:8px}
+main.own .oadd input{display:none}
+
+/* checklists */
+main.own .ochk{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+main.own .ochk li{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+main.own .ochk li:before{content:"";flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--bd2)}
+main.own .ochk li.ok{color:var(--mu);text-decoration:line-through}
+main.own .ochk li.ok:before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 3px var(--s1)}
+main.own .ochk li button{margin-left:auto}
+
+/* notification list rows are buttons */
+main.own button.nrow{all:unset;box-sizing:border-box;display:flex;gap:14px;align-items:center;width:100%;padding:14px 12px;border-top:1px solid var(--bd);cursor:pointer;border-radius:14px}
+main.own button.nrow:first-child{border-top:0}
+main.own button.nrow:hover,main.own button.nrow:focus-visible{background:rgba(var(--acr),.08)}
+main.own button.nrow.unread{background:rgba(var(--acr),.07)}
+main.own button.nrow .dot{width:9px;height:9px;border-radius:50%;background:var(--ac);flex:none}
+
+main.own .pay{font-size:13px;color:var(--mu);display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--bd)}
+@media (prefers-reduced-motion:reduce){main.own *,.yb-otoast{transition:none!important;animation:none!important}}
+@media (max-width:640px){main.own .fgrid{grid-template-columns:1fr 1fr}main.own .osteps button span{display:none}main.own .osteps button{padding:0 8px}}

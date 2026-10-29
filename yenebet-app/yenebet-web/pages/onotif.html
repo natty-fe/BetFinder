@@ -4,7 +4,7 @@ html,body{margin:0;background:var(--bg)}
 html .card .body{flex:1}html .card .stats{margin-top:auto !important}html .card .loc{padding-bottom:6px}
 html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-child{margin-top:auto !important}
 </style><link rel="stylesheet" href="css/c24.css?v=111"><link rel="stylesheet" href="css/c33.css?v=111"><link rel="stylesheet" href="css/c31.css?v=111"><link rel="stylesheet" href="css/c7.css?v=111"><link rel="stylesheet" href="css/c0.css?v=111"><link rel="stylesheet" href="css/c10.css?v=111"><link rel="stylesheet" href="css/c19.css?v=111"><link rel="stylesheet" href="css/c9.css?v=111"><link rel="stylesheet" href="css/c6.css?v=111"><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=111"><link rel="stylesheet" href="css/c2.css?v=111">
-<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
+<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c11.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/owner.css?v=155"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -62,170 +62,17 @@ main.own .cmh small{margin:0;font-size:13px;color:var(--mu)}
 main.own .bar{height:6px;border-radius:99px;background:var(--bd);overflow:hidden;margin-top:8px}
 main.own .bar i{display:block;height:100%;border-radius:99px;transition:width .6s ease}
 main.own #schCard:hover,main.own #cmCard:hover{transform:none !important;box-shadow:none !important}</style>
-<script>
-(function(){
-var Y=parent.YBO, backendNotifs=null, backendLoading=false;
-function $(s,r){return (r||document).querySelector(s)}
-function $$(s,r){return [].slice.call((r||document).querySelectorAll(s))}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function go(r){try{parent.go(r)}catch(e){}}
-var _tt=0;
-function toast(m){var t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('on');clearTimeout(_tt);_tt=setTimeout(function(){t.classList.remove('on')},2600)}
-var HOUSE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/></svg>';
-var ICN={
- bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21h4"/></svg>',
- cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
- cash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg>',
- doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
- msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
- pause:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>',
- user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
-};
-function T(l){return l?l.title:'(removed listing)'}
-function hdr(eb,h1,right){return '<header class="hd"><div><div class="eb">'+eb+'</div><h1>'+h1+'</h1></div>'+(right||'')+'</header>'}
-function sendNote(){try{var w=parent.document.getElementById('f-odash');}catch(e){}}
-
-var ICO={lead:ICN.cal,rent:ICN.cash,contract:ICN.doc,msg:ICN.msg,listing:HOUSE};
-var PR=[['lead','New contacts','When someone contacts you about a property'],['msg','New messages','When a renter or buyer writes to you'],['rent','Rent payments','Paid, due soon and overdue'],['contract','Contract endings','Ahead of a tenant’s contract end date'],['view','Viewing reminders','The day before a confirmed viewing'],['tips','Tips to get more inquiries','Occasional ideas for your listings']];
-function ago(ts){var m=Math.round((Date.now()-ts)/6e4);if(m<1)return 'Just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' h ago';var d=Math.round(h/24);return d===1?'Yesterday':d+' days ago'}
-/* ---- reminder schedule (v82): the owner's own saved schedule for tenants' rent and contract ends ---- */
-var PS=null; try{ PS=parent.ybSched; }catch(e){}
-var SD=null, SDIRTY=false, ADD={pay:5,con:45}, SMSG={t:'',err:0};
-var SC={SAFE:'#4ADE80',CAUTION:'#FACC15',URGENT:'#FB923C',CRITICAL:'#F87171'};
-function plu(n,w){return n+' '+w+(n===1?'':'s')}
-function shiftTs(ts,d){var t=new Date(ts);t.setDate(t.getDate()-d);return t.getTime()}
-function bkt(days,arr){if(!arr||!arr.length)return null;if(days<0)return -1;for(var i=arr.length-1;i>=0;i--){if(arr[i]>=days)return arr[i]}return null}
-/* turns the schedule into real notifications. The first run only records where things stand, so nothing old is repeated. */
-function sync(){
- if(!PS)return false;
- var D=Y.get(),first=!D.alertBase,ch=false,pay=PS.list('pay','o'),con=PS.list('con','o'),t0=Y.day(0);
- D.alertSent=D.alertSent||{};
- (D.tenants||[]).forEach(function(t){
-  var nm=T(Y.listing(t.lid)),days,b,key,tx;
-  if(D.prefs.rent&&!t.paid&&t.due){
-   days=Y.daysTo(t.due);b=bkt(days,pay);
-   if(b!==null){key='rent:'+t.id+':'+t.due+':'+b+(b===-1?':'+t0:'');
-    if(!D.alertSent[key]){D.alertSent[key]=1;ch=true;
-     tx=days<0?('Rent for '+nm+' is '+plu(-days,'day')+' overdue'):(days===0?('Rent from '+t.name+' for '+nm+' is due today'):('Rent from '+t.name+' for '+nm+' is due in '+plu(days,'day')));
-     if(!first)Y.note('rent',tx);}}
-  }
-  if(D.prefs.contract&&t.end){
-   days=Y.daysTo(t.end);b=days<-30?null:bkt(days,con);
-   if(b!==null){key='con:'+t.id+':'+t.end+':'+b+(b===-1?':'+t0:'');
-    if(!D.alertSent[key]){D.alertSent[key]=1;ch=true;
-     tx=days<0?(t.name+'’s contract ended '+plu(-days,'day')+' ago'):(days===0?(t.name+'’s contract ends today. Offer a renewal?'):(t.name+'’s contract ends in '+plu(days,'day')+'. Offer a renewal?'));
-     if(!first)Y.note('contract',tx);}}
-  }
- });
- if(first){D.alertBase=true;ch=true}
- if(ch)Y.save();
- return ch&&!first;
-}
-function sdRow(kind,x,off){
- var id='sd-'+kind+'-'+x.d,bi=PS.DEF[kind].indexOf(x.d)>-1,lb=PS.label(kind,x.d);
- return '<label class="tog"><div class="tx" style="min-width:0"><b style="font-size:14px">'+esc(lb)+'</b></div>'+(bi?'':'<button type="button" class="b sm" data-sa="rm" data-k="'+kind+':'+x.d+'" aria-label="Remove '+esc(lb)+'">Remove</button>')+'<span class="sw"><input type="checkbox" id="'+id+'" data-sd="'+kind+':'+x.d+'"'+(x.on?' checked':'')+(off?' disabled':'')+' aria-label="'+esc(lb)+'"><i></i></span></label>';
-}
-function sdGroup(kind,title,off,offMsg){
- return '<div class="lb2">'+title+'</div>'+(off?'<div class="sub" style="margin:0 0 4px">'+offMsg+'</div>':'')
-  +'<div class="'+(off?'sdim':'')+'">'+SD[kind].map(function(x){return sdRow(kind,x,off)}).join('')
-  +'<div class="addr"><input type="number" min="1" max="'+PS.MAX[kind]+'" step="1" value="'+ADD[kind]+'" data-add="'+kind+'" aria-label="Custom days before '+(kind==='pay'?'rent is due':'contract end')+'"'+(off?' disabled':'')+'><span>days before '+(kind==='pay'?'rent is due':'contract end')+'</span><button type="button" class="b sm" data-sa="add" data-k="'+kind+'"'+(off?' disabled':'')+'>Add</button></div></div>';
-}
-function sdHtml(D){
- if(!PS)return '';
- return '<section class="card" id="schCard"><div class="row"><h2>Reminder schedule</h2><span class="sp"></span><span class="chip '+(SDIRTY?'pending':'')+'" id="schState">'+(SDIRTY?'Unsaved changes':'Saved')+'</span></div>'
-  +'<div class="sub">Choose when you are alerted before a tenant’s rent is due and before a contract ends.</div>'
-  +sdGroup('pay','MONTHLY RENT',!D.prefs.rent,'Switched off above. Turn on “Rent payments” to use these.')
-  +sdGroup('con','CONTRACT ENDS',!D.prefs.contract,'Switched off above. Turn on “Contract endings” to use these.')
-  +'<div class="sch-msg'+(SMSG.err?' err':'')+'" id="schMsg" role="status" aria-live="polite">'+esc(SMSG.t)+'</div>'
-  +'<div class="row" style="margin-top:6px"><button type="button" class="b" data-sa="reset">Reset to default</button><span class="sp"></span><button type="button" class="b p" data-sa="save">Save schedule</button></div></section>';
-}
-function nextAl(kind,ts,left){
- var a=PS.list(kind,'o').filter(function(d){return d<left});
- if(!a.length)return null;
- return {d:a[0],ts:shiftTs(ts,a[0])};
-}
-function cmHtml(D){
- if(!PS)return '';
- var t0=Y.day(0),out='';
- (D.tenants||[]).forEach(function(t){
-  var rows='',L=Y.listing(t.lid);
-  if(t.due){
-   var lr=Y.daysTo(t.due),sv=lr<=0?'CRITICAL':(lr<=1?'URGENT':(lr<=3?'CAUTION':'SAFE')),na=(!t.paid&&D.prefs.rent)?nextAl('pay',t.due,lr):null,pc=Math.max(0,Math.min(100,(30-lr)/30*100));
-   rows+='<div class="cm"><div class="cmh"><span class="chip '+(t.paid?'paid':(lr<0?'overdue':'due'))+'">Rent · '+(t.paid?'paid':(lr<0?plu(-lr,'day')+' overdue':(lr===0?'due today':'due in '+plu(lr,'day'))))+'</span><small>'+(t.paid?'Next due '+Y.fd(t.due):(!D.prefs.rent?'Rent alerts are off':(na?'Next alert: '+esc(PS.label('pay',na.d).toLowerCase())+' · '+Y.fd(na.ts):(lr<0?'Reminding you each day':'No more alerts before the due date'))))+'</small></div><div class="bar"><i style="width:'+(t.paid?100:pc)+'%;background:'+(t.paid?SC.SAFE:SC[sv])+'"></i></div></div>';
-  }
-  if(t.end){
-   var lc=Y.daysTo(t.end),sc=PS.sev(lc<=0?0:lc),nc=D.prefs.contract?nextAl('con',t.end,lc):null,tot=Math.max(1,Math.round((t.end-(t.since||t0))/864e5)),pc2=Math.max(0,Math.min(100,(tot-lc)/tot*100));
-   rows+='<div class="cm"><div class="cmh"><span class="chip" style="color:'+SC[sc]+'">Contract · '+(lc<0?'ended '+plu(-lc,'day')+' ago':(lc===0?'ends today':plu(lc,'day')+' left'))+'</span><small>'+(!D.prefs.contract?'Contract alerts are off':(nc?'Next alert: '+esc(PS.label('con',nc.d).toLowerCase())+' · '+Y.fd(nc.ts):(lc<0?'Contract has ended':'No more alerts before the end date')))+'</small></div><div class="bar"><i style="width:'+pc2+'%;background:'+SC[sc]+'"></i></div></div>';
-  }
-  if(rows)out+='<div class="item" style="align-items:flex-start"><span class="ic">'+ICN.user+'</span><div class="tx"><b>'+esc(t.name)+'</b><small>'+esc(T(L))+'</small>'+rows+'</div></div>';
- });
- return '<section class="card" id="cmCard"><h2>Coming up</h2><div class="sub">What each tenant’s alerts will do on your schedule.</div>'+(out||'<div class="empty"><b>No tenants yet</b>Record a tenant on a rented listing to see their dates here.</div>')+'</section>';
-}
-function sdSetMsg(t,err){SMSG={t:t||'',err:!!err};var m=$('#schMsg');if(m){m.textContent=SMSG.t;m.className='sch-msg'+(err?' err':'')}}
-function sdDirty(){SDIRTY=true;var c=$('#schState');if(c){c.textContent='Unsaved changes';c.className='chip pending'}}
-function sdAdd(kind){
- var inp=$('[data-add="'+kind+'"]'),v=Math.round(Number(inp&&inp.value)),max=PS.MAX[kind];
- if(!inp||!inp.value||!isFinite(v)||v<1||v>max){sdSetMsg('Enter a whole number of days from 1 to '+max+'.',1);return}
- var ex=SD[kind].filter(function(x){return x.d===v})[0];
- if(ex){ex.on=true;SMSG={t:'That one is already in the list. It is switched on.',err:0}}
- else{SD[kind].push({d:v,on:true});SD=PS.norm(SD);SMSG={t:PS.label(kind,v)+' added. Press Save schedule to keep it.',err:0}}
- ADD[kind]=v;sdDirty();render();
-}
-function sdSave(){
- var r=PS.write(SD,'o');
- if(!r){sdSetMsg('Could not save. Please try again.',1);return}
- SDIRTY=false;SMSG={t:'',err:0};sync();render();
- if(r===2){ toast('Saved for this visit only. Your browser is blocking storage.'); } else { toast('Saving…'); Y.commit().then(function(){ toast('Schedule saved'); },function(){ toast('Not saved. Check your connection and try again.'); }); }
-}
-document.addEventListener('click',function(e){
- var b=e.target.closest&&e.target.closest('button[data-sa]');if(!b||b.disabled||!PS)return;
- var a=b.getAttribute('data-sa'),k=b.getAttribute('data-k');
- if(a==='save')return sdSave();
- if(a==='reset'){SD=PS.def();sdDirty();SMSG={t:'Back to the default schedule. Press Save schedule to keep it.',err:0};return render()}
- if(a==='add')return sdAdd(k);
- if(a==='rm'){var p=k.split(':');SD[p[0]]=SD[p[0]].filter(function(z){return z.d!==+p[1]});sdDirty();SMSG={t:'Removed. Press Save schedule to keep it.',err:0};return render()}
-});
-document.addEventListener('change',function(e){
- var k=e.target.getAttribute&&e.target.getAttribute('data-sd');if(!k||!SD)return;
- var p=k.split(':'),x=SD[p[0]].filter(function(z){return z.d===+p[1]})[0];
- if(x){x.on=e.target.checked;sdDirty();sdSetMsg('Unsaved changes. Press Save schedule to keep them.')}
-});
-document.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-add');if(k)ADD[k]=e.target.value});
-document.addEventListener('keydown',function(e){var k=e.key==='Enter'&&e.target.getAttribute&&e.target.getAttribute('data-add');if(k){e.preventDefault();sdAdd(k)}});
-
-function render(){
- sync();
- if(PS&&!SDIRTY) SD=PS.read('o');
- var D=Y.get(),api=parent.YB_API,online=!!(api&&api.live&&api.hasSession()),notifs=online?(backendNotifs||[]):D.notifs;
- var un=notifs.filter(function(n){return online?!n.read_at:!n.read}).length;
- var h=hdr('Alerts about your listings, tenants and payments','Your <span>notifications</span>','<button class="b" data-a="all"'+(un?'':' disabled style="opacity:.5"')+'>Mark all as read</button>');
- h+='<div class="grid2"><section class="card"><div class="row"><h2>Recent</h2><span class="chip '+(un?'pending':'')+'">'+un+' unread</span></div>'
-  +(notifs.length?notifs.slice().sort(function(a,b){return online?new Date(b.created_at)-new Date(a.created_at):b.ts-a.ts}).map(function(n){var read=online?!!n.read_at:!!n.read,text=online?(n.title+(n.body?': '+n.body:'')):n.text,ts=online?new Date(n.created_at).getTime():n.ts;return '<div class="item" style="'+(read?'':'background:rgba(var(--acr),.07);margin:0 -12px;padding:14px 12px;border-radius:14px;border-top-color:transparent')+'"><span class="ic">'+(ICO[n.t]||ICN.bell)+'</span><div class="tx"><b style="font-weight:'+(read?600:800)+'">'+esc(text)+'</b><small>'+ago(ts)+'</small></div>'+(read?'':'<button class="b sm" data-a="read" data-id="'+esc(n.id)+'">Mark read</button>')+'</div>'}).join(''):'<div class="empty"><b>No notifications</b>New activity shows up here.</div>')
-  +'</section><section class="card"><h2>What to be alerted about</h2>'+PR.map(function(p){return '<label class="tog"><div class="tx" style="min-width:0"><b style="font-size:14px">'+p[1]+'</b><small>'+p[2]+'</small></div><span class="sw"><input type="checkbox" data-p="'+p[0]+'"'+(D.prefs[p[0]]?' checked':'')+' aria-label="'+p[1]+'"><i></i></span></label>'}).join('')+'</section></div>';
- h+='<div class="grid2">'+sdHtml(D)+cmHtml(D)+'</div>';
- $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
-}
-document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var a=b.getAttribute('data-a'),D=Y.get(),api=parent.YB_API,online=!!(api&&api.live&&api.hasSession());
- if(a==='all'&&online){api.notificationsReadAll().then(loadBackend).catch(function(err){toast(err.message||'Could not update notifications')});return}
- if(a==='read'&&online){api.notificationRead(b.getAttribute('data-id')).then(loadBackend).catch(function(err){toast(err.message||'Could not update notification')});return}
- if(a==='all'){D.notifs.forEach(function(n){n.read=true})}
- else if(a==='read'){var n=D.notifs.filter(function(z){return z.id===+b.getAttribute('data-id')})[0];if(n)n.read=true}else return;
- Y.save();render();try{parent.ybOwnerBadge&&parent.ybOwnerBadge()}catch(x){}});
-document.addEventListener('change',function(e){var p=e.target.getAttribute&&e.target.getAttribute('data-p');if(!p)return;Y.get().prefs[p]=e.target.checked;if(p==='rent'||p==='contract'){sync();render()}toast('Saving…');Y.commit().then(function(){toast('Saved')},function(){toast('Not saved. Check your connection and try again.')})});
-function loadBackend(){var api=parent.YB_API;if(!api||!api.live||!api.hasSession()||backendLoading)return;backendLoading=true;api.notifications().then(function(rows){backendNotifs=rows;render()}).catch(function(err){console.warn('[yenebet] could not load notifications',err)}).then(function(){backendLoading=false})}
-render();loadBackend();setInterval(loadBackend,30000);
-
-})();
-</script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
+<script src="js/owner/kit.js?v=155"></script><script src="js/owner/onotif.js?v=155"></script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
 <script>
 (function(){
  var side=document.querySelector('.side'); if(!side) return;
  function fix(){
   if(window.innerWidth>1000) return;
-  side.classList.remove('yb-closed');
+  /* only touch the class when it is there: an unconditional remove re-triggers the observer forever */
+  if(side.classList.contains('yb-closed')) side.classList.remove('yb-closed');
   [].forEach.call(side.children,function(c){ try{ c.inert=false; }catch(e){} });
  }
- fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); setInterval(fix,500);
+ fix(); window.addEventListener('resize',fix); window.addEventListener('scroll',fix,{passive:true}); try{ new MutationObserver(fix).observe(side,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 </script>
 <link rel="stylesheet" href="css/c30.css?v=111"><style>
