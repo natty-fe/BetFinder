@@ -27,6 +27,7 @@ function safeListing(row, views, saves) {
   const out = { id: Number(row.id), listedDays: Math.max(0, Math.floor((Date.now() - new Date(row.created_at).getTime()) / 86400000)), views: views || 0, saves: saves || 0 };
   for (const key of LISTING_FIELDS) if (state[key] !== undefined && state[key] !== '') out[key] = state[key];
   out.mode = out.mode === 'sale' ? 'sale' : 'rent';
+  if (Number.isFinite(Number(state.lat)) && Number.isFinite(Number(state.lng)) && state.lat !== null && state.lng !== null) { out.lat = Number(state.lat); out.lng = Number(state.lng); }
   out.price = Number(out.price) || 0;
   out.size = Number(out.size) || 0;
   out.bd = Number(out.bd) || 0;
@@ -211,4 +212,14 @@ export async function cheapestByArea(mode, areas = 6) {
   for (const r of rows) if (r.mode === mode && r.price > 0 && r.sub) { const cur = by.get(r.sub); if (!cur || r.price < cur.price) by.set(r.sub, r); }
   const counts = new Map(); for (const r of rows) if (r.mode === mode && r.sub) counts.set(r.sub, (counts.get(r.sub) || 0) + 1);
   return [...by.values()].sort((a, b) => (counts.get(b.sub) || 0) - (counts.get(a.sub) || 0)).slice(0, areas).map((r) => ({ ...r, areaCount: counts.get(r.sub) || 0 }));
+}
+
+/** Live homes closest to a point (only those whose owner pinned the exact place), nearest first. */
+export async function homesNear(lat, lng, { limit = 6, mode = null } = {}) {
+  const { rows } = await loadMarket();
+  const R = 6371, p = Math.PI / 180;
+  const km = (a, b) => { const x = (a.lat - lat) * p, y = (a.lng - lng) * p; const q = Math.sin(x / 2) ** 2 + Math.cos(lat * p) * Math.cos(a.lat * p) * Math.sin(y / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); };
+  return rows.filter((r) => r.lat != null && r.lng != null && (!mode || r.mode === mode))
+    .map((r) => ({ r, km: km(r) })).filter((x) => x.km <= 25).sort((a, b) => a.km - b.km).slice(0, limit)
+    .map(({ r, km: dist }) => `[[${r.id}]] ${clean(r.title, 60)} | ${r.mode === 'sale' ? 'for sale' : 'for rent'} | ${[r.sub, r.region].filter(Boolean).join(', ')} | ${etb(r.price)}${r.mode === 'rent' ? '/month' : ''} | ${dist < 1 ? `${Math.round(dist * 1000)} m` : `${dist.toFixed(1)} km`} away`);
 }

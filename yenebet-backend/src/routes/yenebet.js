@@ -12,7 +12,7 @@ import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../
 import { createReport, getPolicy } from '../services/siteContent.js';
 import { recordIncident } from '../services/incidents.js';
 import { aiChat, aiConfigured } from '../services/ai.js';
-import { marketContext, ownerContext, renterFocus } from '../services/aiData.js';
+import { homesNear, marketContext, ownerContext, renterFocus } from '../services/aiData.js';
 import { configureTelegramBot, ensureTelegramSetup, handleTelegramUpdate, onceEvent, postWeeklyDigest, publishListing, syncListingPosts, telegramButtons, telegramToUser } from '../services/telegramBot.js';
 
 export const yenebetRouter = Router();
@@ -1272,6 +1272,7 @@ function aiSystem({ owner, page, lang, data }) {
     `Reply in Amharic when the person writes in Amharic${lang === 'am' ? ' or when unsure (their app is set to Amharic)' : ''}; otherwise reply in English.`,
     'Sound like a real person helping a friend over chat: warm, relaxed and direct. Use everyday words and contractions, short paragraphs, and the person\'s first name now and then (not in every reply). Keep most replies under 120 words. Use a short list only when you are listing homes or steps.',
     'Never sound like a system: do not say things like "I don\'t have access", "as an AI", "I am unable to" or "based on the data provided". If you do not know something, say it simply ("I can\'t see that from here") and say what to do instead. Do not repeat the question back, do not open with "Great!" every time, and ask at most one question per reply.',
+    'For "near me", "around here" or "close to me", use "Where they are right now" first, then the saved location. When HOMES CLOSEST TO THEM is present, recommend from it and say how far each one is. Mention the landmark (for example "near Edna Mall") when it helps. Never read out raw coordinates.',
     'MY PROFILE (when present) is the person\'s own account: their name, contact details, location and whether Telegram is connected. Use it naturally: when they say "my location", "near me" or "use my profile", use their saved location without asking again. Never read out their full phone number or email unless they ask.',
     'If something in MY PROFILE is missing and it matters for what they are doing, mention it once, kindly, with the exact steps in the app (for example: Telegram not connected and they want alerts: Profile, then Connect Telegram, then press Start in the bot. No location: Profile, Edit profile, Location, Detect automatically or Choose myself). Do not nag about it again in the same chat.',
     'Use the MARKET PRICES statistics to judge whether a price is high, fair or low, and say how many listings the figure is based on. With fewer than 3 listings in a group, say the estimate is rough and widen to the area or type. These are asking prices on Yenebet, not completed sales.',
@@ -1297,25 +1298,35 @@ function aiSystem({ owner, page, lang, data }) {
   ].join('\n');
 }
 /* What the assistant may know about the person asking (their own account only). */
-async function aiProfile(userId) {
+async function aiProfile(userId, here = null) {
   const [u, link] = await Promise.all([
     webUser(userId),
     supabaseAdmin.from('telegram_links').select('chat_id').eq('user_id', userId).eq('active', true).maybeSingle(),
   ]);
   const loc = u.loc && typeof u.loc === 'object' ? u.loc : null;
-  const place = loc ? [loc.sub, loc.region].filter(Boolean).join(', ') || String(loc.label || '') : (typeof u.loc === 'string' ? u.loc : '');
+  const savedPlace = loc ? [loc.sub, loc.region].filter(Boolean).join(', ') || String(loc.label || '') : (typeof u.loc === 'string' ? u.loc : '');
+  const herePlace = here ? [here.sub, here.region].filter(Boolean).join(', ') || String(here.label || '') : '';
+  // "near me" means where they are now when the device told us, otherwise their saved location
+  const place = herePlace || savedPlace;
+  const point = here && here.lat != null && here.lng != null ? { lat: here.lat, lng: here.lng, acc: here.acc || 0 } : (loc && Number.isFinite(Number(loc.lat)) && Number.isFinite(Number(loc.lng)) ? { lat: Number(loc.lat), lng: Number(loc.lng), acc: Number(loc.acc) || 0 } : null);
+  const describe = (l, p) => `${p}${l?.near ? ` (near ${String(l.near).slice(0, 100)})` : ''}${l && l.lat != null ? ` [exact point ${Number(l.lat).toFixed(4)}, ${Number(l.lng).toFixed(4)}${Number(l.acc) > 0 ? `, accurate to about ${Number(l.acc) >= 1000 ? `${Math.round(Number(l.acc) / 1000)} km` : `${Math.round(Number(l.acc))} m`}` : ''}]` : ''}`;
   const telegram = Boolean(link?.data?.chat_id);
-  const missing = [!place && 'location', !telegram && 'Telegram', !u.phone && 'phone number', u.email && !u.emailVerified && 'email verification'].filter(Boolean);
+  const missing = [!savedPlace && 'location on profile', !telegram && 'Telegram', !u.phone && 'phone number', u.email && !u.emailVerified && 'email verification'].filter(Boolean);
   const lines = [
     'MY PROFILE',
     `Name: ${u.fullName || 'not set'} (first name ${String(u.fullName || '').split(' ')[0] || 'unknown'})`,
     `Mode: ${u.role === 'Owner' ? 'owner / seller' : 'renter / buyer'}`,
-    `Location: ${place || 'not set'}`,
+    `Location saved on profile: ${savedPlace ? describe(loc, savedPlace) : 'not set'}`,
+    `Where they are right now (from this device): ${herePlace ? `${describe(here, herePlace)}${here.via === 'ip' ? ', only a rough guess from their internet connection' : ''}` : 'not shared in this visit'}`,
     `Phone: ${u.phone || 'not set'}`,
     `Email: ${u.email ? `${u.email}${u.emailVerified ? ' (verified)' : ' (not verified)'}` : 'not set'}`,
     `Telegram: ${telegram ? 'connected (gets alerts and reminders there)' : 'not connected'}`,
     `Still missing: ${missing.length ? missing.join(', ') : 'nothing'}`,
   ];
+  if (point && point.acc <= 3000) {
+    const near = await homesNear(point.lat, point.lng, { limit: 6 }).catch(() => []);
+    lines.push('', `HOMES CLOSEST TO THEM (by real distance from ${herePlace ? 'where they are now' : 'their saved location'}; only homes whose owner pinned the exact spot)`, ...(near.length ? near : ['none pinned nearby yet']));
+  }
   return { text: lines.join('\n'), place };
 }
 
@@ -1328,6 +1339,8 @@ yenebetRouter.post('/ai/chat', authenticate, async (req, res, next) => {
       role: z.string().max(10).optional(),
       listingId: z.coerce.number().int().positive().optional(),
       lang: z.enum(['en', 'am']).optional(),
+      // where the person is right now, as detected or pinned on their device (their choice to share it by using location)
+      here: z.object({ label: z.string().max(120).optional(), region: z.string().max(60).optional(), sub: z.string().max(60).optional(), lat: z.number().min(3).max(15.5).optional(), lng: z.number().min(32.5).max(48.5).optional(), acc: z.number().min(0).max(100000).optional(), near: z.string().max(160).optional(), via: z.string().max(10).optional() }).optional(),
     }), req.body, res);
     if (!body) return;
     const messages = body.messages.slice(body.messages.findIndex((m) => m.role === 'user'));
@@ -1337,7 +1350,7 @@ yenebetRouter.post('/ai/chat', authenticate, async (req, res, next) => {
     const owner = ['owner', 'admin'].includes(req.user.role) && req.user.activeRole === 'seller';
     const question = messages.filter((m) => m.role === 'user').slice(-2).map((m) => m.text).join(' ');
     const focus = body.listingId ? [body.listingId] : [];
-    const me = await aiProfile(req.user.id).catch(() => null);
+    const me = await aiProfile(req.user.id, body.here).catch(() => null);
     let personal = '';
     if (owner) {
       const record = await ownerState(req.user.id);

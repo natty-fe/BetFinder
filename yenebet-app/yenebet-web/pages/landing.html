@@ -659,6 +659,7 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
    var la=p.coords.latitude, lo=p.coords.longitude, n=P.ybLoc.nearest(la,lo);
    if(!n||n.km>150){ fail('Your position looks to be outside Ethiopia. Choose your area instead.'); return; }
    area={region:n.region,sub:n.sub,subs:around(la,lo,n),approx:!!p.approx}; try{ sessionStorage.setItem(KEY,JSON.stringify(area)); }catch(e){}
+   try{ P.ybHere&&P.ybHere({label:n.sub+', '+n.region,region:n.region,sub:n.sub,lat:la,lng:lo,acc:p.coords.accuracy,via:p.approx?'ip':'auto'}); }catch(e){}
    var tries=0; (function wait(){ if(homes().length||tries++>20) paint(); else setTimeout(wait,400); })();
   },function(code){ if(my!==seq) return; fail(code===1?'Location is blocked for this site. Choose your area instead, or allow location in your browser settings.':'We could not find your location. Choose your area instead.'); });
  }
@@ -867,6 +868,7 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
   LP.ybLoc.locate(function(p){
    var best=null,bd=1e9; CO.forEach(function(c){ var dx=p.coords.latitude-c[2], dy=(p.coords.longitude-c[3])*Math.cos(p.coords.latitude*Math.PI/180), d=Math.sqrt(dx*dx+dy*dy)*111; if(d<bd){bd=d;best=c;} });
    if(!best||bd>150){ say('Your position looks to be outside Ethiopia. Choose a region instead.'); return; }
+   try{ LP.ybHere&&LP.ybHere({label:best[1]+', '+best[0],region:best[0],sub:best[1],lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,via:p.approx?'ip':'auto'}); }catch(e){}
    regSel.value=best[0]; fillSub(best[1]); say(p.approx?'Showing homes near you (approximate area)':'Showing homes near you'); go('search',{mode:purpose,region:best[0],sub:best[1]});
   },function(code){ say(code===1?'Location is blocked for this site. Choose a region instead.':'Could not get your location. Choose a region instead.'); });
  });

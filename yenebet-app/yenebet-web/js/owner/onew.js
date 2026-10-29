@@ -111,7 +111,7 @@ function form(){
 }
 function mountLoc(){
  var host=K.$('#locpick'); if(!host||!P.ybLoc) return;
- picker=P.ybLoc.mount(document,host,{onChange:function(v){ S.region=v&&v.region||''; S.sub=v&&v.sub||''; S.lat=v&&v.lat!=null?v.lat:null; S.lng=v&&v.lng!=null?v.lng:null; var e=K.$('#e-sub'); if(e&&S.sub) e.textContent=''; preview(); autosave(); }});
+ picker=P.ybLoc.mount(document,host,{here:false,onChange:function(v){ S.region=v&&v.region||''; S.sub=v&&v.sub||''; S.lat=v&&v.lat!=null?v.lat:null; S.lng=v&&v.lng!=null?v.lng:null; var e=K.$('#e-sub'); if(e&&S.sub) e.textContent=''; preview(); autosave(); }});
  if(S.region&&S.sub) picker.set({region:S.region,sub:S.sub,label:P.ybLoc.label(S.region,S.sub),lat:S.lat,lng:S.lng,via:S.lat!=null?'map':'dd'},true);
 }
 function read(){

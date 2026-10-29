@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="173";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="174";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -441,7 +441,7 @@ window.ybLoc=(function(){
      var name=j.name||a.building||a.amenity||a.shop||a.office||a.tourism||a.leisure||'', road=a.road||a.pedestrian||a.footway||'', area=a.neighbourhood||a.quarter||a.suburb||'';
      var parts=[name,road,area].filter(function(x,i,arr){ return x&&arr.indexOf(x)===i; }).slice(0,3); return (RCACHE[k]=parts.join(', ')); })
     .catch(function(){ return ''; });
-   p.then(function(t){ if(my===nearSeq) el.near.textContent=t?'Near '+t:'Check that the pin is on your building.'; });
+   p.then(function(t){ if(my!==nearSeq) return; el.near.textContent=t?'Near '+t:'Check that the pin is on your building.'; if(t&&val&&Math.abs(val.lat-lat)<1e-6&&Math.abs(val.lng-lng)<1e-6){ val.near=t; here(); fire(); } });
   }
   function ring(lat,lng,m){ var pts=[]; for(var i=0;i<=48;i++){ var a=i/48*2*Math.PI; pts.push([lng+m*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180)),lat+m*Math.cos(a)/111320]); } var g={type:'Feature',properties:{},geometry:{type:'Polygon',coordinates:[pts]}}; try{ return doc.defaultView.JSON.parse(JSON.stringify(g)); }catch(e){ return g; } } /* built in the map's own window, or MapLibre cannot pass it to its worker */
   function J(o){ try{ return doc.defaultView.JSON.parse(JSON.stringify(o)); }catch(e){ return o; } } /* objects the map keeps must come from its own window */
@@ -470,10 +470,11 @@ window.ybLoc=(function(){
    el.near.textContent='Finding the area…';
    resolvePlace(lat,lng).then(function(place){
     if(!place||place.km>150){ el.near.textContent='Choose a place in Ethiopia.'; return; }
-    var v=build(place.region,place.sub,'pin',lat,lng); val=v; show(); syncDD(); fire(); setRing(lat,lng,12); nearText(lat,lng);
+    var v=build(place.region,place.sub,'pin',lat,lng); val=v; show(); syncDD(); fire(); here(); setRing(lat,lng,12); nearText(lat,lng);
    });
   }
-  function setVal(v,silent){ val=v; show(); syncDD(); drawMap(); fire(silent); }
+  function setVal(v,silent){ val=v; show(); syncDD(); drawMap(); fire(silent); here(); }
+  function here(){ if(opts.here===false||!val||val.lat==null) return; if(val.via==='auto'||val.via==='ip'||val.via==='pin'){ try{ window.ybHere(val); }catch(e){} } }
   function build(region,sub,via,lat,lng,acc){ var c=YB_COORDS[region+'|'+sub]||[], v={region:region,sub:sub,label:lbl(region,sub),lat:lat!=null?lat:c[0],lng:lng!=null?lng:c[1],via:via}; if(acc) v.acc=acc; if(lat!=null) v.exact=true; return v; }
   /* dropdowns */
   var L=function(){ try{ return window.parent.LOCS; }catch(e){ return {}; } };
@@ -715,7 +716,7 @@ window.YB_API=(function(){
   notificationRead:function(id){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/'+e(id)+'/read',null,{base:base}); },
   notificationsReadAll:function(){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/read-all',null,{base:base}); },
   /* AI assistant goes through the backend, so no key lives in the browser */
-  aiChat:function(messages,page,role,listingId){ return req('POST','/ai/chat',{messages:messages,page:page,role:role,listingId:listingId||undefined,lang:window.LANG==='am'?'am':'en'}); },
+  aiChat:function(messages,page,role,listingId){ var here=null; try{ here=window.ybHere&&ybHere(); if(here){ here=Object.assign({},here); delete here.at; } }catch(e){} return req('POST','/ai/chat',{messages:messages,page:page,role:role,listingId:listingId||undefined,lang:window.LANG==='am'?'am':'en',here:here||undefined}); },
   /* owner workspace */
   ownerGet:function(){ return full('GET','/owner/state').then(function(r){ if(!r.ok) throw fail(r); if(r.etag) etag=r.etag; return r.body; }); },
   ownerQueueSave:function(state){ pending=state; retryN=0; clearTimeout(saveT); saveT=setTimeout(trySave,C.saveDebounceMs||600); },
@@ -3238,6 +3239,15 @@ window.ybNote=function(msg,kind,ms){
 };
 window.ybLiveOn=function(){ return !!(window.YB_API&&YB_API.live); };
 /* v168: count each problem a person sees this visit, and tell the team about real failures (grouped on the server) */
+/* v174: where the person is right now (detected or pinned on this device), for the assistant. Kept for this visit only. */
+window.ybHere=function(v){
+ if(v===undefined){ var h=window.YB_HERE; if(!h){ try{ h=JSON.parse(sessionStorage.getItem('yb_here')||'null'); }catch(e){} } return h&&Date.now()-(h.at||0)<6*36e5?h:null; }
+ if(!v){ window.YB_HERE=null; try{ sessionStorage.removeItem('yb_here'); }catch(e){} return null; }
+ var h={label:String(v.label||'').slice(0,120),region:v.region||'',sub:v.sub||'',via:v.via||'',at:Date.now()};
+ if(v.lat!=null&&v.lng!=null){ h.lat=+(+v.lat).toFixed(5); h.lng=+(+v.lng).toFixed(5); }
+ if(v.acc) h.acc=Math.round(+v.acc); if(v.near) h.near=String(v.near).slice(0,160);
+ window.YB_HERE=h; try{ sessionStorage.setItem('yb_here',JSON.stringify(h)); }catch(e){} return h;
+};
 window.ybIssue=function(text,area){
  var key=String(text||'').toLowerCase().replace(/\d+/g,'#').slice(0,120), m={};
  try{ m=JSON.parse(sessionStorage.getItem('yb_issues')||'{}')||{}; }catch(e){}
