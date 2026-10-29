@@ -130,3 +130,63 @@ main.own.enter .ohero{animation:oHero .9s cubic-bezier(.2,.8,.2,1) both}
 @keyframes oHero{from{opacity:0;transform:scale(.97);background-size:115% auto}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){main.own.enter>*,main.own.enter .ostepc,main.own.enter .omk,main.own.enter .tile,main.own.enter .item,main.own.enter .ohero{animation:none}}
 @media (max-width:640px){main.own .ohero{min-height:340px;background-position:65% center}main.own .ohero:before{background:linear-gradient(0deg,rgba(10,18,24,.9) 10%,rgba(10,18,24,.35) 100%)}main.own .ohero-tx{padding:24px 22px}}
+
+/* v160: owner profile, laid out like an account settings page */
+main.own .op-head{position:relative;border-radius:24px;overflow:hidden;background:var(--s1);border:1px solid var(--bd);box-shadow:0 20px 50px -34px rgba(0,0,0,.45)}
+main.own .op-cover{height:120px;background:radial-gradient(120% 140% at 0% 0%,rgba(255,255,255,.28),transparent 55%),linear-gradient(120deg,var(--ac),color-mix(in srgb,var(--ac) 45%,#0b1620))}
+main.own .op-id{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap;padding:0 26px;margin-top:-46px}
+main.own .op-id .own-av{width:104px!important;height:104px!important;font-size:40px!important;border:5px solid var(--s1)!important;box-shadow:0 10px 26px -10px rgba(0,0,0,.45);flex:none}
+main.own .op-who{flex:1;min-width:220px;padding-bottom:6px}
+main.own .op-name{font:600 28px/1.15 Fraunces,Georgia,serif;color:var(--tx);overflow-wrap:anywhere}
+main.own .op-meta{margin-top:4px;color:var(--mu);font-size:14px;font-weight:600}
+main.own .op-acts{display:flex;gap:10px;flex-wrap:wrap;padding-bottom:8px}
+main.own .op-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.6fr);gap:0;margin-top:20px;border-top:1px solid var(--bd)}
+main.own .op-stats>div{padding:16px 22px;display:flex;flex-direction:column;gap:2px;border-left:1px solid var(--bd)}
+main.own .op-stats>div:first-child{border-left:0}
+main.own .op-stats b{font-size:24px;color:var(--tx)}
+main.own .op-stats span{font-size:12.5px;font-weight:700;color:var(--mu)}
+main.own .op-pcw{justify-content:center}
+main.own .op-pcw .own-pc{margin:0!important}
+main.own .op-wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px;align-items:start}
+main.own .op-nav{position:sticky;top:90px;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:20px;background:var(--s1);border:1px solid var(--bd)}
+main.own .op-nav button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;font-weight:800;font-size:14px;color:var(--mu);cursor:pointer;transition:background .2s,color .2s}
+main.own .op-nav button svg{width:19px;height:19px;flex:none}
+main.own .op-nav button:hover{background:rgba(var(--acr),.08);color:var(--tx)}
+main.own .op-nav button[aria-current=page]{background:rgba(var(--acr),.14);color:var(--act)}
+main.own .op-nav button:focus-visible{outline:3px solid rgba(var(--acr),.5)}
+main.own .op-main{display:flex;flex-direction:column;gap:18px;min-width:0}
+main.own .op-main>div{display:flex;flex-direction:column;gap:18px}
+main.own .op-main>div[hidden]{display:none}
+main.own .op-card{padding:22px 24px}
+main.own .op-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:6px}
+main.own .op-rows{display:flex;flex-direction:column}
+main.own .op-row{display:grid;grid-template-columns:180px minmax(0,1fr) auto;gap:16px;align-items:center;padding:15px 0;border-top:1px solid var(--bd)}
+main.own .op-row:first-child{border-top:0}
+main.own .op-k{font-size:13.5px;font-weight:800;color:var(--mu)}
+main.own .op-v{font-size:15px;font-weight:600;color:var(--tx);overflow-wrap:anywhere}
+main.own .op-acc{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+main.own .op-sw{position:relative;width:36px;height:36px;padding:0;border-radius:50%;border:0;cursor:pointer;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);transition:transform .2s}
+main.own .op-sw:hover{transform:scale(1.08)}
+main.own .op-sw[aria-checked=true]{box-shadow:0 0 0 3px var(--s1),0 0 0 5px var(--c2)}
+main.own .op-sw[aria-checked=true]:after{content:"\2713";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+main.own .op-sw-custom{background:conic-gradient(#f43,#fd3,#3d6,#3cf,#63f,#f3c,#f43);display:inline-block}
+main.own .op-sw-custom[aria-checked=true]{box-shadow:0 0 0 3px var(--s1),0 0 0 5px var(--ac)}
+main.own .op-sw-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+main.own .op-danger{border-color:color-mix(in srgb,var(--bad) 45%,var(--bd))}
+main.own .op-danger h2{color:var(--bad)}
+@media (max-width:900px){
+ main.own .op-wrap{grid-template-columns:1fr}
+ main.own .op-nav{position:static;flex-direction:row;overflow-x:auto;scrollbar-width:none}
+ main.own .op-nav button{white-space:nowrap}
+ main.own .op-stats{grid-template-columns:repeat(3,1fr)}
+ main.own .op-pcw{grid-column:1/-1;border-left:0!important;border-top:1px solid var(--bd)}
+ main.own .op-row{grid-template-columns:1fr auto}
+ main.own .op-row .op-k{grid-column:1/-1}
+}
+/* name and actions sit below the cover; only the avatar overlaps it */
+main.own .op-who{padding-top:54px}
+main.own .op-acts{padding-top:54px}
+main.own .op-pcw .own-pc{display:flex;align-items:center;gap:12px}
+main.own .op-pcw .own-pct b{font-size:14.5px!important;font-family:Manrope,sans-serif!important;font-weight:800!important}
+main.own .op-pcw .own-pct small{font-size:12.5px!important}
+@media (max-width:900px){main.own .op-who{padding-top:8px;min-width:0;flex-basis:100%}main.own .op-acts{padding-top:0}main.own .op-id{gap:12px}}
