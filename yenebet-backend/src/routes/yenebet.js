@@ -12,6 +12,7 @@ import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../
 import { chapaConfigured, chapaInitialize, chapaSignatureValid, chapaVerify } from '../services/chapa.js';
 import { aiChat, aiConfigured } from '../services/ai.js';
 import { marketContext, ownerContext, renterFocus } from '../services/aiData.js';
+import { configureTelegramBot, ensureTelegramSetup, handleTelegramUpdate, onceEvent, postWeeklyDigest, publishListing, syncListingPosts, telegramButtons, telegramToUser } from '../services/telegramBot.js';
 
 export const yenebetRouter = Router();
 
@@ -351,7 +352,7 @@ async function syncTenancies(userId, tenants, listingIds) {
 }
 
 /* ---------- notifications: in-app row, plus Telegram when the person linked it ---------- */
-async function notifyUser(userId, { type, title, body, data = {}, dedupeKey }) {
+async function notifyUser(userId, { type, title, body, data = {}, dedupeKey, buttons }) {
   const { error } = await supabaseAdmin.from('notifications').insert({ user_id: userId, type, title, body, data, dedupe_key: dedupeKey });
   if (error) {
     if (error.code === '23505') return false;
@@ -360,44 +361,19 @@ async function notifyUser(userId, { type, title, body, data = {}, dedupeKey }) {
   if (telegramConfigured()) {
     try {
       const { data: link } = await supabaseAdmin.from('telegram_links').select('chat_id').eq('user_id', userId).eq('active', true).maybeSingle();
-      if (link?.chat_id) await telegramSendMessage(link.chat_id, `<b>${escapeTelegramHtml(title)}</b>\n${escapeTelegramHtml(body)}`, { parse_mode: 'HTML' });
+      if (link?.chat_id) await telegramSendMessage(link.chat_id, `<b>${escapeTelegramHtml(title)}</b>\n${escapeTelegramHtml(body)}`, { parse_mode: 'HTML', ...(buttons ? { reply_markup: { inline_keyboard: buttons } } : {}) });
     } catch (error) { console.error('[yenebet] telegram notification failed', { status: error?.status || null }); }
   }
   return true;
 }
 async function postYenebetListing(listing) {
-  if (!telegramConfigured()) return;
-  const { data: prior, error: readError } = await supabaseAdmin.from('yenebet_telegram_web_listing_posts').select('status').eq('listing_id', listing.id).maybeSingle();
-  if (readError) { console.error('Telegram listing delivery state unavailable', { code: readError.code }); return; }
-  if (prior?.status === 'sent') return;
-  if (prior?.status === 'pending') return;
-  const claim = prior?.status === 'failed'
-    ? await supabaseAdmin.from('yenebet_telegram_web_listing_posts').update({ status: 'pending', last_error: null }).eq('listing_id', listing.id).eq('status', 'failed').select('listing_id').maybeSingle()
-    : await supabaseAdmin.from('yenebet_telegram_web_listing_posts').insert({ listing_id: listing.id, status: 'pending' }).select('listing_id').single();
-  if (claim.error) {
-    if (claim.error.code !== '23505') console.error('Telegram listing could not be queued', { code: claim.error.code });
-    return;
-  }
-  if (!claim.data) return;
-  const location = [listing.area, listing.sub, listing.region].filter(Boolean).join(', ');
-  const price = Number(listing.price) || 0;
-  const mode = listing.mode === 'sale' ? 'For sale' : 'For rent';
-  const url = `${CANONICAL_WEB}/#listing/${encodeURIComponent(listing.id)}`;
-  const text = [
-    `<b>${escapeTelegramHtml(listing.title || 'Home listing')}</b>`,
-    `${mode} · ETB ${price.toLocaleString('en-US')}${mode === 'For rent' ? ' / month' : ''}`,
-    `${Number(listing.bd) || 0} bedrooms · ${Number(listing.ba) || 0} bathrooms`,
-    escapeTelegramHtml(location),
-    `<a href="${escapeTelegramHtml(url)}">View listing</a>`,
-  ].join('\n');
-  try {
-    const sent = await telegramSendMessage(env.TELEGRAM_GROUP_CHAT_ID, text, { parse_mode: 'HTML', disable_web_page_preview: false });
-    const { error } = await supabaseAdmin.from('yenebet_telegram_web_listing_posts').update({ status: 'sent', telegram_message_id: sent.message_id, sent_at: new Date().toISOString(), last_error: null }).eq('listing_id', listing.id);
-    if (error) console.error('Telegram listing receipt could not be saved', { code: error.code });
-  } catch (error) {
-    await supabaseAdmin.from('yenebet_telegram_web_listing_posts').update({ status: 'failed', last_error: `Telegram HTTP ${error.status || 'error'}` }).eq('listing_id', listing.id);
-    console.error('Telegram listing delivery failed', { status: error.status || null });
-  }
+  return publishListing(listing);
+}
+// Channel posts follow the listing: rented/sold/paused/removed are marked, edits are applied.
+async function syncOwnerChannelPosts(userId) {
+  const { data, error } = await supabaseAdmin.from('yenebet_listings').select('id,state,public_status,deleted_at').eq('owner_id', userId);
+  if (error) throw error;
+  await syncListingPosts(data ?? []);
 }
 
 // Public listings are intentionally available before sign-in.
@@ -569,6 +545,7 @@ async function notifyViewingOwner(viewing, listing, kind) {
       dedupe_key: `viewing:${viewing.id}:${kind}:${viewing.scheduled_at}`,
     });
     if (error && error.code !== '23505') throw error;
+    if (!error) await telegramToUser(viewing.owner_id, `📅 <b>${kind === 'rescheduled' ? 'Viewing rescheduled' : 'New viewing request'}</b>\n${escapeTelegramHtml(`${renter?.full_name || 'A renter'} · ${listing?.state?.title || 'your property'} · ${date}, ${time}`)}`, telegramButtons.tenants()).catch(() => {});
   } catch (error) { console.error('[yenebet] viewing notification failed', error); }
 }
 const viewingTime = z.string().datetime({ offset: true }).refine((value) => Date.parse(value) > Date.now(), 'Choose a future date and time.');
@@ -659,6 +636,7 @@ yenebetRouter.put('/owner/state', async (req, res, next) => {
     if (!written?.length) return fail(res, 412, 'This workspace changed on another device.', 'conflict');
     await syncTenancies(req.user.id, nextState.tenants, listings.map((listing) => listing.id));
     await Promise.all(listings.filter((listing) => PUBLIC_STATUSES.includes(listing.status)).map(postYenebetListing));
+    await syncOwnerChannelPosts(req.user.id).catch((syncError) => console.error('[telegram] post sync failed', { message: syncError?.message }));
     res.set('ETag', etag(version)).json(await hydrateOwnerState(req.user.id, nextState));
   } catch (error) { next(error); }
 });
@@ -863,7 +841,7 @@ async function applyRentToWorkspace(payment, paidAt) {
     const tenant = tenants.find((t) => Number(t.id) === Number(payment.tenant_key));
     if (!tenant) return null;
     const from = Number(tenant.due) || paidAt;
-    tenant.payments = [...(Array.isArray(tenant.payments) ? tenant.payments : []), { ts: paidAt, amount: Number(payment.amount), months: payment.months, from, to: addMonths(from, payment.months), via: 'chapa', ref: payment.tx_ref }].slice(-60);
+    tenant.payments = [...(Array.isArray(tenant.payments) ? tenant.payments : []), { ts: paidAt, amount: Number(payment.amount), months: payment.months, from, to: addMonths(from, payment.months), via: payment.via || 'chapa', ref: payment.tx_ref }].slice(-60);
     tenant.due = addMonths(from, payment.months);
     tenant.paid = true;
     const { data, error } = await supabaseAdmin.from('yenebet_owner_states').update({ state: { ...state, tenants }, version: record.version + 1 }).eq('user_id', payment.owner_id).eq('version', record.version).select('user_id');
@@ -914,7 +892,7 @@ yenebetRouter.get('/cron/owner-reminders', async (req, res, next) => {
               type: overdue ? 'rent_overdue' : 'rent_due',
               title: overdue ? 'Rent overdue' : 'Rent due soon',
               body: overdue ? `${name}'s rent for ${place} is ${-days} day${days === -1 ? '' : 's'} overdue.` : days === 0 ? `${name}'s rent for ${place} is due today.` : `${name}'s rent for ${place} is due in ${days} day${days === 1 ? '' : 's'}.`,
-              data: { tenant_key: t.id, listing_id: t.lid },
+              data: { tenant_key: t.id, listing_id: t.lid }, buttons: telegramButtons.rent(t.id),
               dedupeKey: `owner_rent:${ownerId}:${t.id}:${t.due}:${overdue ? today : bucket}`,
             }) ? 1 : 0;
           }
@@ -927,7 +905,7 @@ yenebetRouter.get('/cron/owner-reminders', async (req, res, next) => {
             sent += await notifyUser(ownerId, {
               type: 'contract_end', title: days < 0 ? 'Contract ended' : 'Contract ending',
               body: days < 0 ? `${name}'s contract for ${place} has ended.` : days === 0 ? `${name}'s contract for ${place} ends today.` : `${name}'s contract for ${place} ends in ${days} day${days === 1 ? '' : 's'}.`,
-              data: { tenant_key: t.id, listing_id: t.lid },
+              data: { tenant_key: t.id, listing_id: t.lid }, buttons: telegramButtons.tenants(),
               dedupeKey: `owner_contract:${ownerId}:${t.id}:${t.end}:${bucket}`,
             }) ? 1 : 0;
           }
@@ -942,10 +920,16 @@ yenebetRouter.get('/cron/owner-reminders', async (req, res, next) => {
           sent += await notifyUser(ownerId, {
             type: 'viewing_reminder', title: 'Viewing coming up',
             body: `Viewing for ${titles.get(Number(v.listing_id)) || 'your property'} on ${addisDay(at) === today ? 'today' : 'tomorrow'} at ${addisTime(at)}.`,
-            data: { viewing_id: v.id, listing_id: v.listing_id }, dedupeKey: `viewing_reminder:${v.id}:${v.scheduled_at}`,
+            data: { viewing_id: v.id, listing_id: v.listing_id }, buttons: telegramButtons.tenants(), dedupeKey: `viewing_reminder:${v.id}:${v.scheduled_at}`,
           }) ? 1 : 0;
         }
       }
+    }
+    await ensureTelegramSetup().catch(() => {});
+    if (new Date(Date.now() + ADDIS_OFFSET_MS).getUTCDay() === 1) {
+      const week = addisDay();
+      await postWeeklyDigest(week).catch((digestError) => console.error('[telegram] digest failed', { message: digestError?.message }));
+      sent += await sendWeeklyOwnerSummaries(week, states ?? []).catch(() => 0);
     }
     // Deleted listings can be restored for 30 days, then they are removed for good.
     const { error: purgeError } = await supabaseAdmin.from('yenebet_listings').delete().lt('deleted_at', new Date(Date.now() - 30 * DAY_MS).toISOString());
@@ -1164,7 +1148,10 @@ yenebetRouter.post('/telegram/webhook', async (req, res, next) => {
     if (!expected || supplied.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) return fail(res, 401, 'Unauthorized.', 'unauthorized');
     const message = req.body?.message;
     const command = typeof message?.text === 'string' && /^\/start(?:@[A-Za-z0-9_]+)?\s+([A-Za-z0-9_-]{20,64})$/.exec(message.text.trim());
-    if (!command || message.chat?.type !== 'private') return res.status(200).json({ ok: true });
+    if (!command || message.chat?.type !== 'private') {
+      await handleTelegramUpdate(req.body).catch((botError) => console.error('[telegram] update failed', { message: botError?.message }));
+      return res.status(200).json({ ok: true });
+    }
     const codeHash = crypto.createHash('sha256').update(command[1]).digest('hex');
     const { data: challenge, error } = await supabaseAdmin.from('yenebet_telegram_challenges').select('*').eq('code_hash', codeHash).is('consumed_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
     if (error) throw error;
@@ -1464,6 +1451,7 @@ async function createChatNotification(threadId, senderId, messageId) {
       dedupe_key: `chat_message:${messageId}`,
     });
     if (error && error.code !== '23505') throw error;
+    if (!error) await telegramToUser(recipientId, `💬 <b>New message</b>\n${escapeTelegramHtml(title ? `About ${title}` : 'You received a new chat message.')}`, telegramButtons.chat()).catch(() => {});
   } catch (error) {
     // Notification delivery must not prevent a chat message from being sent.
     console.error('[yenebet] chat notification creation failed', error);
@@ -1562,3 +1550,59 @@ async function sendBrevoEmail(email, subject, htmlContent) {
 function verificationHtml(code) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Verify your email</h2><p>Your Yene Bet verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${code}</p><p>This code expires in 10 minutes.</p></div>`; }
 function passwordResetHtml(link) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Reset your password</h2><p>Use the secure link below to reset your Yene Bet password.</p><p><a href="${link}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p></div>`; }
 function optionalUser(req, res, next) { const header = req.headers.authorization ?? ''; if (!header) return next(); return authenticate(req, res, (error) => { if (error) return next(); return next(); }); }
+
+/* ---------- what the Telegram bot needs from the owner workspace and the AI ---------- */
+async function linkedUser(chatId) {
+  const { data } = await supabaseAdmin.from('telegram_links').select('user_id').eq('chat_id', String(chatId)).eq('active', true).maybeSingle();
+  return data?.user_id || null;
+}
+async function sendWeeklyOwnerSummaries(week, states) {
+  let count = 0;
+  for (const { user_id: ownerId, state } of states) {
+    if (!(state?.listings ?? []).length) continue;
+    if (!(await linkedUser(await telegramChatOf(ownerId)))) continue;
+    const { stats, leads } = await ownerLiveData(ownerId);
+    const totals = Object.values(stats).reduce((t, s) => ({ v: t.v + s.views7, s: t.s + s.saves7, i: t.i + s.inq7 }), { v: 0, s: 0, i: 0 });
+    const fresh = leads.filter((l) => l.created >= Date.now() - 7 * DAY_MS).length;
+    count += await notifyUser(ownerId, {
+      type: 'weekly_summary', title: 'Your week on Yenebet',
+      body: `${totals.v} views, ${totals.s} saves and ${totals.i} inquiries in the last 7 days${fresh ? `, ${fresh} new contact${fresh === 1 ? '' : 's'}` : ''}.`,
+      data: { week }, buttons: telegramButtons.dashboard(), dedupeKey: `weekly:${ownerId}:${week}`,
+    }) ? 1 : 0;
+  }
+  return count;
+}
+async function telegramChatOf(userId) {
+  const { data } = await supabaseAdmin.from('telegram_links').select('chat_id').eq('user_id', userId).eq('active', true).maybeSingle();
+  return data?.chat_id || '';
+}
+configureTelegramBot({
+  async aiAnswer(key, question, lang) {
+    if (!aiConfigured()) return null;
+    if (!aiAllowed(key)) throw Object.assign(new Error('rate limited'), { code: 'rate_limited' });
+    const data = await marketContext({ question });
+    const system = `${aiSystem({ owner: false, page: 'telegram', lang, data })}\nYou are replying inside Telegram: plain sentences or short "•" lists, no tables, no headings, at most 120 words.`;
+    const answer = await aiChat({ system, messages: [{ role: 'user', text: question }], maxTokens: 600 });
+    return answer.text;
+  },
+  async ownerSummary(chatId, lang) {
+    const userId = await linkedUser(chatId);
+    if (!userId) return lang === 'am' ? 'መጀመሪያ በየኔቤት መገለጫዎ ቴሌግራምን ያገናኙ።' : 'Connect Telegram in your Yenebet profile first (Profile › Alerts & Telegram).';
+    const record = await ownerState(userId);
+    const state = await hydrateOwnerState(userId, record.state);
+    const rows = (state.listings ?? []).slice(0, 10).map((l) => `• <b>${escapeTelegramHtml(l.title || 'Untitled')}</b> · ${escapeTelegramHtml(l.status)} · ${l.views7 ?? 0} views this week · ${l.inq ?? 0} inquiries`);
+    return rows.length ? `📊 <b>Your listings</b>\n\n${rows.join('\n')}` : 'You have no listings yet. Tap below to list your first property.';
+  },
+  async markRentPaid(chatId, tenantKey) {
+    const userId = await linkedUser(chatId);
+    if (!userId) return { ok: false, text: 'Connect Telegram in your Yenebet profile first.' };
+    const record = await ownerState(userId);
+    const tenantRow = (record.state?.tenants ?? []).find((t) => Number(t.id) === Number(tenantKey));
+    if (!tenantRow) return { ok: false, text: 'That tenant was not found.' };
+    const tenant = await applyRentToWorkspace({ owner_id: userId, tenant_key: tenantRow.id, months: 1, amount: Number(tenantRow.rent) || 0, tx_ref: `tg-${crypto.randomBytes(6).toString('hex')}`, via: 'telegram' }, Date.now());
+    if (!tenant) return { ok: false, text: 'The payment could not be recorded. Please try in the app.' };
+    const next = new Date(tenant.due).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return { ok: true, text: `✅ Recorded: ${tenantRow.name} paid ETB ${Number(tenantRow.rent || 0).toLocaleString('en-US')}. Next rent is due ${next}.` };
+  },
+});
+void onceEvent;

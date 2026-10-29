@@ -14,7 +14,8 @@ import { supabaseAdmin } from '../config/supabaseAdmin.js';
  * Profiles, chats, payments, tenancies, notifications, reviews and every auth
  * table are deliberately not read here.
  */
-const LISTING_FIELDS = ['title', 'mode', 'type', 'region', 'sub', 'area', 'price', 'bd', 'ba', 'size', 'furn', 'cond', 'amen', 'built', 'floor', 'parking', 'deposit', 'advance', 'utilities', 'negotiable', 'docs', 'photos'];
+// thumb is the public cover photo link (used for Telegram cards, never put in AI text)
+const LISTING_FIELDS = ['thumb', 'title', 'mode', 'type', 'region', 'sub', 'area', 'price', 'bd', 'ba', 'size', 'furn', 'cond', 'amen', 'built', 'floor', 'parking', 'deposit', 'advance', 'utilities', 'negotiable', 'docs', 'photos'];
 const CACHE_MS = 5 * 60 * 1000;
 let cache = { at: 0, rows: [], stats: '' };
 
@@ -140,4 +141,74 @@ export async function renterFocus(userId) {
   const { data, error } = await supabaseAdmin.from('yenebet_favorites').select('listing_id').eq('user_id', userId).limit(20);
   if (error) throw error;
   return (data ?? []).map((row) => Number(row.listing_id));
+}
+
+/* ---------- shared with the Telegram bot (same restricted, public data) ---------- */
+function median(list) { const s = list.slice().sort((a, b) => a - b); if (!s.length) return 0; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+/** Understands "2 bedroom Bole under 20k", "villa for sale in Adama", "ባለ 3 መኝታ ቦሌ". */
+export function parseHomeQuery(text, rows) {
+  const q = ` ${String(text || '').toLowerCase()} `;
+  const want = {};
+  if (/\b(buy|buying|sale|purchase|sell)\b|ግዢ|ሽያጭ|ለሽያጭ/.test(q)) want.mode = 'sale';
+  else if (/\b(rent|renting|rental|lease)\b|ኪራይ|ለኪራይ/.test(q)) want.mode = 'rent';
+  const bd = q.match(/(\d)\s*[- ]?\s*(?:bed|bedroom|bedrooms|br|bd)\b|(\d)\s*መኝታ|ባለ\s*(\d)/);
+  if (bd) want.bd = Number(bd[1] || bd[2] || bd[3]);
+  if (/\bstudio\b|ስቱዲዮ/.test(q)) want.type = 'Studio';
+  else if (/\bvilla\b|ቪላ/.test(q)) want.type = 'Villa';
+  else if (/\bcondo(minium)?\b|ኮንዶ/.test(q)) want.type = 'Condominium';
+  else if (/\bland\b|plot|መሬት|ቦታ ለ/.test(q)) want.type = 'Land';
+  else if (/\b(office|shop|commercial)\b/.test(q)) want.type = 'Commercial space';
+  const money = q.match(/(?:under|below|less than|max|up to|budget|within|<)\s*(?:etb|birr)?\s*([\d][\d,.]*)\s*(k|m|million|thousand)?|([\d][\d,.]*)\s*(k|m|million|thousand)?\s*(?:etb|birr|ብር)?\s*(?:max|or less|በታች)/);
+  if (money) {
+    let n = parseFloat(String(money[1] || money[3]).replace(/,/g, ''));
+    const unit = money[2] || money[4] || '';
+    if (/^(m|million)/.test(unit)) n *= 1e6; else if (/^(k|thousand)/.test(unit)) n *= 1e3;
+    if (n > 0) want.max = n;
+  }
+  const places = new Set();
+  for (const r of rows) for (const name of [r.sub, r.area, r.region]) {
+    const k = String(name || '').toLowerCase().trim();
+    if (k.length >= 3 && q.includes(k)) places.add(k);
+  }
+  want.places = [...places];
+  return want;
+}
+
+/** Homes that match a free-text search, cheapest first. */
+export async function findHomes(text, limit = 3) {
+  const { rows } = await loadMarket();
+  const want = parseHomeQuery(text, rows);
+  const hits = rows.filter((r) => {
+    if (want.mode && r.mode !== want.mode) return false;
+    if (want.type && r.type !== want.type) return false;
+    if (want.bd && r.bd !== want.bd) return false;
+    if (want.max && r.price > want.max) return false;
+    if (want.places.length && !want.places.some((p) => [r.sub, r.area, r.region].some((n) => String(n || '').toLowerCase().includes(p)))) return false;
+    return r.price > 0;
+  }).sort((a, b) => a.price - b.price);
+  const understood = Boolean(want.mode || want.type || want.bd || want.max || want.places.length);
+  return { want, understood, total: hits.length, items: hits.slice(0, limit) };
+}
+
+/** Typical asking price for the same kind of home in the same area. */
+export async function areaMedian(mode, sub) {
+  const { rows } = await loadMarket();
+  const same = rows.filter((r) => r.mode === mode && r.price > 0 && String(r.sub || '').toLowerCase() === String(sub || '').toLowerCase());
+  return { n: same.length, median: median(same.map((r) => r.price)) };
+}
+
+/** Public listings with the fields a Telegram card needs (still no owner data). */
+export async function publicListing(id) {
+  const { rows } = await loadMarket();
+  return rows.find((r) => r.id === Number(id)) || null;
+}
+
+/** Cheapest home per area, for the weekly channel digest. */
+export async function cheapestByArea(mode, areas = 6) {
+  const { rows } = await loadMarket();
+  const by = new Map();
+  for (const r of rows) if (r.mode === mode && r.price > 0 && r.sub) { const cur = by.get(r.sub); if (!cur || r.price < cur.price) by.set(r.sub, r); }
+  const counts = new Map(); for (const r of rows) if (r.mode === mode && r.sub) counts.set(r.sub, (counts.get(r.sub) || 0) + 1);
+  return [...by.values()].sort((a, b) => (counts.get(b.sub) || 0) - (counts.get(a.sub) || 0)).slice(0, areas).map((r) => ({ ...r, areaCount: counts.get(r.sub) || 0 }));
 }
