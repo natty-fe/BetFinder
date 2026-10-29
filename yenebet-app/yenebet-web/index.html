@@ -28,7 +28,7 @@ function run(){
  [].forEach.call(d.querySelectorAll('input,select,textarea'),labelCtl);
  (REQ[S]||[]).forEach(function(id){var e=d.getElementById(id);if(e)e.setAttribute('aria-required','true');});
  [].forEach.call(d.querySelectorAll('button,[role=button],a[href="#"]'),function(el){if(el.tagName==='A'&&el.getAttribute('href')==='#'&&!el.getAttribute('role'))el.setAttribute('role','button');guessBtn(el);});
- [].forEach.call(d.querySelectorAll('button.heart'),function(b){var sv=b.querySelector('svg');if(sv)b.setAttribute('aria-pressed',sv.getAttribute('fill')==='currentColor'?'true':'false');});
+ [].forEach.call(d.querySelectorAll('button.heart'),function(b){var sv=b.querySelector('svg');if(sv&&!b.hasAttribute('aria-pressed'))b.setAttribute('aria-pressed',sv.getAttribute('fill')==='currentColor'?'true':'false');});
  [].forEach.call(d.querySelectorAll('button svg:not([aria-hidden]),a svg:not([aria-hidden])'),function(sv){if(!sv.querySelector('title'))sv.setAttribute('aria-hidden','true');});
  if(!d.querySelector('main,[role=main]')){var c=d.querySelector('body > header ~ div');if(c)c.setAttribute('role','main');}
 }
@@ -39,7 +39,7 @@ if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',init);else ini
 };</script><style id="yb-sk-css">#ybSk{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:hidden;pointer-events:none;opacity:1;transition:opacity .22s ease;padding-top:env(safe-area-inset-top,0px);--sk1:rgba(255,255,255,.06);--sk2:rgba(255,255,255,.14)}
 :root[data-theme=light] #ybSk{--sk1:rgba(12,40,30,.07);--sk2:rgba(12,40,30,.14)}
 #ybSk.off{opacity:0}
-#ybSk .b{display:block;background:linear-gradient(90deg,var(--sk1) 25%,var(--sk2) 37%,var(--sk1) 63%);background-size:400% 100%;animation:ybsk 1.3s ease infinite;border-radius:10px;max-width:100%}
+#ybSk .b{display:block;background:linear-gradient(90deg,var(--sk1) 25%,var(--sk2) 37%,var(--sk1) 63%);background-size:400% 100%;border-radius:10px;max-width:100%}
 #ybSk .w{max-width:1200px;margin:0 auto;padding:14px 16px}
 #ybSk .h{display:flex;align-items:center;gap:12px;margin-bottom:22px}
 #ybSk .g{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
@@ -73,7 +73,7 @@ window.ybSkHide=function(next){
 };
 window.ybSk=function(f){
  var name=f.id.slice(2);
- if(typeof CUR==='undefined'||name!==CUR)return;
+ if(typeof CUR==='undefined'||name!==CUR)return; if(name==='listing')return; /* opening a home: no loading overlay */
  if(!el){el=document.createElement('div');el.id='ybSk';el.setAttribute('role','status');el.setAttribute('aria-label','Loading');document.body.appendChild(el);}
  clearTimeout(hideT);
  el.setAttribute('data-for',name);el.className='';el.style.display='block';
@@ -86,8 +86,8 @@ window.ybSk=function(f){
 })();</script><link rel="stylesheet" href="css/fonts.css?v=136"></head><body>
 <noscript>Yenebet needs JavaScript to run. Please enable it and reload the page.</noscript>
 <div id="ybRoute" class="yb-sr" role="status" aria-live="polite" aria-atomic="true"></div>
-<script src="js/config.js?v=164"></script>
-<script src="js/app.js?v=164"></script>
+<script src="js/config.js?v=165"></script>
+<script src="js/app.js?v=165"></script>
 </script><script id="yb-a11y-js">ybA11y(document,"shell");</script><script id="yb-pwa">(function(){try{
  if(!/^https?:$/.test(location.protocol))return;
  var h=document.head;
@@ -96,5 +96,5 @@ window.ybSk=function(f){
   var m={name:'Yenebet',short_name:'Yenebet',description:'Find a home in Ethiopia',start_url:location.origin+location.pathname,scope:new URL('./',location.href).href,display:'standalone',background_color:'#101218',theme_color:'#101218',icons:ic?[{src:ic.href,sizes:'180x180',type:'image/png'}]:[]};
   var l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));h.appendChild(l);
  }
- if('serviceWorker' in navigator)navigator.serviceWorker.register('yenebet-sw.js?v=164').catch(function(){});
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('yenebet-sw.js?v=165').catch(function(){});
 }catch(e){}})();</script></body></html>

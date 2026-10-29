@@ -78,6 +78,14 @@ export function createApp() {
   app.use('/api/properties', propertiesRouter);
   app.use('/api/contracts', contractsRouter);
   // admin console: signed in and role "admin" in profiles, nothing else
+  // Approximate visitor position from Vercel's edge (city level). Used only when the
+  // device cannot share its own location (desktop PCs, location services off).
+  app.get('/v1/geo', (req, res) => {
+    const lat = Number(req.get('x-vercel-ip-latitude')), lng = Number(req.get('x-vercel-ip-longitude'));
+    res.set('Cache-Control', 'private, no-store');
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) return res.json({ found: false });
+    res.json({ found: true, lat, lng, city: decodeURIComponent(req.get('x-vercel-ip-city') || ''), country: req.get('x-vercel-ip-country') || '' });
+  });
   app.use('/v1/admin', authenticate, requireRole('admin'), adminRouter);
   app.use('/v1', yenebetRouter);
 

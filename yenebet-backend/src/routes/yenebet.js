@@ -134,7 +134,7 @@ function webListing(row, owner = null, includePrivate = false) {
     size: Number(source.size ?? source.m2 ?? 0),
     createdAt,
     listedDays: Math.max(0, Math.floor((Date.now() - createdAt) / 86400000)),
-    owner: owner ? { id: owner.id, name: owner.full_name || 'Owner', phone: owner.phone_number || undefined } : undefined,
+    owner: owner ? { id: owner.id, name: owner.full_name || 'Owner', phone: owner.phone_number || undefined, verified: Boolean(owner.verified) } : undefined,
   };
   if (!includePrivate) {
     delete publicListing.views;
@@ -173,7 +173,13 @@ async function listingOwner(id) {
     .eq('id', id)
     .single();
   if (error) throw error;
-  return data;
+  return { ...data, verified: (await verifiedOwners([id])).has(id) };
+}
+// Owners an admin verified (the badge on their listings).
+async function verifiedOwners(ids) {
+  if (!ids.length) return new Set();
+  const { data } = await supabaseAdmin.from('yenebet_owner_states').select('user_id, idv:state->prof->idv').in('user_id', ids);
+  return new Set((data ?? []).filter((r) => r.idv === true).map((r) => r.user_id));
 }
 // Key order differs once Postgres stores JSON, so compare with sorted keys.
 function stableJson(value) {
@@ -396,7 +402,8 @@ yenebetRouter.get('/listings', async (req, res, next) => {
       ? await supabaseAdmin.from('profiles').select('id, full_name, phone_number').in('id', owners)
       : { data: [] };
     if (ownerResult.error) throw ownerResult.error;
-    const byOwner = new Map((ownerResult.data ?? []).map((row) => [row.id, row]));
+    const verified = await verifiedOwners(owners);
+    const byOwner = new Map((ownerResult.data ?? []).map((row) => [row.id, { ...row, verified: verified.has(row.id) }]));
     let items = (data ?? []).map((row) => webListing(row, byOwner.get(row.owner_id)));
     const q = String(req.query.q || '').trim().toLowerCase();
     if (q) items = items.filter((item) => `${item.title} ${item.loc} ${item.area} ${item.type}`.toLowerCase().includes(q));

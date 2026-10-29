@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="164";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="165";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -389,11 +389,15 @@ window.ybLoc=(function(){
     var out=m?{region:m.region,sub:m.sub,km:0,src:'osm'}:near; RCACHE[key]=out; return out;
    },function(){ clearTimeout(to); return near; });
  }
+ function ipGeo(){ try{ if(!window.YB_API||!YB_API.live) return Promise.reject(new Error('demo')); return YB_API.request('GET','/geo').then(function(g){ if(!g||!g.found) throw new Error('unknown'); return {coords:{latitude:+g.lat,longitude:+g.lng,accuracy:15000},approx:true}; }); }catch(e){ return Promise.reject(e); } }
  function geo(ok,bad){
   var nav=null; try{ nav=navigator; }catch(e){}
-  if(!nav||!nav.geolocation){ bad(0); return function(){}; }
   var done=false;
-  try{ nav.geolocation.getCurrentPosition(function(p){ if(!done){ done=true; ok(p); } },function(e){ if(!done){ done=true; bad(e&&e.code||2); } },{enableHighAccuracy:true,timeout:12000,maximumAge:60000}); }catch(e){ bad(0); }
+  if(!nav||!nav.geolocation){ ipGeo().then(function(p){ if(!done){ done=true; ok(p); } },function(){ if(!done){ done=true; bad(0); } }); return function(){ done=true; }; }
+  /* the device could not tell (PCs without GPS, location services off): use the approximate city from the server.
+     A refusal (code 1) is respected and not worked around. */
+  function fallback(code){ if(done) return; if(code===1){ done=true; bad(1); return; } ipGeo().then(function(p){ if(!done){ done=true; ok(p); } },function(){ if(!done){ done=true; bad(code); } }); }
+  try{ nav.geolocation.getCurrentPosition(function(p){ if(!done){ done=true; ok(p); } },function(e){ fallback(e&&e.code||2); },{enableHighAccuracy:true,timeout:9000,maximumAge:300000}); }catch(e){ fallback(2); }
   return function(){ done=true; };
  }
  function mount(doc,host,opts){
@@ -519,7 +523,7 @@ window.ybLoc=(function(){
     val=v||null; fillRegions(); show(); syncDD(); drawMap(); mark(''); if(!silent) fire(); }
   };
  }
- return {mount:mount,nearest:nearest,resolve:resolvePlace,label:lbl};
+ return {mount:mount,nearest:nearest,resolve:resolvePlace,label:lbl,locate:geo};
 })();
 
 /* ===== Yenebet owner area: data store + sidebar + routing helpers (v76) ===== */
@@ -1361,6 +1365,8 @@ window.ybEn=function(el){
 };
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
+/* v165: Amharic for the new landing, location picker and renter profile */
+(function(){ var add={"homes live now":"ቤቶች አሁን ይገኛሉ","Choose my area":"አካባቢዬን ልምረጥ","Choose another area":"ሌላ አካባቢ ምረጥ","Update my location":"አካባቢዬን አድስ","Show cheapest homes":"ርካሽ ቤቶችን አሳይ","Use my location":"አካባቢዬን ተጠቀም","Region":"ክልል","Subcity / city":"ክፍለ ከተማ / ከተማ","Works on phones and computers. No location? Pick your area instead.":"በስልክም በኮምፒውተርም ይሰራል። አካባቢ ካልተገኘ አካባቢዎን ይምረጡ።","We could not find your location. Choose your area instead.":"አካባቢዎን ማግኘት አልቻልንም። ይልቁንም አካባቢዎን ይምረጡ።","Location is blocked for this site. Choose your area instead, or allow location in your browser settings.":"ለዚህ ድረ-ገጽ አካባቢ ታግዷል። አካባቢዎን ይምረጡ ወይም በአሳሽዎ ቅንብሮች ይፍቀዱ።","Your position looks to be outside Ethiopia. Choose your area instead.":"ያሉበት ቦታ ከኢትዮጵያ ውጭ ይመስላል። ይልቁንም አካባቢዎን ይምረጡ።","Approximate area. If it is wrong, choose your area.":"ግምታዊ አካባቢ ነው። ትክክል ካልሆነ አካባቢዎን ይምረጡ።","Saved homes":"የተቀመጡ ቤቶች","Homes you liked":"የወደዷቸው ቤቶች","Conversations":"ውይይቶች","With owners and sellers":"ከባለቤቶችና ሻጮች ጋር","Find a home":"ቤት ይፈልጉ","Search":"ፈልግ","Rent or buy, no broker":"ይከራዩ ወይም ይግዙ፣ ያለ ደላላ","Profile":"መገለጫ","Complete it to get faster replies":"ፈጣን ምላሽ ለማግኘት ያጠናቅቁት","All done":"ተጠናቋል","Owner":"ባለቤት","Renting out this home":"ይህን ቤት እያከራዩ ነው","Selling this home":"ይህን ቤት እየሸጡ ነው"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v161: Amharic for the redesigned owner profile */
 (function(){ var add={"Personal details":"የግል መረጃ","What renters and buyers see next to your listings.":"ተከራዮችና ገዢዎች ከዝርዝሮችዎ ጎን የሚያዩት።","Appearance":"ገጽታ","How Yenebet looks for you on this device.":"በዚህ መሣሪያ የኔቤት ለእርስዎ እንዴት እንደሚታይ።","Theme":"ገጽታ","Light":"ብርሃን","Dark":"ጨለማ","Accent colour":"ዋና ቀለም","Custom colour":"የራስዎ ቀለም","Language":"ቋንቋ","Date calendar":"የቀን አቆጣጠር","Account & security":"መለያና ደህንነት","Sign-in and how you use Yenebet.":"መግቢያና የኔቤትን እንዴት እንደሚጠቀሙ።","Account mode":"የመለያ ሁነታ","Owner / seller":"ባለቤት / ሻጭ","Switch to renter/buyer mode any time with the same account.":"በዚሁ መለያ በማንኛውም ጊዜ ወደ ተከራይ/ገዢ ሁነታ ይቀይሩ።","Switch mode":"ሁነታ ቀይር","Password":"የይለፍ ቃል","Change":"ቀይር","Session":"ክፍለ ጊዜ","Signed in on this device":"በዚህ መሣሪያ ገብተዋል","Sign out":"ውጣ","Danger zone":"አደገኛ ክፍል","Deleting your account removes your listings, contacts and tenant records. This cannot be undone.":"መለያዎን መሰረዝ ዝርዝሮችዎን፣ ደንበኞችዎንና የተከራይ መዝገቦችን ያጠፋል። መልሶ ማግኘት አይቻልም።","Delete account":"መለያ ሰርዝ","View public profile":"የሕዝብ መገለጫ ይመልከቱ","Edit profile":"መገለጫ አስተካክል","Active listings":"ንቁ ዝርዝሮች","All listings":"ሁሉም ዝርዝሮች","Tenants":"ተከራዮች","Email verified":"ኢሜይል ተረጋግጧል","Owner / Seller":"ባለቤት / ሻጭ","Not added yet. A short note helps renters trust you.":"ገና አልተጨመረም። አጭር ማስታወሻ ተከራዮች እንዲያምኑዎት ይረዳል።","Verification":"ማረጋገጫ","Verified owners build trust and get more replies.":"የተረጋገጡ ባለቤቶች እምነት ያተርፋሉ፣ ብዙ ምላሽም ያገኛሉ።","Government ID":"የመንግሥት መታወቂያ","Checked":"ተረጋግጧል","National ID or passport":"ብሔራዊ መታወቂያ ወይም ፓስፖርት","Proof of ownership":"የባለቤትነት ማረጋገጫ","Title deed or house card":"የይዞታ ማረጋገጫ ወይም የቤት ካርታ","Verify ID":"መታወቂያ አረጋግጥ","Add document":"ሰነድ አክል","Full name":"ሙሉ ስም","Phone":"ስልክ","Email":"ኢሜይል","Location":"አካባቢ","Profile sections":"የመገለጫ ክፍሎች"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v159: Amharic for the new owner dashboard and the cheapest-homes-near-you section */

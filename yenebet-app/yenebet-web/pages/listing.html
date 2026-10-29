@@ -102,7 +102,7 @@ html,body{margin:0;background:var(--bg)}
 
 <div class="in" style="animation-delay:.26s">
 <h2 style="margin:0 0 10px;font-family:'Fraunces',serif;font-size:26px;font-weight:600">About this home</h2>
-<p style="margin:0;color:var(--tx2);font-size:16px;line-height:1.7">[Listing description goes here. Describe the layout, natural light, the neighborhood, and what is included in the rent.]</p>
+<p id="homeDesc" style="margin:0;color:var(--tx2);font-size:16px;line-height:1.7;white-space:pre-line"></p>
 </div>
 
 <div class="in" style="animation-delay:.34s">
@@ -126,9 +126,9 @@ html,body{margin:0;background:var(--bg)}
 <aside class="stick in" style="position:sticky;top:24px;animation-delay:.2s;display:flex;flex-direction:column;gap:18px;padding:24px;border-radius:24px;background:rgba(var(--pn),.7);border:1px solid rgba(var(--wh),.1);backdrop-filter:blur(20px) saturate(130%);-webkit-backdrop-filter:blur(20px) saturate(130%);box-shadow:0 30px 60px -20px rgba(var(--sh),.7)">
 <div><div style="font-size:32px;font-weight:800">ETB 14,400 <span style="font-size:15px;font-weight:600;color:var(--mu)">/ month</span></div></div>
 <div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--s2);border:1px solid var(--bd)">
-<div style="width:44px;height:44px;border-radius:50%;background:var(--ac);color:#04201A;font-weight:800;display:flex;align-items:center;justify-content:center">O</div>
-<div style="flex:1"><div style="font-weight:700;font-size:15px">[Owner/Seller name]</div><div style="font-size:13px;color:var(--mu)">Listed by owner/seller</div></div>
-<span style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(var(--acr),.14);color:var(--act);font-weight:700;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>Verified</span>
+<div id="ownAv" style="width:44px;height:44px;border-radius:50%;background:var(--ac);color:#04201A;font-weight:800;display:flex;align-items:center;justify-content:center">O</div>
+<div style="flex:1"><div id="ownName" style="font-weight:700;font-size:15px">Owner</div><div id="ownSub" style="font-size:13px;color:var(--mu)">Listed by the owner</div></div>
+<span id="ownVer" hidden style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(var(--acr),.14);color:var(--act);font-weight:700;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg>Verified</span>
 </div>
 <div>
 <div style="font-weight:700;font-size:14px;margin-bottom:10px;color:var(--mu)">Pick a viewing day</div>
@@ -329,6 +329,22 @@ html body #ybF a[data-footer]{cursor:pointer}
  var h2=[].slice.call(document.querySelectorAll('h2')).filter(function(x){return x.textContent.trim()==='About this home';})[0];
  var anchor=h2&&h2.parentElement; if(anchor&&anchor.parentElement) anchor.parentElement.insertBefore(sec,anchor.nextSibling);
  try{ if(P.ybAttach) P.ybAttach(window); }catch(e){}
+})();</script><style id="yb-still">.in,.stick.in{animation:none!important}#ownVer[hidden]{display:none!important}</style><script id="yb-fill">(function(){
+/* v165: the owner's real name and description instead of template text */
+var P=window.parent,h=null;try{var id=+P.YB_OPEN||0;(P.HOMES||[]).forEach(function(x){if(+x.id===id)h=x;});if(!h&&P.YBO&&P.YBO.listing)h=P.YBO.listing(id);}catch(e){}
+var $=function(i){return document.getElementById(i);};
+var o=(h&&h.owner)||{}, nm=String(o.name||'').trim()||'Owner', mine=false;
+try{ var u=P.ybUserNow&&P.ybUserNow(); mine=!!(u&&o.id&&u.id===o.id); }catch(e){}
+if($('ownName')) $('ownName').textContent=mine?nm+' (you)':nm;
+if($('ownAv')) $('ownAv').textContent=nm.charAt(0).toUpperCase();
+if($('ownSub')) $('ownSub').textContent=h&&h.mode==='sale'?'Selling this home':'Renting out this home';
+if($('ownVer')) $('ownVer').hidden=!o.verified;
+var d=$('homeDesc'); if(d){
+ var t=h&&String(h.desc||h.description||'').trim();
+ if(!t&&h){ var bits=[]; if(h.bd) bits.push(h.bd+'-bedroom'); bits.push(String(h.type||'home').toLowerCase());
+  t='A '+bits.join(' ')+' '+(h.mode==='sale'?'for sale':'for rent')+(h.loc||h.area?' in '+(h.area||h.loc):'')+(h.m2?', about '+h.m2+' m²':'')+'. '+(h.furn?h.furn+'. ':'')+'Message the owner to ask about the home, or book a viewing to see it in person.'; }
+ d.textContent=t||'Message the owner to ask about this home.';
+}
 })();</script><script id="yb-gallery">(function(){
 /* v155: the owner's real photos, with a full-screen viewer. Sale listings get a note on how buying works. */
 var P=window.parent,h=null;try{var id=+P.YB_OPEN||0;P.HOMES.forEach(function(x){if(+x.id===id)h=x;});if(!h&&P.YBO)h=P.YBO.listing(id);}catch(e){return;}
