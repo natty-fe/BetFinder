@@ -338,7 +338,7 @@ try{ var u=P.ybUserNow&&P.ybUserNow(); mine=!!(u&&o.id&&u.id===o.id); }catch(e){
 if($('ownName')) $('ownName').textContent=mine?nm+' (you)':nm;
 if($('ownAv')) $('ownAv').textContent=nm.charAt(0).toUpperCase();
 if($('ownSub')) $('ownSub').textContent=h&&h.mode==='sale'?'Selling this home':'Renting out this home';
-if($('ownVer')) $('ownVer').hidden=!o.verified;
+if($('ownVer')){ $('ownVer').hidden=!o.verified; if(o.verified){ $('ownVer').innerHTML=(P.YB_VBADGE||'')+'Verified owner'; $('ownVer').style.background='rgba(29,155,240,.12)'; $('ownVer').style.color='#1D9BF0'; } }
 var d=$('homeDesc'); if(d){
  var t=h&&String(h.desc||h.description||'').trim();
  if(!t&&h){ var bits=[]; if(h.bd) bits.push(h.bd+'-bedroom'); bits.push(String(h.type||'home').toLowerCase());

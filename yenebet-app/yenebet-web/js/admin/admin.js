@@ -2,8 +2,8 @@
 (function(){
 var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
-var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, filters={users:'all',listings:'all',reports:'open',issues:'all'}, q={users:'',listings:''}, ownerFilter=null;
-var TABS=[['overview','Overview'],['issues','Issues'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
+var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending'}, q={users:'',listings:''}, ownerFilter=null;
+var TABS=[['overview','Overview'],['issues','Issues'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 var etb=function(n){ return 'ETB '+Math.round(Number(n)||0).toLocaleString('en-US'); };
 var num=function(n){ return n==null?'0':Number(n).toLocaleString('en-US'); };
@@ -18,7 +18,8 @@ function refresh(){ cache={}; render(); }
 function shell(inner){
  var openIssues=cache.issues?cache.issues.items.length:null, openReports=cache.overview?cache.overview.stats.openReports:null;
  var h=K.hdr('Yenebet control room','Admin <span>console</span>','<div class="acts"><button class="b" data-a="refresh">↻ Refresh</button><button class="b" data-a="site">Back to the app</button></div>');
- h+='<nav class="tabs ad-tabs" role="tablist">'+TABS.map(function(t){ var badge=t[0]==='issues'&&openIssues?openIssues:(t[0]==='reports'&&openReports?openReports:''); return '<button role="tab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(badge?'<i>'+badge+'</i>':'')+'</button>'; }).join('')+'</nav>';
+ h+='<nav class="tabs ad-tabs" role="tablist">'+TABS.map(function(t){ var waitV=cache['verify:pending']?cache['verify:pending'].items.length:0, unreadS=cache.support?cache.support.items.reduce(function(n,x){ return n+(x.unread||0); },0):0;
+  var badge=t[0]==='issues'&&openIssues?openIssues:(t[0]==='reports'&&openReports?openReports:(t[0]==='verify'&&waitV?waitV:(t[0]==='support'&&unreadS?unreadS:''))); return '<button role="tab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(badge?'<i>'+badge+'</i>':'')+'</button>'; }).join('')+'</nav>';
  K.paint(h+inner);
 }
 function loading(){ shell('<section class="card"><div class="empty">Loading…</div></section>'); }
@@ -42,6 +43,8 @@ function overview(){
   h+='<div class="grid2"><section class="card"><h2>Newest people</h2>'+o.recentUsers.map(function(u){ return '<div class="item"><span class="ic">'+I.user+'</span><div class="tx"><b>'+esc(u.name)+'</b><small>'+esc(u.role)+' · joined '+when(u.created)+'</small></div></div>'; }).join('')+'</section>'
    +'<section class="card"><h2>Newest listings</h2>'+o.recentListings.map(function(l){ return '<div class="item"><span class="ic">'+I.house+'</span><div class="tx"><b>'+esc(l.title)+'</b><small>'+esc(l.owner)+' · '+when(l.created)+'</small></div>'+chip(l.live?'Live':'Not live',l.live?'active':'paused')+'<button class="b sm" data-open="'+l.id+'">Open</button></div>'; }).join('')+'</section></div>';
   shell(h);
+  load('verify:pending','/verifications?status=pending').then(function(r){ var tb=document.querySelector('.ad-tabs [data-t=verify]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
+  load('support','/support').then(function(r){ var n=r.items.reduce(function(s,x){ return s+(x.unread||0); },0), tb=document.querySelector('.ad-tabs [data-t=support]'); if(tb&&n&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+n+'</i>'); },function(){});
   load('issues','/issues').then(function(r){ var top=document.getElementById('adTop'); if(!top) return; top.innerHTML=r.items.length?r.items.slice(0,5).map(issueRow).join(''):'<div class="empty"><b>Nothing needs you</b>No open problems right now.</div>'; var tb=document.querySelector('.ad-tabs [data-t=issues]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
  },failed);
 }
@@ -125,6 +128,49 @@ function announce(){
   +'<label class="f wide" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="adTg" style="width:20px;min-height:20px">Also send on Telegram to people who connected it (up to 150 per send)</label></div>'
   +'<div class="acts" style="margin-top:14px"><button class="b p" data-a="send">Send announcement</button></div></section>');
 }
+/* ---------- owner verification (Fayda ID) ---------- */
+var BLUE='<span style="display:inline-flex;align-items:center;gap:5px;color:#1D9BF0;font-weight:800">'+(P.YB_VBADGE||'')+'Verified</span>';
+function verify(){
+ var f=filters.verify;
+ load('verify:'+f,'/verifications?status='+f).then(function(r){
+  var F=[['pending','Waiting'],['approved','Approved'],['rejected','Rejected']];
+  var h='<section class="card"><div class="row"><div><h2>Owner verification</h2><div class="sub">Check that the photo on the Fayda ID matches the selfie, the name matches the account, and the number looks right. Approving gives the blue badge.</div></div></div>'
+   +'<div class="tabs" style="margin-top:12px">'+F.map(function(x){ return '<button data-vf="'+x[0]+'" aria-pressed="'+(f===x[0])+'">'+x[1]+'</button>'; }).join('')+'</div></section>';
+  if(r.needsMigration) h+='<section class="card"><div class="empty"><b>Not switched on yet</b>Run "supabase db push" in yenebet-app.</div></section>';
+  else if(!r.items.length) h+='<section class="card"><div class="empty"><b>'+(f==='pending'?'Nothing waiting':'Nothing here yet')+'</b>'+(f==='pending'?'New requests appear here, and you are told in Notifications and on Telegram.':'')+'</div></section>';
+  r.items.forEach(function(v){
+   var ph=function(k,label){ return v.photos[k]?'<a href="'+esc(v.photos[k])+'" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;color:inherit"><img src="'+esc(v.photos[k])+'" alt="'+label+'" style="width:100%;height:170px;object-fit:cover;border-radius:12px;border:1px solid var(--bd);background:var(--s2)"><small class="muted">'+label+' (tap to enlarge)</small></a>':''; };
+   var match=v.accountName&&v.nameOnId&&v.accountName.toLowerCase().split(' ')[0]===v.nameOnId.toLowerCase().split(' ')[0];
+   h+='<section class="card"><div class="row" style="gap:10px"><div><h2 style="margin:0">'+esc(v.nameOnId)+'</h2><div class="sub">Account: '+esc(v.accountName||'No name')+(match?'':' <b style="color:#d64545">(name differs)</b>')+' · '+esc(v.phone||'no phone')+' · '+esc(v.email||'no email')+' · joined '+when(v.joined)+'</div></div><span class="sp"></span>'+(v.status==='approved'?BLUE:v.status==='rejected'?chip('Rejected','overdue'):chip('Waiting','due'))+'</div>'
+    +'<div style="margin:10px 0 12px;font-size:15px">Fayda number: <b style="letter-spacing:.08em">'+esc(String(v.fayda).replace(/(\d{4})(?=\d)/g,'$1 '))+'</b> <small class="muted">('+(String(v.fayda).length===16?'FAN, 16 digits':'FIN, 12 digits')+') · sent '+when(v.created)+'</small></div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px">'+ph('front','ID front')+ph('back','ID back')+ph('selfie','Selfie with ID')+ph('ownership','Proof of ownership')+'</div>'
+    +(v.status==='pending'?'<div class="acts" style="margin-top:14px"><button class="b p" data-vact="approve" data-id="'+v.id+'" data-name="'+esc(v.nameOnId)+'">Approve and give the badge</button><button class="b d" data-vact="reject" data-id="'+v.id+'" data-name="'+esc(v.nameOnId)+'">Reject</button></div>':(v.note?'<div class="sub" style="margin-top:10px">Note: '+esc(v.note)+'</div>':''))+'</section>';
+  });
+  shell(h);
+ },failed);
+}
+/* ---------- contact the admin: inbox ---------- */
+function support(){
+ if(supUser) return supportThread();
+ load('support','/support').then(function(r){
+  var h='<section class="card"><h2>Support inbox</h2><div class="sub">Messages owners and renters send from the ? button, their profile or Telegram (/support). Your reply reaches them in the app, in Notifications and on Telegram.</div>'
+   +(r.needsMigration?'<div class="empty"><b>Not switched on yet</b>Run "supabase db push" in yenebet-app.</div>':r.items.length?r.items.map(function(t){
+     return '<div class="item"><span class="ic">'+esc((t.name||'?').charAt(0).toUpperCase())+'</span><div class="tx"><div class="row" style="gap:6px"><b style="display:inline">'+esc(t.name)+'</b>'+chip(t.role==='customer'?'renter':t.role||'user','')+(t.unread?chip(t.unread+' new','due'):'')+'</div><small>'+(t.lastFrom==='admin'?'You: ':'')+esc(String(t.last).slice(0,140))+'</small><small>'+esc([t.phone,t.email].filter(Boolean).join(' · '))+' · '+when(t.at)+'</small></div><div class="acts"><button class="b sm p" data-sup="'+t.userId+'" data-name="'+esc(t.name)+'">Open</button></div></div>';
+    }).join(''):'<div class="empty"><b>No messages yet</b>When someone writes to the team, it shows up here.</div>')+'</section>';
+  shell(h);
+ },failed);
+}
+function supportThread(){
+ load('sup:'+supUser.id,'/support/'+supUser.id,true).then(function(r){
+  var h='<section class="card" style="max-width:820px"><div class="row"><button class="b sm" data-a="supback">← All messages</button><span class="sp"></span><h2 style="margin:0">'+esc(supUser.name)+'</h2></div>'
+   +'<div id="adSupList" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:55vh;overflow:auto;padding:12px;border-radius:16px;background:var(--s2)">'
+   +(r.items.length?r.items.map(function(m){ var me=m.from==='admin';
+     return '<div style="align-self:'+(me?'flex-end':'flex-start')+';max-width:80%;padding:9px 13px;border-radius:16px;'+(me?'background:#1D9BF0;color:#fff':'background:var(--s1);border:1px solid var(--bd)')+'"><div style="font-size:11.5px;font-weight:800;opacity:.8">'+(me?'Yenebet team':esc(supUser.name))+' · '+when(m.at)+'</div><div style="white-space:pre-wrap">'+esc(m.text)+'</div></div>'; }).join(''):'<div class="muted">No messages.</div>')
+   +'</div><label class="f wide" style="margin-top:12px">Your reply<textarea id="adSupMsg" maxlength="2000" placeholder="Write a reply"></textarea></label><div class="acts" style="margin-top:10px"><button class="b p" data-a="supsend">Send reply</button></div></section>';
+  shell(h); var l=document.getElementById('adSupList'); if(l) l.scrollTop=l.scrollHeight;
+ },failed);
+}
+
 /* ---------- safety tips, terms, privacy ---------- */
 var POL={safety:'Safety tips',terms:'Terms of service',privacy:'Privacy policy'};
 function policies(){
@@ -142,14 +188,14 @@ function policies(){
 /* ---------- activity log ---------- */
 function log(){
  load('log','/log').then(function(r){
-  var words={edit_policy:'edited a policy',reset_policy:'reset a policy',resolve_incident:'marked a problem fixed',hide_listing:'hid a listing',restore_listing:'restored a listing',delete_listing:'deleted a listing',verify_owner:'verified an owner',unverify_owner:'removed a verified badge',suspend_user:'suspended an account',restore_user:'restored an account',report_dismiss:'dismissed a report',report_hide_listing:'hid a reported listing',broadcast:'sent an announcement',retry_telegram_post:'retried a Telegram post'};
+  var words={approve_verification:'verified an owner',reject_verification:'rejected a verification',support_reply:'answered a support message',edit_policy:'edited a policy',reset_policy:'reset a policy',resolve_incident:'marked a problem fixed',hide_listing:'hid a listing',restore_listing:'restored a listing',delete_listing:'deleted a listing',verify_owner:'verified an owner',unverify_owner:'removed a verified badge',suspend_user:'suspended an account',restore_user:'restored an account',report_dismiss:'dismissed a report',report_hide_listing:'hid a reported listing',broadcast:'sent an announcement',retry_telegram_post:'retried a Telegram post'};
   shell('<section class="card"><h2>Activity log</h2><div class="sub">Everything admins changed, newest first.</div>'+(r.needsMigration?'<div class="empty"><b>Not recording yet</b>Run "supabase db push" in yenebet-app to start the log.</div>':r.items.length?r.items.map(function(a){
     var d=a.details||{}, extra=[d.title,d.reason,d.recipients!=null?d.recipients+' people':''].filter(Boolean).join(' · ');
     return '<div class="item"><span class="ic">'+I.doc+'</span><div class="tx"><b>'+esc(a.admin)+' '+esc(words[a.action]||a.action)+'</b><small>'+esc(a.targetType)+(a.targetId?' '+esc(a.targetId):'')+(extra?' · '+esc(extra):'')+' · '+when(a.created)+'</small></div></div>';
    }).join(''):'<div class="empty"><b>Nothing yet</b>Admin actions appear here.</div>')+'</section>');
  },failed);
 }
-function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,log:log})[tab](); }
+function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,verify:verify,support:support,log:log})[tab](); }
 
 /* ---------- actions ---------- */
 function done(msg,keys){ K.toast(msg); (keys||[]).forEach(function(k){ Object.keys(cache).forEach(function(c){ if(c===k||c.indexOf(k+':')===0) delete cache[c]; }); }); delete cache.overview; delete cache.issues; render(); }
@@ -174,6 +220,14 @@ document.addEventListener('click',function(e){
   return K.confirm('Send to '+who+'?','“'+title+'” will appear in their notifications'+(tg?' and on Telegram':'')+'. This cannot be undone.','Send now').then(function(ok){ if(!ok) return;
    API('POST','/broadcast',{title:title,body:body,audience:aud,telegram:tg}).then(function(r){ K.toast('Sent to '+r.recipients+' people'+(tg?' ('+r.telegram+' on Telegram)':'')); delete cache.log; document.getElementById('adTitle').value=''; document.getElementById('adBody').value=''; },oops); });
  }
+ var vf2=b.getAttribute('data-vf'); if(vf2){ filters.verify=vf2; return render(); }
+ var va=b.getAttribute('data-vact'); if(va){ var vid=b.getAttribute('data-id'), vn=b.getAttribute('data-name');
+  if(va==='approve') return K.confirm('Verify '+vn+'?','They get the blue verified badge next to their name and listings, and are told right away.','Approve').then(function(ok){ if(!ok) return; API('POST','/verifications/'+vid,{action:'approve'}).then(function(){ done(vn+' is verified.',['verify','users']); },oops); });
+  return K.dialog({title:'Reject '+vn+'?',text:'Tell them what to fix. They see this and can send it again.',ok:'Reject',danger:true,fields:[{id:'note',label:'What is wrong',value:'The selfie does not clearly show the same person as the ID photo'}],check:function(v){ return v.note.trim().length<5?'Write a short reason.':''; }})
+   .then(function(v){ return API('POST','/verifications/'+vid,{action:'reject',note:v.note.trim()}).then(function(){ done('Rejected. They were told why.',['verify']); },oops); },function(){}); }
+ var su=b.getAttribute('data-sup'); if(su){ supUser={id:su,name:b.getAttribute('data-name')}; return render(); }
+ if(a==='supback'){ supUser=null; delete cache.support; return render(); }
+ if(a==='supsend'){ var tx=(document.getElementById('adSupMsg')||{}).value||''; if(!tx.trim()){ K.toast('Write a reply first.'); return; } b.disabled=true; return API('POST','/support/'+supUser.id,{text:tx.trim()}).then(function(){ K.toast('Reply sent.'); delete cache['sup:'+supUser.id]; delete cache.support; render(); },function(e){ b.disabled=false; oops(e); }); }
  var rs=b.getAttribute('data-resolve'); if(rs){ b.disabled=true; return API('POST','/incidents/'+rs+'/resolve').then(function(){ done('Marked fixed. If it happens again you will be told.'); },oops); }
  var pv=b.getAttribute('data-polview'); if(pv){ try{ P.ybPolicy(pv); }catch(x){} return; }
  var ps=b.getAttribute('data-polsave'), pr=b.getAttribute('data-polreset');

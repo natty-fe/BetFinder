@@ -136,6 +136,8 @@ We may update these terms and will tell you in the app when we do. These terms f
 • What you add: listings, photos, messages, viewings, saved homes, reviews and reports.
 • Location: only when you tap Use my location. Your exact position is matched to an area on your device. If your device cannot tell, we use the approximate city of your internet connection. We do not store your exact location.
 • Telegram: if you connect it, your Telegram chat ID, so the bot can message you.
+• Owner verification: if you ask for the verified badge, your Fayda number and the photos you send (your ID and a selfie). They are kept private: only Yenebet admins can see them, to check your account.
+• Messages to the Yenebet team, so we can help you.
 
 # How we use it
 • To run Yenebet: show listings, connect renters and owners, and send reminders and notifications.
@@ -164,6 +166,8 @@ Questions or requests: yenebet@gmail.com`,
 • እርስዎ የሚያክሉት፦ ዝርዝሮች፣ ፎቶዎች፣ መልዕክቶች፣ የጉብኝት ቀጠሮዎች፣ የተቀመጡ ቤቶች፣ አስተያየቶችና ሪፖርቶች።
 • አካባቢ፦ አካባቢዬን ተጠቀም ሲሉ ብቻ። ትክክለኛ ቦታዎ በመሣሪያዎ ላይ ከአካባቢ ጋር ይዛመዳል። መሣሪያዎ ማወቅ ካልቻለ የኢንተርኔት ግንኙነትዎን ግምታዊ ከተማ እንጠቀማለን። ትክክለኛ ቦታዎን አናስቀምጥም።
 • ቴሌግራም፦ ካገናኙት፣ ቦቱ መልዕክት እንዲልክልዎ የቴሌግራም ቻት መለያዎ።
+• የባለቤት ማረጋገጫ፦ የተረጋገጠ ምልክት ከጠየቁ፣ የፋይዳ ቁጥርዎና የሚልኳቸው ፎቶዎች (መታወቂያዎና ፎቶዎ)። በሚስጥር ይቀመጣሉ፤ መለያዎን ለማረጋገጥ የሚያዩት የየኔቤት አስተዳዳሪዎች ብቻ ናቸው።
+• ለየኔቤት ቡድን የሚልኳቸው መልዕክቶች፣ እንድንረዳዎ።
 
 # እንዴት እንጠቀምበታለን
 • የኔቤትን ለማስኬድ፦ ዝርዝሮችን ለማሳየት፣ ተከራዮችንና ባለቤቶችን ለማገናኘት፣ ማስታወሻዎችንና ማሳወቂያዎችን ለመላክ።

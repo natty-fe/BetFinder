@@ -8,6 +8,7 @@ import { supabaseAdmin } from '../config/supabaseAdmin.js';
 import { aiConfigured } from '../services/ai.js';
 import { telegramCall, telegramConfigured } from '../services/telegram.js';
 import { openIncidents, resolveIncident } from '../services/incidents.js';
+import { listVerifications, reviewVerification, setOwnerVerified, supportAdminThread, supportInbox, supportReply } from '../services/trust.js';
 import { getPolicy, POLICY_KEYS, savePolicy } from '../services/siteContent.js';
 import { publishListing, syncListingPosts, telegramToUser } from '../services/telegramBot.js';
 
@@ -138,7 +139,8 @@ async function health() {
   const probe = await supabaseAdmin.from('yenebet_admin_actions').select('id').limit(1);
   const probe2 = await supabaseAdmin.from('yenebet_telegram_alerts').select('id').limit(1);
   const probe3 = await supabaseAdmin.from('yenebet_incidents').select('id').limit(1);
-  if (missingColumn(probe.error) || missingColumn(probe2.error) || missingColumn(probe3.error)) out.migrations = false;
+  const probe4 = await supabaseAdmin.from('yenebet_support_messages').select('id').limit(1);
+  if (missingColumn(probe.error) || missingColumn(probe2.error) || missingColumn(probe3.error) || missingColumn(probe4.error)) out.migrations = false;
   if (out.telegram) {
     try {
       const info = await telegramCall('getWebhookInfo', {});
@@ -243,12 +245,7 @@ adminRouter.get('/users', async (req, res, next) => {
 adminRouter.post('/users/:id/verify', async (req, res, next) => {
   try {
     const body = parse(z.object({ verified: z.boolean() }), req.body, res); if (!body) return;
-    const { data: record, error } = await supabaseAdmin.from('yenebet_owner_states').select('*').eq('user_id', req.params.id).maybeSingle();
-    if (error) throw error;
-    if (!record) return fail(res, 404, 'This person has no owner workspace yet.', 'not_found');
-    const state = { ...(record.state ?? {}), prof: { ...(record.state?.prof ?? {}), idv: body.verified } };
-    const { error: writeError } = await supabaseAdmin.from('yenebet_owner_states').update({ state, version: record.version + 1 }).eq('user_id', req.params.id).eq('version', record.version);
-    if (writeError) throw writeError;
+    await setOwnerVerified(req.params.id, body.verified);
     if (body.verified) await notify(req.params.id, { type: 'account_verified', title: 'You are a verified owner', body: 'Yenebet checked your details. Renters now see a verified badge next to your listings.' });
     await logAction(req, body.verified ? 'verify_owner' : 'unverify_owner', 'user', req.params.id);
     res.json({ ok: true });
@@ -398,6 +395,36 @@ adminRouter.post('/broadcast', async (req, res, next) => {
 });
 
 /* ---------- activity log ---------- */
+/* ---------- owner verification ---------- */
+const httpFail = (res, error, next) => (error?.status && error.status < 500 ? fail(res, error.status, error.message) : next(error));
+adminRouter.get('/verifications', async (req, res, next) => {
+  try { res.json(await listVerifications(['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending')); } catch (error) { next(error); }
+});
+adminRouter.post('/verifications/:id', async (req, res, next) => {
+  try {
+    const body = parse(z.object({ action: z.enum(['approve', 'reject']), note: z.string().trim().max(300).optional() }), req.body, res); if (!body) return;
+    if (body.action === 'reject' && !body.note) return fail(res, 400, 'Tell the owner why, so they can fix it.', 'validation');
+    const r = await reviewVerification(Number(req.params.id), req.user.id, { approve: body.action === 'approve', note: body.note });
+    await logAction(req, body.action === 'approve' ? 'approve_verification' : 'reject_verification', 'user', r.userId, { note: body.note || '' });
+    res.json({ ok: true });
+  } catch (error) { httpFail(res, error, next); }
+});
+/* ---------- contact the admin (support inbox) ---------- */
+adminRouter.get('/support', async (req, res, next) => {
+  try { res.json(await supportInbox()); } catch (error) { next(error); }
+});
+adminRouter.get('/support/:userId', async (req, res, next) => {
+  try { res.json(await supportAdminThread(req.params.userId)); } catch (error) { next(error); }
+});
+adminRouter.post('/support/:userId', async (req, res, next) => {
+  try {
+    const body = parse(z.object({ text: z.string().trim().min(1).max(2000) }), req.body, res); if (!body) return;
+    const out = await supportReply(req.params.userId, req.user.id, body.text);
+    await logAction(req, 'support_reply', 'user', req.params.userId);
+    res.json(out);
+  } catch (error) { httpFail(res, error, next); }
+});
+
 adminRouter.post('/incidents/:id/resolve', async (req, res, next) => {
   try {
     await resolveIncident(Number(req.params.id), req.user.id);

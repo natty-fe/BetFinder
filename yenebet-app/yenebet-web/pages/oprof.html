@@ -94,7 +94,7 @@ html[data-theme=light] .yb-pm button[data-a=rm]{color:#C7372F}
 </div>
 
 
-<script src="js/owner/kit.js?v=170"></script><script>
+<script src="js/owner/kit.js?v=175"></script><script>
 (function(){
 var Y=parent.YBO;
 function $(s,r){return (r||document).querySelector(s)}
@@ -290,6 +290,16 @@ function mountOwnerCalendar(){
   }catch(e){}
  });
 }
+/* v175: the verification status comes from the server (only an admin can approve it) */
+function paintVerify(){
+ var st=document.getElementById('opVerState'), bt=document.getElementById('opVerBtn'); if(!st||!parent.ybVerificationStatus) return;
+ parent.ybVerificationStatus().then(function(v){ if(!document.getElementById('opVerState')) return;
+  if(v.status==='approved'){ var D=Y.get(); if(!D.prof.idv){ D.prof.idv=true; Y.save(); render(); } return; }
+  if(v.status==='pending'){ st.textContent='Being checked by the Yenebet team. We will tell you as soon as it is done.'; if(bt) bt.innerHTML=''; }
+  else if(v.status==='rejected'){ st.textContent='Not approved: '+(v.note||'the photos or details did not match')+'. You can send it again.'; if(bt) bt.innerHTML='<button class="b sm p" data-a="idv">Send again</button>'; }
+  else st.textContent='Not verified yet. Verified owners get a blue badge and more replies.';
+ },function(){});
+}
 function mountOwnerLocation(u){
  var host=document.getElementById('p-loc-mount'),inp=document.getElementById('p-loc');
  if(!host||!inp||!parent.ybLoc) return;
@@ -311,14 +321,14 @@ function srow(label,value,extra){ return '<div class="op-row"><div class="op-k">
 function render(){
  var D=Y.get(),u=U(),L=D.listings,nm=u.fullName||u.name||'Owner',pr=D.prof;
  var act=L.filter(function(l){return l.status==='active'}).length,ten=D.tenants.length;
- var showVerify=!LIVE||pr.idv, P2=parent, theme='light', acc='', lang='en';
+ var showVerify=true, P2=parent, theme='light', acc='', lang='en';
  try{ theme=P2.THEME||document.documentElement.getAttribute('data-theme')||'light'; acc=P2.ACCENT||''; lang=P2.LANG||'en'; }catch(e){}
  var loc=u.loc&&u.loc.label?u.loc.label:(u.loc&&u.loc.region?u.loc.region:'');
  var h=hdr('Your owner/seller account','Your <span>profile</span>');
  /* header card */
  h+='<section class="op-head"><div class="op-cover"></div><div class="op-id">'+avHtml(nm)
   +'<div class="op-who"><div class="op-name">'+esc(nm)+'</div><div class="op-meta">'+esc(pr.kind+(pr.company?' · '+pr.company:''))+(loc?' · '+esc(loc):'')+'</div>'
-  +'<div class="row" style="gap:6px;margin-top:8px"><span class="chip active">Owner / Seller</span>'+(pr.idv?'<span class="chip active">ID verified</span>':'')+(u.emailVerified===false?'':'<span class="chip">Email verified</span>')+'</div></div>'
+  +'<div class="row" style="gap:6px;margin-top:8px"><span class="chip active">Owner / Seller</span>'+(pr.idv?'<span class="chip" style="display:inline-flex;align-items:center;gap:5px;background:rgba(29,155,240,.12);color:#1D9BF0;border-color:rgba(29,155,240,.35)">'+(parent.YB_VBADGE||'')+'Verified owner</span>':'')+(u.emailVerified===false?'':'<span class="chip">Email verified</span>')+'</div></div>'
   +'<div class="op-acts"><button class="b" data-a="pubprev">View public profile</button><button class="b p" data-a="edit" data-goto="profile">Edit profile</button></div></div>'
   +'<div class="op-stats"><div><b>'+act+'</b><span>Active listings</span></div><div><b>'+L.length+'</b><span>All listings</span></div><div><b>'+ten+'</b><span>Tenants</span></div><div class="op-pcw">'+pcHtml(u,pr)+'</div></div></section>';
  /* section menu + panel */
@@ -331,8 +341,8 @@ function render(){
    :'<div class="op-rows">'+srow('Full name',esc(nm))+srow('Phone',esc(u.phone||'–'))+srow('Email',esc(u.email||u.contact||'–'))+srow('Location',esc(loc||'–'))+srow('Lists as',esc(pr.kind+(pr.company?' · '+pr.company:'')))+srow('Preferred contact',esc(pr.contact))+srow('About you',pr.bio?esc(pr.bio):'<span class="muted">Not added yet. A short note helps renters trust you.</span>')+'</div>')
   +'</section>'
   +(showVerify?'<section class="card op-card"><div class="op-ch"><div><h2>Verification</h2><div class="sub">Verified owners build trust and get more replies.</div></div></div><div class="op-rows">'
-   +srow('Government ID',pr.idv?'<span class="chip active">Checked</span>':'<span class="muted">National ID or passport</span>',pr.idv?'':'<button class="b sm p" data-a="idv">Verify ID</button>')
-   +(LIVE?'':srow('Proof of ownership','<span class="muted">Title deed or house card</span>','<button class="b sm" data-a="deed">Add document</button>'))+'</div></section>':'')
+   +srow('Fayda ID',pr.idv?'<span class="chip" style="display:inline-flex;align-items:center;gap:5px;background:rgba(29,155,240,.12);color:#1D9BF0;border-color:rgba(29,155,240,.35)">'+(parent.YB_VBADGE||'')+'Verified</span>':'<span id="opVerState" class="muted">Not verified yet</span>',pr.idv?'':'<span id="opVerBtn"><button class="b sm p" data-a="idv">Verify with Fayda ID</button></span>')
+   +'</div></section>':'')
   +'</div>';
  /* appearance */
  h+='<div'+(ptab==='look'?'':' hidden')+'><section class="card op-card"><div class="op-ch"><div><h2>Appearance</h2><div class="sub">How Yenebet looks for you on this device.</div></div></div><div class="op-rows">'
@@ -351,11 +361,13 @@ function render(){
  h+='<div'+(ptab==='account'?'':' hidden')+'><section class="card op-card"><div class="op-ch"><div><h2>Account & security</h2><div class="sub">Sign-in and how you use Yenebet.</div></div></div><div class="op-rows">'
   +srow('Account mode','Owner / seller<div class="hint">Switch to renter/buyer mode any time with the same account.</div>','<button class="b sm" data-a="mode">Switch mode</button>')
   +srow('Password','••••••••','<button class="b sm" data-a="chpw">Change</button>')
+  +srow('Help','<span class="muted">Questions or problems? Write to the Yenebet team.</span>','<button class="b sm" data-a="support">Contact the admin</button>')
   +srow('Session','Signed in on this device','<button class="b sm" data-a="out">Sign out</button>')+'</div></section>'
   +'<section class="card op-card op-danger"><div class="op-ch"><div><h2>Danger zone</h2><div class="sub">Deleting your account removes your listings, contacts and tenant records. This cannot be undone.</div></div><button class="b d" data-a="delacct">Delete account</button></div></section></div>';
  h+='</div></div>';
  $('#app').innerHTML=h+'<div class="toast" id="toast"></div>';
  if(editing) mountOwnerLocation(u);
+ paintVerify();
  mountOwnerCalendar();
  mountOwnerTelegram();
  if(parent.YB_API&&parent.YB_API.live)parent.YB_API.me().then(function(me){var box=document.getElementById('owner-email-verify');if(box&&me.emailVerified===false)box.hidden=false;}).catch(function(){});
@@ -416,7 +428,8 @@ document.addEventListener('click',function(e){if(e.target.closest&&e.target.clos
    return parent.ybDeleteAccount(v.pw).catch(function(e){ throw new Error((e&&(e.status===403||e.code==='bad_credentials'||/Incorrect/.test(e.message||'')))?'Incorrect password.':((e&&e.message)||'We could not delete your account.')); });
   },true).then(function(){},function(){});
   return}
- else if(a==='idv'){ if(window.parent.YB_CONFIG&&window.parent.YB_CONFIG.demoMode){D.prof.idv=true;Y.save();toast('ID submitted and verified (demo)')} else toast('ID verification is not available yet') }
+ else if(a==='idv'){ if(parent.ybVerifyOwner) parent.ybVerifyOwner().then(function(sent){ if(sent) paintVerify(); }); return }
+ else if(a==='support'){ if(parent.ybSupport) parent.ybSupport(); return }
  else if(a==='deed'){toast('Document upload opens here in the live app')}
  else if(a==='mode'){try{parent.ybSetRole('Renter')}catch(x){}return}
  else if(a==='out'){try{if(parent.ybSignOut){parent.ybSignOut();return}parent.YB_USER=null;parent.sessionStorage.removeItem('yb_user')}catch(x){}return go('landing')}

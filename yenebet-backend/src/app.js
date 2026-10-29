@@ -43,6 +43,7 @@ export function createApp() {
   // the small default limit. The raw body is kept for webhook signatures.
   const keepRaw = (req, res, buf) => { req.rawBody = buf; };
   app.use('/v1/owner/photos', express.json({ limit: '4mb', verify: keepRaw }));
+  app.use('/v1/me/verification', express.json({ limit: '4.4mb', verify: keepRaw }));
   app.use(express.json({ verify: keepRaw }));
 
   // Applies to every route below. 100 requests / 15 min per IP is a

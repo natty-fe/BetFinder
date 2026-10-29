@@ -714,6 +714,7 @@ strip.addEventListener('click',function(e){ var b=e.target.closest('[data-pvgo]'
  var a=d.querySelector('.pf-activity-empty'); gone(a&&a.closest('section'));
  var l=d.querySelector('.pf-pref .lsg'); gone(l&&l.closest('.pf-pc'));
  var t=d.querySelector('.pf-pref .tpk'); gone(t&&t.closest('.pf-pc'));
+ var a2=d.querySelector('.pf-acct .pf-a2'); if(a2&&!d.getElementById('pfSupport')){ var sb=d.createElement('button'); sb.type='button'; sb.className='btn'; sb.id='pfSupport'; sb.style.width='100%'; sb.textContent='Contact the admin'; sb.addEventListener('click',function(){ try{ P.ybSupport(); }catch(e){} }); var chg=d.getElementById('ybChgBtn'); a2.insertBefore(sb,chg||a2.firstChild); }
  var a1=d.querySelector('.pf-acct .pf-a1'); if(a1) a1.innerHTML='<div class="lbl">ACCOUNT</div><div style="font-size:19px;font-weight:800;margin-top:6px">Password and account</div><div style="font-size:14px;line-height:1.55;color:var(--tx2);margin-top:8px">Change your password, or delete your account and everything saved in it.</div>';
 })();
 sync(); setTimeout(sync,800); setTimeout(sync,2500);

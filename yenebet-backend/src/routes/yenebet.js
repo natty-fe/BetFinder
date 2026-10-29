@@ -11,6 +11,7 @@ import { sessionClient, supabaseAdmin } from '../config/supabaseAdmin.js';
 import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { createReport, getPolicy } from '../services/siteContent.js';
 import { recordIncident } from '../services/incidents.js';
+import { myVerification, submitVerification, supportSend, supportThread, supportUnread } from '../services/trust.js';
 import { aiChat, aiConfigured } from '../services/ai.js';
 import { homesNear, marketContext, ownerContext, renterFocus } from '../services/aiData.js';
 import { configureTelegramBot, ensureTelegramSetup, handleTelegramUpdate, onceEvent, postWeeklyDigest, publishListing, syncListingPosts, telegramButtons, telegramToUser } from '../services/telegramBot.js';
@@ -666,6 +667,8 @@ yenebetRouter.put('/owner/state', async (req, res, next) => {
     const listings = await syncOwnerListings(req.user.id, body.listings, Boolean(match));
     // Contacts live in their own table; they are never stored in the workspace.
     const nextState = { ...emptyOwnerState(), ...body, listings, leads: [] };
+    // only an admin can verify an owner: keep the server's value whatever the app sends
+    nextState.prof = { ...emptyOwnerState().prof, ...(body.prof && typeof body.prof === 'object' ? body.prof : {}), idv: Boolean(record.state?.prof?.idv) };
     const version = record.version + 1;
     const { data: written, error } = await supabaseAdmin.from('yenebet_owner_states').update({ state: nextState, version }).eq('user_id', req.user.id).eq('version', record.version).select('user_id');
     if (error) throw error;
@@ -1297,6 +1300,40 @@ function aiSystem({ owner, page, lang, data }) {
     '', 'DATA', data,
   ].join('\n');
 }
+/* ---------- owner verification (Fayda ID) and contact the admin ---------- */
+function trustFail(res, error, next) {
+  if (error?.status && error.status < 500) return fail(res, error.status, error.message, error.code);
+  if (error?.code === 'needs_migration') return fail(res, 503, error.message, 'needs_migration');
+  return next(error);
+}
+yenebetRouter.get('/me/verification', authenticate, async (req, res, next) => {
+  try { res.json(await myVerification(req.user.id)); } catch (error) { trustFail(res, error, next); }
+});
+yenebetRouter.post('/me/verification', authenticate, async (req, res, next) => {
+  try {
+    const body = parse(z.object({
+      fayda: z.string().transform((v) => v.replace(/\D/g, '')).refine((v) => v.length === 12 || v.length === 16, 'Enter the 12 digit FIN or the 16 digit FAN from your Fayda ID.'),
+      fullName: z.string().trim().min(3, 'Write your full name as it appears on your Fayda ID.').max(120),
+      front: z.string().max(4200000), back: z.string().max(4200000).optional(), selfie: z.string().max(4200000), ownership: z.string().max(4200000).optional(),
+      consent: z.literal(true, { errorMap: () => ({ message: 'Agree to let the Yenebet team check your ID.' }) }),
+    }), req.body, res);
+    if (!body) return;
+    res.status(201).json(await submitVerification(req.user.id, { fayda: body.fayda, fullName: body.fullName, files: { front: body.front, back: body.back, selfie: body.selfie, ownership: body.ownership } }));
+  } catch (error) { trustFail(res, error, next); }
+});
+yenebetRouter.get('/support', authenticate, async (req, res, next) => {
+  try { res.json(await supportThread(req.user.id)); } catch (error) { trustFail(res, error, next); }
+});
+yenebetRouter.get('/support/unread', authenticate, async (req, res, next) => {
+  try { res.json({ unread: await supportUnread(req.user.id) }); } catch (error) { trustFail(res, error, next); }
+});
+yenebetRouter.post('/support', authenticate, async (req, res, next) => {
+  try {
+    const body = parse(z.object({ text: z.string().trim().min(2).max(2000) }), req.body, res); if (!body) return;
+    res.status(201).json(await supportSend(req.user.id, body.text));
+  } catch (error) { trustFail(res, error, next); }
+});
+
 /* What the assistant may know about the person asking (their own account only). */
 async function aiProfile(userId, here = null) {
   const [u, link] = await Promise.all([
