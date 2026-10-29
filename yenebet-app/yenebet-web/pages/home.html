@@ -15,7 +15,7 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 .fw.jump{transition:none !important}
 .fw>.fs{flex:1 1 auto;max-width:none;opacity:1 !important}
 @media (prefers-reduced-motion:reduce){.fw,.fw.park{transition-duration:.01ms !important;transition-delay:0s !important}}
-</style><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=111"><link rel="stylesheet" href="css/c2.css?v=111">
+</style><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=160"><link rel="stylesheet" href="css/c2.css?v=111">
 <script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
@@ -221,7 +221,25 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
 .fd .dots{display:flex;align-items:center;gap:8px;flex:1}
 .fd .dot{width:10px;height:10px;padding:0;border-radius:999px;border:0;background:rgba(var(--wh),.28);transition:width .5s ease,background .5s ease}
 .fd .dot.on{width:30px;background:var(--ac)}
-.fd .arr{width:40px;height:40px;border-radius:50%;border:1px solid var(--bd);background:rgba(var(--pn),.7);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}</style>
+.fd .arr{width:40px;height:40px;border-radius:50%;border:1px solid var(--bd);background:rgba(var(--pn),.7);color:var(--tx);display:flex;align-items:center;justify-content:center;padding:0}
+/* v159: swipe by hand, and a little life on the slide that is showing */
+.fv{touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
+.fv.drag{cursor:grabbing}
+.fv img{-webkit-user-drag:none;pointer-events:none}
+.ft{transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+.fv.drag .ft{transition:none}
+.fs img{transform:scale(1.02);transition:transform 7s ease-out}
+.fs.on img{transform:scale(1.12)}
+.fs .hg{transform:translateY(14px);opacity:.55;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s ease}
+.fs.on .hg{transform:none;opacity:1;transition-delay:.25s}
+.fs>span{transition:transform .5s cubic-bezier(.2,1.4,.4,1)}
+.fs.on>span{animation:fbadge .6s cubic-bezier(.2,1.4,.4,1) .35s both}
+@keyframes fbadge{from{transform:translateY(-10px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+.fd .dot{position:relative;overflow:hidden}
+.fd .dot.on::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.55);transform-origin:left;transform:scaleX(0);animation:fprog var(--fint,4.5s) linear forwards}
+.fc.paused .fd .dot.on::after{animation-play-state:paused}
+@keyframes fprog{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.fs img,.fs.on img,.fs .hg,.fs.on .hg{transition:none;transform:none}.fs.on>span{animation:none}.fd .dot.on::after{animation:none}}</style>
 <script>
 (function(){
  /* ---- Add or remove featured homes here (5 to 10 works well). Photos: house.jpg, house2.jpg, house3.jpg ... next to this file ---- */
@@ -264,7 +282,7 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
   el.firstChild.classList.toggle('on',off===0);
  }
  function layout(){ for(var i=0;i<n;i++) place(i,rel(i,cur),false); }
- function mark(){ var dots=fd.querySelectorAll('.dot'); for(var k=0;k<dots.length;k++) dots[k].classList.toggle('on',k===cur); }
+ function mark(){ var dots=fd.querySelectorAll('.dot'); for(var k=0;k<dots.length;k++){ dots[k].classList.remove('on'); if(k===cur){ void dots[k].offsetWidth; dots[k].classList.add('on'); } } fc.style.setProperty('--fint',((hover?INTERVAL_HOVER:INTERVAL)/1000)+'s'); }
  function move(dir,ms,ease){
   var nc=(cur+dir+n)%n;
   ft.style.setProperty('--fms',ms+'ms'); ft.style.setProperty('--fease',ease||EASE);
@@ -293,6 +311,28 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
   if(a){ (+a.getAttribute('data-fa')>0)?next(1):prev(); restart(); return; }
   if(s && !e.target.closest('button')){ var si=W.indexOf(s.parentNode); if(si>-1 && si!==cur){ goTo(si); restart(); } }
  });
+ /* swipe by hand (touch, pen or mouse): the slides follow the finger, a flick or a drag past 15% moves on */
+ var fv=fc.querySelector('.fv')||ft.parentNode, sx=0, sy=0, dx=0, t0=0, pid=null, dragging=false, moved=false;
+ fv.addEventListener('pointerdown',function(e){ if(busy||e.button>0||e.target.closest('button')) return; pid=e.pointerId; sx=e.clientX; sy=e.clientY; dx=0; t0=Date.now(); dragging=false; moved=false; });
+ fv.addEventListener('pointermove',function(e){
+  if(e.pointerId!==pid) return;
+  var ddx=e.clientX-sx, ddy=e.clientY-sy;
+  if(!dragging){ if(Math.abs(ddx)<8) return; if(Math.abs(ddy)>Math.abs(ddx)){ pid=null; return; } dragging=true; moved=true; fv.classList.add('drag'); try{ fv.setPointerCapture(pid); }catch(x){} clearInterval(timer); fc.classList.add('paused'); }
+  dx=ddx; var w=fv.clientWidth||1; ft.style.transform='translate3d('+(dx/(1+Math.abs(dx)/w))+'px,0,0)';
+ });
+ function release(e){
+  if(e.pointerId!==pid) return; pid=null;
+  if(!dragging) return; dragging=false; fv.classList.remove('drag'); fc.classList.remove('paused');
+  var w=fv.clientWidth||1, fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>.45, go2=Math.abs(dx)>w*.15||(fast&&Math.abs(dx)>30);
+  ft.style.transform='';
+  if(go2){ MS=Math.round(MS_NORMAL*.6); if(dx<0) next(1); else prev(); setTimeout(function(){ MS=hover?MS_HOVER:MS_NORMAL; },700); }
+  restart();
+ }
+ fv.addEventListener('pointerup',release); fv.addEventListener('pointercancel',release);
+ /* a drag is not a click on the slide underneath */
+ fc.addEventListener('click',function(e){ if(moved){ e.preventDefault(); e.stopImmediatePropagation(); moved=false; } },true);
+ fc.setAttribute('tabindex','0'); fc.setAttribute('aria-roledescription','carousel');
+ fc.addEventListener('keydown',function(e){ if(e.key==='ArrowRight'){ next(1); restart(); } else if(e.key==='ArrowLeft'){ prev(); restart(); } });
  layout(); mark(); restart();
 })();
 </script>

@@ -17,16 +17,44 @@ function start(D){
  if(live) steps.push(['Connect Telegram to get alerts on your phone',tg===true,'oprof']);
  var left=steps.filter(function(s){ return !s[1]; }).length;
  if(!left||(L.length&&hidden())) return '';
- return '<section class="card"><div class="row"><h2>Get started</h2><span class="sp"></span><span class="chip">'+(steps.length-left)+' / '+steps.length+'</span>'+(L.length?'<button class="b sm" data-a="hidestart">Hide</button>':'')+'</div>'
+ return '<section class="card" id="oStart"><div class="row"><h2>Get started</h2><span class="sp"></span><span class="chip">'+(steps.length-left)+' / '+steps.length+'</span>'+(L.length?'<button class="b sm" data-a="hidestart">Hide</button>':'')+'</div>'
   +'<div class="sub">A few steps that get your first renters and buyers to call.</div><ul class="ochk">'
   +steps.map(function(s){ return '<li class="'+(s[1]?'ok':'')+'">'+esc(s[0])+(s[1]?'':'<button class="b sm'+(s[2]==='onew'?' p':'')+'" data-go="'+s[2]+'">Go</button>')+'</li>'; }).join('')+'</ul></section>';
+}
+/* what homes ask on Yenebet right now, per area (public listings only) */
+var mkMode='rent';
+function market(){
+ var rows=[]; try{ rows=(P.HOMES||[]).filter(function(h){ return h&&h.mode===mkMode&&+h.price>0; }); }catch(e){}
+ var by={}; rows.forEach(function(h){ var a=h.sub||h.area||h.region; if(!a) return; (by[a]=by[a]||[]).push(+h.price); });
+ var areas=Object.keys(by).map(function(a){ var p=by[a].sort(function(x,y){ return x-y; }), m=p.length%2?p[(p.length-1)/2]:(p[p.length/2-1]+p[p.length/2])/2; return {a:a,n:p.length,m:m,lo:p[0]}; })
+  .sort(function(x,y){ return y.n-x.n||x.a.localeCompare(y.a); }).slice(0,8);
+ if(!areas.length) return '';
+ return '<section class="card" id="oMarket"><div class="row"><div><h2>What homes '+(mkMode==='rent'?'rent':'sell')+' for on Yenebet</h2><div class="sub">Typical asking prices by area, from public listings. Use them to price your home.</div></div><span class="sp"></span>'
+  +'<div class="seg" role="group" aria-label="Rent or sale"><button type="button" data-mk="rent" aria-pressed="'+(mkMode==='rent')+'">Rent</button><button type="button" data-mk="sale" aria-pressed="'+(mkMode==='sale')+'">Sale</button></div></div>'
+  +'<div class="omkt">'+areas.map(function(x,i){ return '<div class="omk" style="--i:'+i+'"><span class="muted">'+esc(x.a)+'</span><b>'+K.etb(Math.round(x.m))+(mkMode==='rent'?'<small> / month</small>':'')+'</b><small class="muted">'+K.plu(x.n,'listing')+' · from '+K.etb(x.lo)+'</small></div>'; }).join('')+'</div></section>';
+}
+/* a new owner gets a welcoming start: a photo banner, four clear steps and the local prices */
+function fresh(first,D){
+ var live=K.live(), L=D.listings;
+ var steps=[
+  {i:I.house,t:'List your first property',p:'Five short steps. Your progress is saved as you go.',done:L.length>0,go:'onew',b:'List a property',main:1},
+  {i:I.photo,t:'Add 4 or more photos',p:'Homes with more photos get far more views and calls.',done:L.some(function(l){ return (l.photos||0)>=4; }),go:L.length?'olist':'onew',b:'Add photos'},
+  {i:I.user,t:'Add a profile photo',p:'Renters reply faster when they can see who they are talking to.',done:!!P.YB_PHOTO,go:'oprof',b:'Add photo'}
+ ];
+ if(live) steps.push({i:I.bell,t:'Connect Telegram',p:'Get new contacts and rent reminders straight on your phone.',done:tg===true,go:'oprof',b:'Connect'});
+ var done=steps.filter(function(s){ return s.done; }).length;
+ return '<section class="ohero"><div class="ohero-tx"><div class="eb">Welcome, '+esc(first)+'</div><h2>Let’s get your first home in front of renters.</h2><p>It takes about five minutes. No broker and no fee: renters and buyers contact you directly.</p>'
+  +'<div class="acts"><button class="b p" data-go="onew">+ List a property</button>'+(P.HOMES&&P.HOMES.length?'<button class="b ghost" data-a="tomarket">What do homes rent for?</button>':'')+'</div></div></section>'
+  +'<section class="card" id="oStart"><div class="row"><h2>Your first steps</h2><span class="sp"></span><span class="chip">'+done+' / '+steps.length+' done</span></div>'
+  +'<div class="osteps4">'+steps.map(function(s,i){ return '<div class="ostepc'+(s.done?' done':'')+'" style="--i:'+i+'"><span class="ic">'+(s.done?'✓':s.i)+'</span><b>'+esc(s.t)+'</b><small>'+esc(s.p)+'</small>'+(s.done?'<span class="chip active">Done</span>':'<button class="b sm'+(s.main?' p':'')+'" data-go="'+s.go+'">'+esc(s.b)+'</button>')+'</div>'; }).join('')+'</div></section>'
+  +market();
 }
 function render(){
  var D=Y.get(), L=D.listings, u=K.user(), live=K.live();
  var first=String(u.fullName||u.name||'').trim().split(' ')[0]||'owner';
+ if(!L.length){ K.paint(K.hdr('Your owner workspace','Your <span>dashboard</span>','')+fresh(first,D)); return; }
  var h=K.hdr('Welcome back, '+esc(first),'Your <span>dashboard</span>','<button class="b p" data-go="onew">+ List a property</button>');
  h+=start(D);
- if(!L.length){ K.paint(h); return; }
  var act=L.filter(function(l){ return l.status==='active'; }).length;
  var pend=D.leads.filter(function(x){ return x.status==='new'; });
  var ten=Y.activeTenants(), income=0, late=0;
@@ -68,6 +96,8 @@ function render(){
 }
 document.addEventListener('click',function(e){
  var b=e.target.closest('button'); if(!b) return;
+ var mk=b.getAttribute('data-mk'); if(mk){ mkMode=mk; return render(); }
+ if(b.getAttribute('data-a')==='tomarket'){ var m=K.$('#oMarket'); if(m) m.scrollIntoView({behavior:'smooth',block:'start'}); return; }
  var g=b.getAttribute('data-go'); if(g){ if(g==='onew') Y.editId=null; return K.go(g); }
  var a=b.getAttribute('data-a'), id=+b.getAttribute('data-id'), D=Y.get(); if(!a) return;
  var x=Y.lead(id), t=D.tenants.filter(function(z){ return z.id===id; })[0];

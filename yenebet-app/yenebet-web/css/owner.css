@@ -99,3 +99,34 @@ main.own button.nrow .dot{width:9px;height:9px;border-radius:50%;background:var(
 main.own .pay{font-size:13px;color:var(--mu);display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--bd)}
 @media (prefers-reduced-motion:reduce){main.own *,.yb-otoast{transition:none!important;animation:none!important}}
 @media (max-width:640px){main.own .fgrid{grid-template-columns:1fr 1fr}main.own .osteps button span{display:none}main.own .osteps button{padding:0 8px}}
+
+/* v159: welcoming dashboard for new owners */
+main.own .ohero{position:relative;overflow:hidden;border-radius:26px;min-height:300px;display:flex;align-items:flex-end;background:#1b2b2a url(../assets/img/e8a55e4c77.jpg) center 35%/cover no-repeat;box-shadow:0 24px 60px -30px rgba(0,0,0,.55)}
+main.own .ohero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,18,24,.86) 0%,rgba(10,18,24,.62) 45%,rgba(10,18,24,.05) 100%)}
+main.own .ohero-tx{position:relative;max-width:560px;padding:34px 36px;color:#fff;display:flex;flex-direction:column;gap:12px}
+main.own .ohero .eb{color:#F3C98B;font-weight:800}
+main.own .ohero h2{margin:0;font:600 clamp(26px,3vw,36px)/1.15 Fraunces,Georgia,serif;color:#fff}
+main.own .ohero p{margin:0;font-size:15.5px;line-height:1.6;color:rgba(255,255,255,.86)}
+main.own .ohero .acts{margin-top:6px}
+main.own button.b.ghost{border-color:rgba(255,255,255,.55);color:#fff;background:rgba(255,255,255,.08)}
+main.own .osteps4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:16px}
+main.own .ostepc{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border-radius:18px;border:1px solid var(--bd);background:var(--s2);transition:transform .25s ease,border-color .25s ease}
+main.own .ostepc:hover{transform:translateY(-3px);border-color:var(--ac)}
+main.own .ostepc b{font-size:15px}
+main.own .ostepc small{color:var(--mu);font-size:13.5px;line-height:1.45;flex:1}
+main.own .ostepc.done{opacity:.75}
+main.own .ostepc.done .ic{background:var(--ok);color:#fff;font-weight:800}
+main.own .omkt{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:16px}
+main.own .omk{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:16px;background:var(--s2);border:1px solid var(--bd)}
+main.own .omk b{font-size:19px;color:var(--tx)}
+main.own .omk b small{font-size:12px;font-weight:600;color:var(--mu)}
+main.own .omk small{font-size:12.5px}
+
+/* first time a page opens: sections rise in one after another */
+main.own.enter>*{animation:oRise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*80ms)}
+main.own.enter .ostepc,main.own.enter .omk,main.own.enter .tile,main.own.enter .item{animation:oRise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(240ms + var(--i,0)*70ms)}
+main.own.enter .ohero{animation:oHero .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes oRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes oHero{from{opacity:0;transform:scale(.97);background-size:115% auto}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){main.own.enter>*,main.own.enter .ostepc,main.own.enter .omk,main.own.enter .tile,main.own.enter .item,main.own.enter .ohero{animation:none}}
+@media (max-width:640px){main.own .ohero{min-height:340px;background-position:65% center}main.own .ohero:before{background:linear-gradient(0deg,rgba(10,18,24,.9) 10%,rgba(10,18,24,.35) 100%)}main.own .ohero-tx{padding:24px 22px}}

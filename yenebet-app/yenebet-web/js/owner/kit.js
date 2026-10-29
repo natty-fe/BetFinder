@@ -11,7 +11,14 @@ K.plu=function(n,w){ return n+' '+w+(n===1?'':'s'); };
 K.T=function(l){ return l?l.title:'(removed listing)'; };
 K.etb=function(n){ return Y.etb(n); };
 K.hdr=function(eb,h1,right){ return '<header class="hd"><div><div class="eb">'+eb+'</div><h1>'+h1+'</h1></div>'+(right||'')+'</header>'; };
-K.paint=function(h){ var a=K.$('#app'); a.innerHTML=h; };
+/* the first paint of a page plays a short entrance; later re-renders do not */
+var entered=false;
+K.paint=function(h){ var a=K.$('#app'); a.innerHTML=h;
+ if(entered) return; entered=true;
+ [].forEach.call(a.children,function(c,i){ c.style.setProperty('--i',i); });
+ [].forEach.call(a.querySelectorAll('.tile,.item'),function(c,i){ if(!c.style.getPropertyValue('--i')) c.style.setProperty('--i',Math.min(i,8)); });
+ a.classList.add('enter'); setTimeout(function(){ a.classList.remove('enter'); },1800);
+};
 /* Ethiopian numbers: 09xxxxxxxx or 07xxxxxxxx, with or without +251 */
 K.phone=function(v){ var d=String(v||'').replace(/\D/g,''); if(/^251[79]\d{8}$/.test(d)) d='0'+d.slice(3); else if(/^[79]\d{8}$/.test(d)) d='0'+d; return /^0[79]\d{8}$/.test(d)?d:''; };
 K.trend=function(now,prev){ now=+now||0; prev=+prev||0; if(!now&&!prev) return ''; if(now===prev) return '<span class="trend flat" title="Same as the 7 days before">=</span>';

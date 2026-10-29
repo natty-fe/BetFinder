@@ -13,11 +13,13 @@
   backdrop-filter:blur(22px) saturate(170%) !important;-webkit-backdrop-filter:blur(22px) saturate(170%) !important;
   border:1px solid rgba(255,255,255,.34) !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 24px rgba(255,255,255,.05),0 18px 44px -22px rgba(var(--sh),.55) !important;
-  transition:--fp .6s cubic-bezier(.4,0,.2,1) !important}
+  transition:--fp .3s cubic-bezier(.4,0,.2,1) !important}
  html[data-theme=light] body aside.side{background:linear-gradient(160deg,rgba(255,255,255,.34),rgba(255,255,255,.12)) !important}
  html[data-theme] body aside.side:hover,
  html[data-theme] body aside.side:focus-within,
  html[data-theme] body aside.side.yb-open{--fp:0;overflow-x:hidden !important;overflow-y:auto !important}
+ /* opening on hover is quick, so the panel feels instant */
+ html[data-theme] body aside.side:hover,html[data-theme] body aside.side:focus-within,html[data-theme] body aside.side.yb-open{transition:--fp .22s cubic-bezier(.2,.8,.2,1) !important}
  html[data-theme] body aside.side .yb-tile{width:calc(58px - var(--fp)*18px) !important;height:calc(58px - var(--fp)*18px) !important}
  /* folded: nothing inside the rail can be clicked by accident */
  html[data-theme] body aside.side:not(:hover):not(:focus-within):not(.yb-open)>*:not(.yb-brand){pointer-events:none !important}
