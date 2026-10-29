@@ -951,12 +951,17 @@ yenebetRouter.get('/chat/threads', async (req, res, next) => {
     if (people.error) throw people.error; if (listings.error) throw listings.error;
     const person = new Map((people.data ?? []).map((row) => [row.id, row]));
     const listing = new Map((listings.data ?? []).map((row) => [String(row.id), row]));
-    const items = await Promise.all((data ?? []).map(async (thread) => {
+    // unread counts for every conversation in one query
+    const threadIds = (data ?? []).map((thread) => thread.id);
+    const unreadRows = threadIds.length ? await supabaseAdmin.from('yenebet_chat_messages').select('thread_id').in('thread_id', threadIds).neq('sender_id', req.user.id).is('read_at', null).limit(5000) : { data: [] };
+    if (unreadRows.error) throw unreadRows.error;
+    const unread = new Map();
+    for (const row of unreadRows.data ?? []) unread.set(row.thread_id, (unread.get(row.thread_id) || 0) + 1);
+    const items = (data ?? []).map((thread) => {
       const otherId = thread.renter_id === req.user.id ? thread.owner_id : thread.renter_id;
-      const { count, error: countError } = await supabaseAdmin.from('yenebet_chat_messages').select('*', { count: 'exact', head: true }).eq('thread_id', thread.id).neq('sender_id', req.user.id).is('read_at', null);
-      if (countError) throw countError;
-      return { id: thread.id, listingId: Number(thread.listing_id), title: listing.get(String(thread.listing_id))?.state?.title || 'Listing', with: { id: otherId, name: person.get(otherId)?.full_name || 'Yenebet member' }, last: thread.last_message, lastTs: ms(thread.last_message_at), unread: count ?? 0 };
-    }));
+      const count = unread.get(thread.id) || 0;
+      return { id: thread.id, listingId: Number(thread.listing_id), title: listing.get(String(thread.listing_id))?.state?.title || 'Listing', with: { id: otherId, name: person.get(otherId)?.full_name || 'Yenebet member' }, last: thread.last_message, lastTs: ms(thread.last_message_at), unread: count };
+    });
     res.json({ items });
   } catch (error) { next(error); }
 });

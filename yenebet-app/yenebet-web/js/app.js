@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="161";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="162";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1727,7 +1727,11 @@ window.ybSetRole=function(role){
  try{
   var u=ybUserNow(); if(!u||(role!=='Owner'&&role!=='Renter')||u.role===role) return;
   if(window.YB_API&&YB_API.live&&!window.__ybRoleOk){
-   YB_API.patchMe({role:role}).then(function(){ window.__ybRoleOk=1; try{ ybSetRole(role); }finally{ window.__ybRoleOk=0; } },function(e){ ybNote((e&&e.message)||'Could not switch mode. Try again.'); });
+   /* the switch waits for the server: show it, and do not allow a second click meanwhile */
+   if(window.__ybSwitching) return; window.__ybSwitching=true;
+   var btns=[]; try{ [].forEach.call(document.querySelectorAll('iframe'),function(fr){ try{ var b=fr.contentDocument&&fr.contentDocument.getElementById('ybModeSw'); if(b){ btns.push([b,b.textContent]); b.disabled=true; b.style.opacity='.7'; b.textContent='\u21C4 '+(LANG==='am'?'\u1260\u1218\u1240\u12E8\u122D \u120B\u12ED\u2026':'Switching\u2026'); } }catch(x){} }); }catch(x){}
+   var restore=function(){ window.__ybSwitching=false; btns.forEach(function(x){ x[0].disabled=false; x[0].style.opacity=''; x[0].textContent=x[1]; }); };
+   YB_API.patchMe({role:role}).then(function(){ window.__ybSwitching=false; window.__ybRoleOk=1; try{ ybSetRole(role); }finally{ window.__ybRoleOk=0; } },function(e){ restore(); ybNote((e&&e.message)||'Could not switch mode. Try again.'); });
    return;
   }
   u.role=role; window.YB_USER=u;
