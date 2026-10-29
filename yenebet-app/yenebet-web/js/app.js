@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="156";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1}, DOCTXT={}, DOCP={}, YB_BUILD="157";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -618,7 +618,7 @@ window.YB_API=(function(){
   me:function(){ return req('GET','/me'); },
   patchMe:function(p){ return req('PATCH','/me',p); },
   deleteMe:function(password){ return req('DELETE','/me',password?{password:password}:null); },
-  changePassword:function(cur,next){ return req('POST','/auth/password',{current:cur,next:next}); },
+  changePassword:function(cur,next){ return req('POST','/auth/password',{current:cur,next:next}).then(sess); },
   forgotPassword:function(email,method){ return req('POST','/auth/password/forgot',{email:email,method:method||'email'}); },
   resetPassword:function(token,next){ return req('POST','/auth/password/reset',{token:token,next:next}); },
   sendCode:function(channel,to,phone){ return req('POST','/auth/code/send',{channel:channel,to:to,phone:phone}); },
@@ -678,7 +678,7 @@ window.YB_API=(function(){
   payRent:function(id,months){ return req('POST','/me/rent/'+e(id)+'/pay',{months:months}); },
   rentPayment:function(ref){ return req('GET','/me/rent/payments/'+e(ref)); },
   /* Google accounts add a phone number and password before using the app */
-  completeSignup:function(p){ return req('POST','/me/complete-signup',p); }
+  completeSignup:function(p){ return req('POST','/me/complete-signup',p).then(sess).then(function(r){ return (r&&r.user)||r; }); }
  };
  return A;
 })();

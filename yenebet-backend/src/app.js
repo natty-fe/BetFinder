@@ -19,7 +19,7 @@ export function createApp() {
   // of rejecting valid requests that include X-Forwarded-For.
   app.set('trust proxy', 1);
   const allowedOrigins = new Set(
-    [env.YENEBET_WEB_ORIGIN, 'https://yenebet.vercel.app'].filter(Boolean)
+    [env.YENEBET_WEB_ORIGIN, 'https://yenebet.vercel.app'].filter(Boolean).map((origin) => origin.replace(/\/$/, ''))
   );
 
   app.use(helmet());

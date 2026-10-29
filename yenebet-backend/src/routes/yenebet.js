@@ -38,6 +38,26 @@ const roleToDb = (role) => (role === 'Owner' ? 'owner' : 'customer');
 const roleToWeb = (role) => (role === 'owner' || role === 'admin' ? 'Owner' : 'Renter');
 const ms = (value) => (value ? new Date(value).getTime() : Date.now());
 const etag = (version) => `"yenebet-${version}"`;
+// Links back to the web app (Google sign-in, password reset, payments) go to the
+// site the person is using when it is one of ours, so an outdated
+// YENEBET_WEB_ORIGIN can never send people to the wrong address.
+const CANONICAL_WEB = 'https://yenebet.vercel.app';
+function webOrigin(req) {
+  const clean = (value) => String(value || '').trim().replace(/\/$/, '');
+  const origin = clean(req?.get?.('origin'));
+  if (origin && [CANONICAL_WEB, clean(env.YENEBET_WEB_ORIGIN)].includes(origin)) return origin;
+  if (env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+  return CANONICAL_WEB;
+}
+// Changing a password ends every session Supabase issued before it, so the
+// person is signed in again with the new password straight away.
+async function freshSession(userId, password) {
+  const { data: authData, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+  if (error) throw error;
+  const login = await supabaseAdmin.auth.signInWithPassword({ email: authData.user.email, password });
+  if (login.error || !login.data.session) throw login.error ?? new Error('Could not sign in after the password change.');
+  return login.data.session;
+}
 
 function fail(res, status, message, code) {
   return res.status(status).json({ message, ...(code ? { code } : {}) });
@@ -362,7 +382,7 @@ async function postYenebetListing(listing) {
   const location = [listing.area, listing.sub, listing.region].filter(Boolean).join(', ');
   const price = Number(listing.price) || 0;
   const mode = listing.mode === 'sale' ? 'For sale' : 'For rent';
-  const url = `${(env.YENEBET_WEB_ORIGIN || 'https://yenebet.vercel.app').replace(/\/$/, '')}/#listing/${encodeURIComponent(listing.id)}`;
+  const url = `${CANONICAL_WEB}/#listing/${encodeURIComponent(listing.id)}`;
   const text = [
     `<b>${escapeTelegramHtml(listing.title || 'Home listing')}</b>`,
     `${mode} · ETB ${price.toLocaleString('en-US')}${mode === 'For rent' ? ' / month' : ''}`,
@@ -511,7 +531,7 @@ yenebetRouter.post('/me/complete-signup', async (req, res, next) => {
       if (/yenebet_phone_taken/i.test(profileError.message ?? '')) return signupConflict(res, 'phone');
       throw profileError;
     }
-    res.json(await webUser(req.user.id));
+    res.json(sessionResponse(await freshSession(req.user.id, body.password), await webUser(req.user.id)));
   } catch (error) { next(error); }
 });
 yenebetRouter.delete('/me/favorites/:id', async (req, res, next) => {
@@ -750,7 +770,7 @@ yenebetRouter.get('/me/rent', async (req, res, next) => {
 });
 yenebetRouter.post('/me/rent/:id/pay', async (req, res, next) => {
   try {
-    if (!chapaConfigured() || !env.YENEBET_WEB_ORIGIN) return fail(res, 503, 'Paying rent in Yenebet is not available yet.', 'payments_unavailable');
+    if (!chapaConfigured()) return fail(res, 503, 'Paying rent in Yenebet is not available yet.', 'payments_unavailable');
     const body = parse(z.object({ months: z.number().int().refine((n) => [1, 2, 3, 6, 12].includes(n), 'Choose 1, 2, 3, 6 or 12 months.') }), req.body, res); if (!body) return;
     const ref = parseTenancyId(req.params.id);
     const tenancy = ref && (await myTenancies(req.user.id)).find((row) => row.owner_id === ref.ownerId && Number(row.tenant_key) === ref.key);
@@ -767,7 +787,7 @@ yenebetRouter.post('/me/rent/:id/pay', async (req, res, next) => {
       amount, txRef, email: me.contact_email || undefined, firstName: firstName || undefined, lastName: rest.join(' ') || undefined,
       phone: normalizedPhone(me.phone_number) || undefined, title: 'Yenebet rent',
       description: `Rent for ${body.months} month${body.months === 1 ? '' : 's'}`,
-      returnUrl: `${env.YENEBET_WEB_ORIGIN.replace(/\/$/, '')}/?payment=${txRef}#notif`,
+      returnUrl: `${webOrigin(req)}/?payment=${txRef}#notif`,
     });
     res.status(201).json({ checkoutUrl, ref: txRef });
   } catch (error) {
@@ -1009,9 +1029,9 @@ yenebetRouter.post('/auth/signin', async (req, res, next) => {
 });
 yenebetRouter.get('/auth/oauth/google', async (req, res, next) => {
   try {
-    if (!env.GOOGLE_OAUTH_ENABLED || !env.SUPABASE_ANON_KEY || !env.YENEBET_WEB_ORIGIN) return fail(res, 503, 'Google sign-in is temporarily unavailable.', 'google_unavailable');
+    if (!env.GOOGLE_OAUTH_ENABLED || !env.SUPABASE_ANON_KEY) return fail(res, 503, 'Google sign-in is temporarily unavailable.', 'google_unavailable');
     const client = createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, { auth: { flowType: 'implicit', autoRefreshToken: false, persistSession: false } });
-    const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${env.YENEBET_WEB_ORIGIN.replace(/\/$/, '')}/#oauth-callback` } });
+    const { data, error } = await client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${webOrigin(req)}/#oauth-callback` } });
     if (error || !data.url) return fail(res, 503, 'Google sign-in is temporarily unavailable.', 'google_unavailable');
     res.json({ url: data.url });
   } catch (error) { next(error); }
@@ -1251,7 +1271,7 @@ yenebetRouter.post('/auth/signout', async (req, res) => { res.status(204).end();
 yenebetRouter.post('/auth/password/forgot', async (req, res, next) => {
   try {
     const body = parse(z.object({ email: z.string().trim().email(), method: z.enum(['email', 'telegram']).default('email') }), req.body, res); if (!body) return;
-    const origin = env.YENEBET_WEB_ORIGIN;
+    const origin = webOrigin(req);
     try {
       if (!origin) return res.status(204).end();
       const email = body.email.toLowerCase();
@@ -1285,7 +1305,7 @@ yenebetRouter.post('/auth/password', authenticate, async (req, res, next) => {
     if (!(await passwordMatches(req.user.id, body.current))) return fail(res, 403, 'Current password is incorrect.', 'bad_credentials');
     const { error } = await supabaseAdmin.auth.admin.updateUserById(req.user.id, { password: body.next });
     if (error) throw error;
-    res.status(204).end();
+    res.json(sessionResponse(await freshSession(req.user.id, body.next), await webUser(req.user.id)));
   } catch (error) { next(error); }
 });
 yenebetRouter.delete('/me', async (req, res, next) => {
