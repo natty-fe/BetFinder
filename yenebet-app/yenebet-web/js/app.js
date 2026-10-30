@@ -42,7 +42,7 @@ window.ybEC=(function(){
     +'<select data-m aria-label="'+T('Month')+'" style="'+fld+'"></select>'
     +'<select data-y aria-label="'+T('Year')+'" style="'+fld+'"></select></div>'
     +'<div data-hint aria-live="polite" style="font-size:12px;font-weight:700;opacity:.8;margin-top:6px;min-height:1em"></div>';
-   if(opts&&opts.shared){ box.removeChild(box.firstChild); } /* one shared switch (see ybEC.switcher) controls this field */
+   if((opts&&opts.shared)||inp.hasAttribute('data-yb-cal-shared')){ box.removeChild(box.firstChild); } /* one shared switch (see ybEC.switcher) controls this field */
    inp.parentNode.appendChild(box);
    inp.style.display='none'; /* the real <input type=date> only holds the Gregorian ISO value (yyyy-mm-dd) for the rest of the app */
    var ed=box.querySelector('[data-d]'), em=box.querySelector('[data-m]'), ey=box.querySelector('[data-y]'), hint=box.querySelector('[data-hint]'), tg=box.querySelector('[data-cal-toggle]'), ic=box.querySelector('[data-ic]'), lbl=box.querySelector('[data-lbl]'), btns=[], busy=0;
@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="200";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="201";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1218,26 +1218,6 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
   var RP={home:1,search:1,favs:1,chat:1,notif:1,profile:1}; if(!RP[r]) return;
   clearTimeout(queued); queued=setTimeout(function(){ if(!RP[CUR]) return; /* the person moved on (e.g. to the admin console) */ try{ if(ybWelcome.isOpen()) return ybWelcome.later(function(){ ybRemindSoon(CUR); }); }catch(e){} ybRemindCheck(false); },1100);
  };
- /* the renter notifications page gets a small "your dates" card */
- window.ybRenterDates=function(win){
-  try{
-   if(!isRenter()) return;
-   var cur=''; try{ cur=parent.CUR; }catch(e){} if(cur!=='notif') return;
-   win.document.addEventListener('DOMContentLoaded',function(){
-    var d=win.document, m=d.querySelector('main'); if(!m||d.getElementById('ybDates')) return;
-    var box=d.createElement('section'); box.id='ybDates';
-    box.style.cssText='display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;border-radius:20px;border:1px solid var(--bd);background:var(--s1,rgba(255,255,255,.06))';
-    function paint(){
-     var x=window.ybDatesGet(), e=parse(x.end), p=parse(x.pay);
-     box.innerHTML='<div style="flex:1;min-width:220px"><div style="font-weight:800;font-size:16px;color:var(--tx)">Your dates</div><div style="font-size:13.5px;color:var(--mu);margin-top:4px;line-height:1.5">'
-      +(e||p?(p?'Rent due <b style="color:var(--tx)">'+fmt(p)+'</b>'+(left(p)>=0?' ('+(left(p)===0?'today':left(p)+' day'+(left(p)===1?'':'s'))+')':' (overdue)'):'')+(e&&p?' · ':'')+(e?'Contract ends <b style="color:var(--tx)">'+fmt(e)+'</b>':''):'Add your contract end date and rent due date to get a pop-up reminder before each one.')
-      +'</div></div><button type="button" style="font:inherit;font-weight:800;font-size:14px;min-height:42px;padding:0 20px;border-radius:999px;border:0;background:var(--ac);color:var(--onac,#04201A);cursor:pointer">'+(e||p?'Edit dates':'Set my dates')+'</button>';
-     box.querySelector('button').onclick=function(){ window.ybDatesForm({onSave:paint}); };
-    }
-    paint(); var h=m.querySelector('header'); if(h&&h.nextSibling) m.insertBefore(box,h.nextSibling); else m.insertBefore(box,m.firstChild);
-   });
-  }catch(e){}
- };
  window.addEventListener('load',function(){ setTimeout(function(){ try{ ybRemindSoon(CUR); }catch(e){} },800); });
 })();
 
@@ -1442,6 +1422,7 @@ window.ybEn=function(el){
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
 /* v175 */
+(function(){ var add={"Set contract date":"የውል ቀን ያስገቡ","Set rent date":"የኪራይ ቀን ያስገቡ","Add your dates and choose when we should remind you.":"ቀኖችዎን ያስገቡና መቼ እንድናስታውስዎ ይምረጡ።","Contract":"ውል","Contract end date":"የውል ማብቂያ ቀን","Next rent due date":"ቀጣይ የኪራይ ክፍያ ቀን","Remind me":"አስታውሰኝ","+ Add another reminder":"+ ሌላ ማስታወሻ ጨምር","Reset reminders to default":"ማስታወሻዎችን ወደ ነባሪ መልስ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 (function(){ var add={"Notifications and reminders":"ማሳወቂያዎችና ማስታወሻዎች","Updates on your rent, contract, viewings and messages, all in one place.":"ስለ ኪራይዎ፣ ውልዎ፣ ጉብኝቶችዎና መልዕክቶችዎ መረጃ በአንድ ቦታ።","Notifications":"ማሳወቂያዎች","All":"ሁሉም","Unread":"ያልተነበቡ","Mark all as read":"ሁሉንም እንደተነበበ ምልክት አድርግ","You are all caught up":"ሁሉንም አይተዋል","You have no unread notifications.":"ያልተነበበ ማሳወቂያ የለዎትም።","No notifications yet":"እስካሁን ማሳወቂያ የለም","Updates about your viewings, messages, rent and contract will appear here.":"ስለ ጉብኝቶችዎ፣ መልዕክቶችዎ፣ ኪራይዎና ውልዎ መረጃ እዚህ ይታያል።","Get these on Telegram":"እነዚህን በቴሌግራም ያግኙ","Connect Telegram so you never miss a message or reminder.":"መልዕክት ወይም ማስታወሻ እንዳያመልጥዎ ቴሌግራምን ያገናኙ።","Connect Telegram":"ቴሌግራም ያገናኙ","Notifications could not be loaded":"ማሳወቂያዎችን መጫን አልተቻለም","Check your connection and try again.":"ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።","Try again":"እንደገና ይሞክሩ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 (function(){ var add={"Explore":"ያስሱ","Homes for rent":"ለኪራይ ቤቶች","Homes for sale":"ለሽያጭ ቤቶች","How it works":"እንዴት ይሰራል","Get the verified badge":"የተረጋገጠ ምልክት ያግኙ","Home alerts on Telegram":"የቤት ማንቂያዎች በቴሌግራም","↑ Back to top":"↑ ወደ ላይ ተመለስ","Our admins and moderators check everything, and you get an answer in no time.":"አስተዳዳሪዎቻችንና አወያዮቻችን ሁሉንም ያረጋግጣሉ፣ ምላሽም ወዲያውኑ ያገኛሉ።"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 (function(){ var add={"Contact the admin":"አስተዳዳሪውን ያግኙ","Help":"እገዛ","Verified owner":"የተረጋገጠ ባለቤት","Verify with Fayda ID":"በፋይዳ መታወቂያ ያረጋግጡ","Being checked":"በመረጋገጥ ላይ","Not verified yet":"ገና አልተረጋገጠም","Verified":"ተረጋግጧል","Send again":"እንደገና ላክ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
@@ -1927,7 +1908,7 @@ window.ybAttach=function(win){
   try{ ybFastWatch(win.document); }catch(e){}
   try{ ybTourHook(win); }catch(e){}
   try{ ybStaffView(win); }catch(e){}
-  try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win); ybRentCard(win);
+  try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybReviews(win); ybRentCard(win);
     try{ if(window.ybEC) window.ybEC.watch(win.document); }catch(e){}
     if(!win.__ybObs){ var tm=0;
       win.__ybObs=new win.MutationObserver(function(){ win.clearTimeout(tm); tm=win.setTimeout(function(){ trWin(win); },30); }); }
