@@ -3,7 +3,10 @@
 var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
 var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending'}, q={users:'',listings:''}, ownerFilter=null;
+var STAFF=((K.user()||{}).isAdmin)?'admin':(((K.user()||{}).staff)==='moderator'?'moderator':null), MOD=STAFF==='moderator';
 var TABS=[['overview','Overview'],['issues','Issues'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
+/* moderators: system health, issues, reports and support between owners and renters, and hiding a listing */
+if(MOD) TABS=TABS.filter(function(t){ return ['overview','issues','support','listings','reports'].indexOf(t[0])>-1; });
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 var etb=function(n){ return 'ETB '+Math.round(Number(n)||0).toLocaleString('en-US'); };
 var num=function(n){ return n==null?'0':Number(n).toLocaleString('en-US'); };
@@ -17,7 +20,7 @@ function load(key,path,force){
 function refresh(){ cache={}; render(); }
 function shell(inner){
  var openIssues=cache.issues?cache.issues.items.length:null, openReports=cache.overview?cache.overview.stats.openReports:null;
- var h=K.hdr('Yenebet control room','Admin <span>console</span>','<div class="acts"><button class="b" data-a="refresh">↻ Refresh</button><button class="b" data-a="site">Back to the app</button></div>');
+ var h=K.hdr(MOD?'Owners and renters, kept safe':'Yenebet control room',(MOD?'Moderator':'Admin')+' <span>console</span>','<div class="acts"><button class="b" data-a="refresh">↻ Refresh</button><button class="b" data-a="site">Back to the app</button></div>');
  h+='<nav class="tabs ad-tabs" role="tablist">'+TABS.map(function(t){ var waitV=cache['verify:pending']?cache['verify:pending'].items.length:0, unreadS=cache.support?cache.support.items.reduce(function(n,x){ return n+(x.unread||0); },0):0;
   var badge=t[0]==='issues'&&openIssues?openIssues:(t[0]==='reports'&&openReports?openReports:(t[0]==='verify'&&waitV?waitV:(t[0]==='support'&&unreadS?unreadS:''))); return '<button role="tab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(badge?'<i>'+badge+'</i>':'')+'</button>'; }).join('')+'</nav>';
  K.paint(h+inner);
@@ -53,7 +56,7 @@ function issueRow(i){
  var A=(i.actions||[]).map(function(a){
   if(a==='open') return '<button class="b sm" data-open="'+i.listingId+'">Open</button>';
   if(a==='hide') return '<button class="b sm" data-lact="hide" data-id="'+i.listingId+'">Hide listing</button>';
-  if(a==='delete') return '<button class="b sm d" data-lact="delete" data-id="'+i.listingId+'">Delete</button>';
+  if(a==='delete') return MOD?'':'<button class="b sm d" data-lact="delete" data-id="'+i.listingId+'">Delete</button>';
   if(a==='dismiss') return '<button class="b sm" data-dismiss="'+i.listingId+'">Dismiss reports</button>';
   if(a==='retry_post') return '<button class="b sm" data-retry="'+i.listingId+'">Retry post</button>';
   if(a==='resolve_incident') return '<button class="b sm p" data-resolve="'+i.incidentId+'">Mark fixed</button>';
@@ -100,7 +103,7 @@ function listings(){
   var h='<section class="card"><div class="row"><div><h2>Listings'+(ownerFilter?' by '+esc(ownerFilter.name)+' <button class="lnk" data-a="clearowner">show all</button>':'')+'</h2><div class="sub">Hidden listings stay hidden even if the owner tries to republish them.</div></div></div>'
    +'<div class="row" style="margin-top:12px"><div class="tabs">'+F.map(function(f){ return '<button data-lf="'+f[0]+'" aria-pressed="'+(filters.listings===f[0])+'">'+f[1]+'</button>'; }).join('')+'</div><span class="sp"></span><input type="text" id="adListQ" placeholder="Search title, area, owner or #id" value="'+esc(q.listings)+'" style="max-width:280px" autocomplete="off"></div>'
    +(list.length?list.map(function(l){
-     var A='<button class="b sm" data-open="'+l.id+'">Open</button>'+(l.deleted?'':(l.hidden?'<button class="b sm p" data-lact="restore" data-id="'+l.id+'">Restore</button>':'<button class="b sm" data-lact="hide" data-id="'+l.id+'">Hide</button>')+'<button class="b sm d" data-lact="delete" data-id="'+l.id+'">Delete</button>');
+     var A='<button class="b sm" data-open="'+l.id+'">Open</button>'+(l.deleted?'':(l.hidden?'<button class="b sm p" data-lact="restore" data-id="'+l.id+'">Restore</button>':'<button class="b sm" data-lact="hide" data-id="'+l.id+'">Hide</button>')+(MOD?'':'<button class="b sm d" data-lact="delete" data-id="'+l.id+'">Delete</button>'));
      return '<div class="item"><div class="thumb">'+(l.thumb?'<img alt="" src="'+esc(l.thumb)+'">':I.house)+'</div><div class="tx"><div class="row" style="gap:6px">'+chip(l.deleted?'Deleted':l.hidden?'Hidden':l.live?'Live':l.status,l.deleted||l.hidden?'overdue':l.live?'active':'paused')+(l.reports?chip(l.reports+' report'+(l.reports===1?'':'s'),'due'):'')+'<span class="muted" style="font-size:12px">#'+l.id+'</span></div>'
       +'<b style="margin-top:4px">'+esc(l.title)+'</b><small>'+esc(l.place||'No area')+' · '+etb(l.price)+(l.mode==='rent'?' / month':'')+' · '+l.photos+' photos · '+l.views+' views</small><small>'+esc(l.owner)+' · listed '+when(l.created)+(l.hidden?' · hidden: '+esc(l.hiddenReason):'')+'</small></div><div class="acts">'+A+'</div></div>';
     }).join(''):'<div class="empty"><b>No listings here</b></div>')+'</section>';
@@ -270,6 +273,6 @@ document.addEventListener('input',function(e){
  if(e.target.id==='adListQ'){ q.listings=e.target.value; window.__adFocus='l'; clearTimeout(qt); qt=setTimeout(render,250); }
 });
 /* only admins get here (the server also refuses everyone else) */
-if(!(K.user()||{}).isAdmin){ K.paint(K.hdr('Admins only','Admin <span>console</span>','')+'<section class="card"><div class="empty"><b>This page is for Yenebet admins</b><br><button class="b" data-a="site">Back to the app</button></div></section>'); return; }
+if(!STAFF){ K.paint(K.hdr('Admins only','Admin <span>console</span>','')+'<section class="card"><div class="empty"><b>This page is for Yenebet admins</b><br><button class="b" data-a="site">Back to the app</button></div></section>'); return; }
 render();
 })();

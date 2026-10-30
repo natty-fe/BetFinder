@@ -14,6 +14,30 @@ import { requireRole } from './middleware/requireRole.js';
 import { aiConfigured } from './services/ai.js';
 import { NotFoundError } from './utils/AppError.js';
 
+/* Admins can do everything in the console. Moderators can see system health and handle
+   problems between owners and renters: issues, reports, support messages, and hiding or
+   restoring a listing. They cannot manage people, verification, policies or announcements. */
+const MODERATOR_ALLOWED = [
+  ['GET', /^\/(overview|issues|reports|support|listings)(\/|$|\?)/],
+  ['POST', /^\/reports\/[^/]+$/],
+  ['POST', /^\/support\/[^/]+$/],
+  ['POST', /^\/incidents\/[^/]+\/resolve$/],
+  ['POST', /^\/listings\/\d+$/],
+];
+function staffOnly(req, res, next) {
+  const staff = req.user?.staff;
+  if (staff === 'admin') return next();
+  if (staff === 'moderator') {
+    const path = req.path || '/';
+    const ok = MODERATOR_ALLOWED.some(([m, re]) => m === req.method && re.test(path));
+    // moderators may hide or restore a listing, never delete it
+    if (ok && req.method === 'POST' && /^\/listings\//.test(path) && !['hide', 'restore'].includes(req.body?.action)) return res.status(403).json({ message: 'Only a full admin can delete listings.', code: 'forbidden' });
+    if (ok) return next();
+    return res.status(403).json({ message: 'Only a full admin can do that.', code: 'forbidden' });
+  }
+  return res.status(403).json({ message: 'You do not have permission to do that.', code: 'forbidden' });
+}
+
 export function createApp() {
   const app = express();
   // Vercel terminates the public connection and forwards the original client IP.
@@ -88,7 +112,7 @@ export function createApp() {
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || (!lat && !lng)) return res.json({ found: false });
     res.json({ found: true, lat, lng, city: decodeURIComponent(req.get('x-vercel-ip-city') || ''), country: req.get('x-vercel-ip-country') || '' });
   });
-  app.use('/v1/admin', authenticate, requireRole('admin'), adminRouter);
+  app.use('/v1/admin', authenticate, staffOnly, adminRouter);
   app.use('/v1', yenebetRouter);
 
   app.use((req, res, next) => {

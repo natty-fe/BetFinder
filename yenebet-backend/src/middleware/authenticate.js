@@ -58,6 +58,8 @@ export async function authenticate(req, res, next) {
       id: authData.user.id,
       role: profile.role,
       activeRole: profile.active_role ?? (profile.role === 'owner' ? 'seller' : 'renter'),
+      // moderators are a limited staff role, set with: npm run make-admin -- email --moderator
+      staff: profile.role === 'admin' ? 'admin' : (authData.user.app_metadata?.yb_staff === 'moderator' ? 'moderator' : null),
     };
     next();
   } catch (err) {

@@ -76,7 +76,7 @@ function parse(schema, value, res) {
 }
 function requireOwner(req, res) {
   // admin accounts are admin only: they never use owner mode
-  if (req.user.role !== 'owner' || req.user.activeRole !== 'seller') {
+  if (req.user.role !== 'owner' || req.user.activeRole !== 'seller' || req.user.staff) {
     fail(res, 403, 'Owner mode is required.', 'forbidden');
     return false;
   }
@@ -112,12 +112,13 @@ async function webUser(id) {
     id,
     setupRequired: needsSetup.phone || needsSetup.password || needsSetup.name,
     isAdmin: profile.role === 'admin',
+    staff: profile.role === 'admin' ? 'admin' : (authResult.user?.app_metadata?.yb_staff === 'moderator' ? 'moderator' : null),
     needsSetup,
     fullName: profile.full_name || metadata.full_name || metadata.name || '',
     email: profile.contact_email || metadata.contact_email || authResult.user?.email || metadata.email || '',
     emailVerified: profile.contact_email_verified !== false,
     phone: profile.phone_number || authResult.user?.phone || metadata.phone || '',
-    role: profile.role === 'admin' ? 'Renter' : profile.active_role
+    role: profile.role === 'admin' || authResult.user?.app_metadata?.yb_staff === 'moderator' ? 'Renter' : profile.active_role
       ? (profile.active_role === 'seller' ? 'Owner' : 'Renter')
       : roleToWeb(profile.role),
     loc: metadata.loc || null,
@@ -491,7 +492,7 @@ yenebetRouter.patch('/me', async (req, res, next) => {
     if (body.fullName) update.full_name = body.fullName;
     if (body.role === 'Owner') {
       const { data: me } = await supabaseAdmin.from('profiles').select('role').eq('id', req.user.id).maybeSingle();
-      if (me?.role === 'admin') return fail(res, 403, 'Admin accounts are for running Yenebet, not for listing homes. Use a separate account to list a property.', 'admin_only');
+      if (me?.role === 'admin' || req.user.staff) return fail(res, 403, 'Staff accounts are for running Yenebet, not for listing homes. Use a separate account to list a property.', 'admin_only');
       // admins keep their admin role when they switch to owner mode
       const { error: roleError } = await supabaseAdmin.from('profiles').update({ role: 'owner' }).eq('id', req.user.id).neq('role', 'admin');
       if (roleError) throw roleError;
