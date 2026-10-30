@@ -1,0 +1,24 @@
+/* The footer used by every page (landing and app). Colours are inherited so it follows each theme. */
+html footer .ybfoot{--ybf-line:color-mix(in srgb,currentColor 15%,transparent);--ybf-soft:color-mix(in srgb,var(--ac) 13%,transparent);width:min(1180px,100%);margin:0 auto;padding:44px clamp(18px,4vw,40px) 22px;box-sizing:border-box;font-family:Manrope,system-ui,sans-serif}
+html footer .ybf-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:34px 30px}
+html footer .ybf-grid .ybf-col[hidden]{display:none}
+html footer .ybf-brand .brand{display:inline-flex;align-items:center;gap:12px;font:800 22px Fraunces,Georgia,serif;text-decoration:none;color:inherit}
+html footer .ybf-brand .brand img{width:56px;height:56px;object-fit:contain}
+html footer .ybf-brand p{margin:14px 0 0;max-width:30ch;font-size:15px;line-height:1.6;opacity:.82}
+html footer .ybf-col{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+html footer .ybf-col h4{margin:0 0 8px;font:800 13px Manrope,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.72}
+html footer .ybf-col a{display:inline-flex;align-items:center;gap:10px;min-height:38px;padding:4px 12px 4px 8px;margin-left:-8px;border-radius:12px;max-width:100%;font-size:15px;font-weight:600;line-height:1.3;text-decoration:none;color:inherit;cursor:pointer;overflow-wrap:anywhere;transition:background-color .15s,transform .15s}
+html footer .ybf-col a:hover{background:var(--ybf-soft);transform:translateX(2px)}
+html footer .ybf-col a:focus-visible,html footer .ybf-bar a:focus-visible,html footer .ybf-top:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+html footer .ybf-col a[data-role]{display:none}
+html footer .ybf-col a[data-role].on{display:inline-flex}
+html footer .ybf-col svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--ac);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html footer .ybf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;margin-top:30px;padding-top:18px;border-top:1px solid var(--ybf-line);font-size:14px}
+html footer .ybf-bar>span:first-child{opacity:.75}
+html footer .ybf-legal{display:inline-flex;flex-wrap:wrap;gap:6px 20px}
+html footer .ybf-legal a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html footer .ybf-top{display:inline-flex;align-items:center;min-height:40px;margin-left:auto;padding:0 18px;border:1px solid var(--ybf-line);border-radius:999px;background:transparent;color:inherit;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer;transition:background-color .15s}
+html footer .ybf-top:hover{background:var(--ybf-soft)}
+@media(max-width:920px){html footer .ybf-grid{grid-template-columns:1fr 1fr}html footer .ybf-brand{grid-column:1/-1}}
+@media(max-width:520px){html footer .ybf-grid{grid-template-columns:1fr}html footer .ybf-top{margin-left:0;width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){html footer .ybf-col a{transition:none}html footer .ybf-col a:hover{transform:none}}

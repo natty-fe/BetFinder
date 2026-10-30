@@ -286,7 +286,7 @@ adminRouter.post('/users/:id/suspend', async (req, res, next) => {
       if (!body.suspended && row.state?.adminReason === 'Account suspended') await moderateListing(row, 'restore');
     }
     const until = body.suspended && body.hours ? new Date(Date.now() + body.hours * 3600000) : null;
-    if (body.suspended) await telegramToUser(req.params.id, `⛔ <b>Your Yenebet account is suspended</b>\n${until ? `Until ${until.toLocaleString('en-GB', { timeZone: 'Africa/Addis_Ababa', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (Addis Ababa time).` : 'Until the Yenebet team restores it.'}${body.reason ? `\nReason: ${body.reason.replace(/[<>&]/g, '')}` : ''}\nQuestions: yenebet@gmail.com`).catch(() => {});
+    if (body.suspended) await telegramToUser(req.params.id, `⛔ <b>Your Yenebet account is suspended</b>\n${until ? `Until ${until.toLocaleString('en-GB', { timeZone: 'Africa/Addis_Ababa', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (Addis Ababa time).` : 'Until the Yenebet team restores it.'}${body.reason ? `\nReason: ${body.reason.replace(/[<>&]/g, '')}` : ''}\nQuestions: betfinderr@gmail.com`).catch(() => {});
     else await notify(req.params.id, { type: 'account_restored', title: 'Your account is active again', body: 'You can sign in and use Yenebet as usual. Your listings are back online.' }).catch(() => {});
     await logAction(req, body.suspended ? 'suspend_user' : 'restore_user', 'user', req.params.id, { reason: body.reason || '', until: until ? until.toISOString() : 'until restored' });
     res.json({ ok: true, until: until ? until.toISOString() : null });

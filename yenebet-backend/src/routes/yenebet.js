@@ -9,7 +9,8 @@ import { createClient } from '@supabase/supabase-js';
 import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { sessionClient, supabaseAdmin } from '../config/supabaseAdmin.js';
-import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
+import { passwordResetEmail, SUPPORT_EMAIL, telegramWelcomeCaption, verificationEmail, WELCOME_IMAGE, welcomeEmail } from '../services/emails.js';
+import { escapeTelegramHtml, telegramCall, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { createReport, getPolicy } from '../services/siteContent.js';
 import { recordIncident } from '../services/incidents.js';
 import { liftExpiredSuspensions } from './admin.js';
@@ -1179,7 +1180,7 @@ yenebetRouter.post('/me/email/verification/send', authenticate, async (req, res,
     const code = String(crypto.randomInt(100000, 1000000));
     const { error: insertError } = await supabaseAdmin.from('yenebet_verification_codes').insert({ channel: 'email', destination: email, code_hash: codeHash('email', email, code), expires_at: new Date(Date.now() + 600_000).toISOString() });
     if (insertError) throw insertError;
-    try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
+    try { await sendBrevoEmail(email, verificationEmail(code)); }
     catch (deliveryError) {
       await forgetUnsentCode('email', email, codeHash('email', email, code));
       console.error('Email verification delivery failed', { status: deliveryError?.status ?? null });
@@ -1261,7 +1262,7 @@ yenebetRouter.post('/telegram/webhook', async (req, res, next) => {
       if (linkError) throw linkError;
     }
     const { data: linkedProfile } = await supabaseAdmin.from('profiles').select('full_name').eq('id', challenge.user_id).maybeSingle();
-    await telegramSendMessage(chatId, welcomeText(linkedProfile?.full_name));
+    await telegramWelcome(chatId, linkedProfile?.full_name);
     res.status(200).json({ ok: true });
   } catch (error) { next(error); }
 });
@@ -1361,7 +1362,7 @@ yenebetRouter.post('/auth/password/forgot', async (req, res, next) => {
       const actionLink = data?.properties?.action_link;
       if (error || !actionLink) return res.status(204).end();
       if (body.method === 'email') {
-        if (profile.contact_email_verified && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) await sendBrevoEmail(email, 'Reset your password', passwordResetHtml(actionLink));
+        if (profile.contact_email_verified && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) await sendBrevoEmail(email, passwordResetEmail(actionLink));
       } else {
         const { data: linked, error: linkError } = await supabaseAdmin.from('telegram_links').select('chat_id').eq('user_id', profile.id).eq('active', true).maybeSingle();
         if (linkError) throw linkError;
@@ -1419,7 +1420,7 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
     return fail(res, 500, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
   }
   if (!devCode) {
-    try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
+    try { await sendBrevoEmail(email, verificationEmail(code)); }
     catch (error) {
       await forgetUnsentCode(body.channel, email, hash);
       // Keep recipient addresses and API credentials out of logs, but retain Brevo's
@@ -1715,11 +1716,11 @@ async function createTelegramChallenge({ purpose, userId, email, phone }) {
   if (error) throw error;
   return { id: data.id, code };
 }
-async function sendBrevoEmail(email, subject, htmlContent) {
+async function sendBrevoEmail(email, { subject, html }) {
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'api-key': env.BREVO_API_KEY },
-    body: JSON.stringify({ sender: { name: env.BREVO_SENDER_NAME, email: env.BREVO_SENDER_EMAIL }, to: [{ email }], subject, htmlContent }),
+    body: JSON.stringify({ sender: { name: env.BREVO_SENDER_NAME, email: env.BREVO_SENDER_EMAIL }, replyTo: { email: SUPPORT_EMAIL }, to: [{ email }], subject, htmlContent: html }),
   });
   if (response.ok) return;
 
@@ -1736,19 +1737,19 @@ async function forgetUnsentCode(channel, destination, hash) {
   const { error } = await supabaseAdmin.from('yenebet_verification_codes').delete().eq('channel', channel).eq('destination', destination).eq('code_hash', hash);
   if (error) console.error('Unsent verification code was not removed', { code: error.code ?? null });
 }
-const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'there';
-function welcomeText(name) { return `👋 Welcome to Yenebet, ${firstName(name)}!\n\nTelegram is connected to your account, so you'll get your updates here. Find homes directly from owners, with no brokers and no fees.\n\nYou can return to the app now.`; }
-function welcomeHtml(name) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Welcome to Yene Bet, ${escapeTelegramHtml(firstName(name))}!</h2><p>Your account is ready. Find homes and talk to owners directly, with no brokers and no fees.</p><p><a href="${CANONICAL_WEB}">Open Yene Bet</a></p></div>`; }
+async function telegramWelcome(chatId, name) {
+  const caption = telegramWelcomeCaption(name);
+  try { await telegramCall('sendPhoto', { chat_id: chatId, photo: WELCOME_IMAGE, caption }); }
+  catch { await telegramSendMessage(chatId, caption); }
+}
 // A welcome that cannot be delivered must never fail the sign-up itself.
 async function sendWelcome({ name, email, chatId }) {
   const deliveries = [];
-  if (email && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) deliveries.push(sendBrevoEmail(email, 'Welcome to Yene Bet', welcomeHtml(name)));
-  if (chatId && telegramConfigured()) deliveries.push(telegramSendMessage(chatId, welcomeText(name)));
+  if (email && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) deliveries.push(sendBrevoEmail(email, welcomeEmail(name)));
+  if (chatId && telegramConfigured()) deliveries.push(telegramWelcome(chatId, name));
   const results = await Promise.allSettled(deliveries);
   for (const result of results) if (result.status === 'rejected') console.error('Welcome delivery failed', { status: result.reason?.status ?? null });
 }
-function verificationHtml(code) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Verify your email</h2><p>Your Yene Bet verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${code}</p><p>This code expires in 10 minutes.</p></div>`; }
-function passwordResetHtml(link) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Reset your password</h2><p>Use the secure link below to reset your Yene Bet password.</p><p><a href="${link}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p></div>`; }
 function optionalUser(req, res, next) { const header = req.headers.authorization ?? ''; if (!header) return next(); return authenticate(req, res, (error) => { if (error) return next(); return next(); }); }
 
 /* ---------- what the Telegram bot needs from the owner workspace and the AI ---------- */

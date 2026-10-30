@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="197";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="198";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1442,6 +1442,7 @@ window.ybEn=function(el){
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
 /* v175 */
+(function(){ var add={"Explore":"ያስሱ","Homes for rent":"ለኪራይ ቤቶች","Homes for sale":"ለሽያጭ ቤቶች","How it works":"እንዴት ይሰራል","Get the verified badge":"የተረጋገጠ ምልክት ያግኙ","Home alerts on Telegram":"የቤት ማንቂያዎች በቴሌግራም","↑ Back to top":"↑ ወደ ላይ ተመለስ","Our admins and moderators check everything, and you get an answer in no time.":"አስተዳዳሪዎቻችንና አወያዮቻችን ሁሉንም ያረጋግጣሉ፣ ምላሽም ወዲያውኑ ያገኛሉ።"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 (function(){ var add={"Contact the admin":"አስተዳዳሪውን ያግኙ","Help":"እገዛ","Verified owner":"የተረጋገጠ ባለቤት","Verify with Fayda ID":"በፋይዳ መታወቂያ ያረጋግጡ","Being checked":"በመረጋገጥ ላይ","Not verified yet":"ገና አልተረጋገጠም","Verified":"ተረጋግጧል","Send again":"እንደገና ላክ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v173 */
 (function(){ var add={"Pinned on the map":"በካርታው ላይ የተመረጠ","Drag the red pin or tap your building if it is not exactly right.":"ትክክል ካልሆነ ቀዩን ምልክት ይጎትቱ ወይም ሕንፃዎን ይንኩ።","Finding the nearest street or building…":"ቅርብ መንገድ ወይም ሕንፃ በመፈለግ ላይ…","Check that the pin is on your building.":"ምልክቱ በሕንፃዎ ላይ መሆኑን ያረጋግጡ።","Finding the area…":"አካባቢውን በመፈለግ ላይ…"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
@@ -2104,12 +2105,33 @@ window.ybAskDone=clearOvl;
    origin, so parent.go(), parent.YB_USER, parent.HOMES ... are blocked and nothing happens after sign in/up.
    In that case write the page into the frame instead (it then shares this page's origin). Everywhere else: srcdoc, as before. */
 var SANDBOXED=false; try{ SANDBOXED=(window.origin==='null' && location.protocol!=='file:'); }catch(e){}
+/* the footer is the same on every page; who is looking decides which Explore links it shows, so it never repeats their header */
+function ybFootRole(d){ try{
+ var u=ybUserNow()||{}, k=guestNow()?'guest':((u.isAdmin||u.staff)?'staff':(ybIsOwner()?'owner':'renter'));
+ [].forEach.call(d.querySelectorAll('.ybfoot [data-role]'),function(a){ a.classList.toggle('on',(' '+a.getAttribute('data-role')+' ').indexOf(' '+k+' ')>-1); });
+ var x=d.querySelector('.ybfoot [data-foot="explore"]'); if(x) x.hidden=k==='staff';
+}catch(e){} }
+function ybInLanding(fn){ var moved=CUR!=='landing', n=0; if(moved) go('landing'); function again(){ var f=document.getElementById('f-landing'), d=f&&f.contentDocument; if((!d||!fn(d))&&++n<20) setTimeout(again,150); } if(moved) setTimeout(again,600); else again(); /* a frame cannot scroll until it is on screen */ }
+function ybFootAct(w,k){
+ if(k==='top') return w.scrollTo({top:0,behavior:'smooth'});
+ if(k==='rent'||k==='sale'){ window.SEARCH_PRESET={mode:k}; return go('search'); }
+ if(k==='verify') return window.ybVerifyOwner();
+ if(k==='how') return ybInLanding(function(d){ var s=d.getElementById('how'); if(s) s.scrollIntoView({behavior:'smooth'}); return s; });
+ if(k==='list') return ybInLanding(function(d){ var b=d.getElementById('listBtnF'); if(b) b.click(); return b; });
+}
+function ybFootWire(d,w){
+ ybFootRole(d); if(d.__ybFoot) return; d.__ybFoot=1;
+ var hit=function(e){ var a=e.target.closest&&e.target.closest('.ybfoot [data-fa]'); if(a){ e.preventDefault(); ybFootAct(w,a.getAttribute('data-fa')); } };
+ d.addEventListener('click',hit);
+ d.addEventListener('keydown',function(e){ if(e.key==='Enter'&&e.target.tagName!=='BUTTON') hit(e); });
+}
 function ybWireFrame(f){
  if(f.__ybWireBound)return;f.__ybWireBound=1;
  function wire(){ try{ var d=f.contentDocument,w=f.contentWindow;if(!d||!w)return;
    var help=d.querySelector('[data-footer="help"]');if(help){help.href='https://t.me/yeneebet';help.target='_blank';help.rel='noopener noreferrer';}
-   if(help&&!d.querySelector('[data-footer="support"]')){ var sp=help.cloneNode(true); sp.setAttribute('data-footer','support'); sp.removeAttribute('href'); sp.removeAttribute('target'); sp.removeAttribute('id'); var lb=sp.querySelector('span'); if(lb) lb.textContent='Contact the admin'; else sp.textContent='Contact the admin'; sp.addEventListener('click',function(e){ e.preventDefault(); window.ybSupport(); }); help.parentNode.insertBefore(sp,help.nextSibling); }
+   if(help&&!d.querySelector('[data-footer="support"]')){ var sp=help.cloneNode(true); sp.setAttribute('data-footer','support'); sp.removeAttribute('href'); sp.removeAttribute('target'); sp.removeAttribute('id'); var lb=sp.querySelector('span'); if(lb) lb.textContent='Contact the admin'; else sp.textContent='Contact the admin'; var si=sp.querySelector('svg'); if(si) si.innerHTML='<path d="M4 5h16v11H9l-5 4z"/>'; sp.addEventListener('click',function(e){ e.preventDefault(); window.ybSupport(); }); help.parentNode.insertBefore(sp,help.nextSibling); }
    [].forEach.call(d.querySelectorAll('[data-footer="safety"],[data-footer="terms"],[data-footer="privacy"],[data-footer="report"]'),function(a){ if(a.__ybPol) return; a.__ybPol=1; a.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); window.ybPolicy(a.getAttribute('data-footer')); },true); a.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); window.ybPolicy(a.getAttribute('data-footer')); } }); });
+   ybFootWire(d,w);
    var connect=d.querySelector('#pfTelegramConnect,[data-a="telegram-connect"]');if(connect&&!connect.__ybTelegramPopup){connect.__ybTelegramPopup=1;connect.addEventListener('click',function(){try{window.__YB_TELEGRAM_PENDING_POPUP=w.open('about:blank','_blank')}catch(e){window.__YB_TELEGRAM_PENDING_POPUP=null}},true);}
   }catch(e){} }
  f.addEventListener('load',wire);setTimeout(wire,0);
@@ -2171,6 +2193,7 @@ function go(r,noPush){ try{ if(window.ybSkHide) ybSkHide(r); }catch(e){}
   if(DOCTXT[r]==null){ ybDocLoad(r,function(){ go(r,noPush); }); return; }
   STARTED=1; CUR=r; clearOvl();
   var f=document.getElementById('f-'+r);
+  try{ if(f&&f.contentDocument) ybFootRole(f.contentDocument); }catch(e){}
   if(!loaded[r]||DYN[r]){ BG=(THEME==='dark'?BG_NIGHT:BG_DAY);ybLoad(f,DOCTXT[r].split('__BG__').join('"'+BG+'"').split('__BGL__').join('"'+BG_DAY+'"').replace('<html lang="en">','<html lang="'+LANG+'" data-theme="'+THEME+'" data-accent="'+ACCENT+'">').replace('</head>',function(){ return ybAccentTag()+'</head>'; })); loaded[r]=1; }
   KEYS.forEach(function(k){ document.getElementById('f-'+k).classList.toggle('on',k===r); });
   try{ ybRouteA11y(r,f); }catch(e){}
@@ -3329,7 +3352,7 @@ window.ybNote=function(msg,kind,ms){
   /* v168: the same problem twice in one visit: say who to contact (and keep it on screen longer) */
   var seen=bad&&window.ybIssue?window.ybIssue(text):0;
   if(seen>=2){ var am=window.LANG==='am', more=document.createElement('div'); more.style.cssText='margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18);font-weight:600;font-size:13px;line-height:1.5';
-   more.innerHTML=(am?'ይህ ችግር ካልተፈታ አስተዳዳሪውን ያግኙ፦ ':'If this keeps happening, contact the admin: ')+'<a href="https://t.me/yeneebet" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:800;text-decoration:underline">Telegram</a> · <a href="mailto:yenebet@gmail.com?subject='+encodeURIComponent('Problem on Yenebet: '+text.slice(0,80))+'" style="color:inherit;font-weight:800;text-decoration:underline">'+(am?'ኢሜይል':'Email')+'</a>';
+   more.innerHTML=(am?'ይህ ችግር ካልተፈታ አስተዳዳሪውን ያግኙ፦ ':'If this keeps happening, contact the admin: ')+'<a href="https://t.me/yeneebet" target="_blank" rel="noopener noreferrer" style="color:inherit;font-weight:800;text-decoration:underline">Telegram</a> · <a href="mailto:betfinderr@gmail.com?subject='+encodeURIComponent('Problem on Yenebet: '+text.slice(0,80))+'" style="color:inherit;font-weight:800;text-decoration:underline">'+(am?'ኢሜይል':'Email')+'</a>';
    b.appendChild(more); ms=Math.max(ms||0,12000); }
   b.appendChild(close); document.body.appendChild(b); setTimeout(function(){ try{ b.remove(); }catch(e){} },ms||5200);
  }catch(e){}
@@ -3416,7 +3439,7 @@ window.ybSupport=function(){
   +'<div data-list style="display:flex;flex-direction:column;gap:8px;min-height:120px;max-height:46vh;overflow:auto;padding:10px;border-radius:16px;background:rgba(128,128,128,.08)"><div style="opacity:.7">'+ybT('Loading…','በመጫን ላይ…')+'</div></div>'
   +'<textarea data-msg rows="3" maxlength="2000" placeholder="'+ybT('Write your message','መልዕክትዎን ይጻፉ')+'" style="'+YB_IN+';margin-top:12px;resize:vertical"></textarea>'
   +'<div data-err role="alert" style="margin-top:8px;color:#D64545;font-weight:700;font-size:13.5px"></div>'
-  +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"><button type="button" data-send style="'+YB_BTNP+'">'+ybT('Send','ላክ')+'</button><a href="https://t.me/yeneebet" target="_blank" rel="noopener noreferrer" style="'+YB_BTN+'">Telegram</a><a href="mailto:yenebet@gmail.com" style="'+YB_BTN+'">'+ybT('Email','ኢሜይል')+'</a></div>';
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px"><button type="button" data-send style="'+YB_BTNP+'">'+ybT('Send','ላክ')+'</button><a href="https://t.me/yeneebet" target="_blank" rel="noopener noreferrer" style="'+YB_BTN+'">Telegram</a><a href="mailto:betfinderr@gmail.com" style="'+YB_BTN+'">'+ybT('Email','ኢሜይል')+'</a></div>';
  var list=b.querySelector('[data-list]'), msg=b.querySelector('[data-msg]'), err=b.querySelector('[data-err]');
  function paint(r){ var items=(r&&r.items)||[];
   if(r&&r.available===false){ list.innerHTML='<div style="opacity:.75">'+ybT('Messages open after the next server update. Until then, write to us on Telegram or by email below.','መልዕክቶች ከሚቀጥለው ዝመና በኋላ ይከፈታሉ። እስከዚያው በቴሌግራም ወይም በኢሜይል ይጻፉልን።')+'</div>'; return; }
@@ -3504,7 +3527,7 @@ window.ybPolicy=function(key){
   var rb=function(bot){ return render(T('If a listing looks fake, asks for money before a viewing, is posted by a broker, or is already rented or sold, tell us. Our team checks every report and can hide the listing.\n\n# On the website\n• Open the home and tap Report listing, below the title.\n\n# On Telegram\n• Tap ⚠️ Report under any home the Yenebet bot sends you, or under a post in the Yenebet channel.\n• Or send /report followed by the listing number to the bot, for example /report 125. The number is at the end of the link (…#listing/125).\n\n# Do not pay\nUntil you have seen the home and met the owner, do not pay anything.','ዝርዝሩ ሐሰተኛ ከመሰለ፣ ከጉብኝት በፊት ገንዘብ ከጠየቀ፣ በደላላ ከተለጠፈ ወይም አስቀድሞ ከተከራየ ወይም ከተሸጠ ያሳውቁን። ቡድናችን እያንዳንዱን ሪፖርት ያጣራል፤ ዝርዝሩንም ሊደብቅ ይችላል።\n\n# በድረ ገጹ\n• ቤቱን ይክፈቱና ከርዕሱ በታች ያለውን ዝርዝር ሪፖርት አድርግ ይንኩ።\n\n# በቴሌግራም\n• የየኔቤት ቦት በሚልክልዎ ቤት ወይም በቻናሉ ልጥፍ ስር ያለውን ⚠️ ሪፖርት ይንኩ።\n• ወይም ለቦቱ /report ብለው የዝርዝሩን ቁጥር ይላኩ፤ ለምሳሌ /report 125።\n\n# አይክፈሉ\nቤቱን ሳያዩና ባለቤቱን ሳያገኙ ምንም አይክፈሉ።'))+(bot?'<p style="margin-top:14px"><a href="'+E(bot)+'" target="_blank" rel="noopener noreferrer" style="'+btn+';background:#229ED9;border-color:#229ED9;color:#fff">'+T('Open the Yenebet bot','የየኔቤት ቦትን ክፈት')+'</a></p>':''); };
   $('ybPolB').innerHTML=rb(null);
   load.then(function(p){ if(p&&p.botUrl&&$('ybPolB')) $('ybPolB').innerHTML=rb(p.botUrl); },function(){});
-  $('ybPolF').innerHTML=others()+'<a href="mailto:yenebet@gmail.com?subject=Report%20a%20listing" style="'+btn+'">'+T('Email us','ኢሜይል ይላኩ')+'</a>';
+  $('ybPolF').innerHTML=others()+'<a href="mailto:betfinderr@gmail.com?subject=Report%20a%20listing" style="'+btn+'">'+T('Email us','ኢሜይል ይላኩ')+'</a>';
   return;
  }
  $('ybPolT').textContent=NAMES[key]||'';

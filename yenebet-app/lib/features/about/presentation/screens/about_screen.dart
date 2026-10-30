@@ -35,7 +35,7 @@ class AboutScreen extends StatelessWidget {
                       icon: Icons.person_outline, label: 'Nathan Feyisa'),
                   const _ContactRow(
                       icon: Icons.email_outlined,
-                      label: 'nathanfeyisa6@gmail.com'),
+                      label: 'betfinderr@gmail.com'),
                   const _ContactRow(
                       icon: Icons.send_outlined, label: 'Telegram: @abiinatt'),
                   const _ContactRow(

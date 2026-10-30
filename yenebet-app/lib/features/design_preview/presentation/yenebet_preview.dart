@@ -3256,7 +3256,7 @@ class _ProfS extends State<ProfileScreen> {
           gap(14),
           row(Icons.phone_outlined, 'PHONE', '0921990808'),
           gap(14),
-          row(Icons.mail_outline, 'EMAIL', 'nathanfeyisa6@gmail.com')
+          row(Icons.mail_outline, 'EMAIL', 'betfinderr@gmail.com')
         ])));
 
     final location = Rise(
@@ -3515,7 +3515,7 @@ class _ProfS extends State<ProfileScreen> {
                     fld('NAME', 'Nathan'),
                     fld("FATHER'S NAME (OPTIONAL)", 'Feyisa'),
                     fld('PHONE', '0921990808', TextInputType.phone),
-                    fld('EMAIL', 'nathanfeyisa6@gmail.com',
+                    fld('EMAIL', 'betfinderr@gmail.com',
                         TextInputType.emailAddress),
                     const Spacer(),
                     Row(children: [

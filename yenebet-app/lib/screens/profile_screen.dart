@@ -46,7 +46,7 @@ class ProfileScreen extends StatefulWidget {
       fullName: 'Nathan Feyisa',
       fatherName: 'Feyisa',
       phoneNumber: '0921990808',
-      email: 'nathanfeyisa6@gmail.com',
+      email: 'betfinderr@gmail.com',
     ),
     this.userRole = 'Renter',
     this.location = 'Bole, Addis Ababa',

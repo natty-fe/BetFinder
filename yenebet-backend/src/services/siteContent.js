@@ -94,7 +94,7 @@ Reviews must be honest and about a real experience. Yenebet may hide or remove l
 Yenebet checks reports and verifies owners, but cannot guarantee every listing or every person. Always view the home and check the documents before you pay. As far as the law allows, Yenebet is not liable for losses that come from agreements between users.
 
 # 8. Changes and contact
-We may update these terms and will tell you in the app when we do. These terms follow the laws of the Federal Democratic Republic of Ethiopia. Questions: yenebet@gmail.com`,
+We may update these terms and will tell you in the app when we do. These terms follow the laws of the Federal Democratic Republic of Ethiopia. Questions: betfinderr@gmail.com`,
     am: `መጨረሻ የተሻሻለው ጥቅምት 2019 ዓ.ም.
 
 # 1. የኔቤት ምንድን ነው
@@ -126,7 +126,7 @@ We may update these terms and will tell you in the app when we do. These terms f
 የኔቤት ሪፖርቶችን ያጣራል፣ ባለቤቶችንም ያረጋግጣል፤ ሆኖም እያንዳንዱን ዝርዝር ወይም ሰው ዋስትና መስጠት አይችልም። ከመክፈልዎ በፊት ሁልጊዜ ቤቱን ይመልከቱ፣ ሰነዶቹንም ያረጋግጡ። ሕጉ በሚፈቅደው መጠን የኔቤት በተጠቃሚዎች መካከል ከሚደረጉ ስምምነቶች ለሚመጣ ኪሳራ ኃላፊ አይደለም።
 
 # 8. ለውጦችና አድራሻ
-እነዚህን ውሎች ልናሻሽል እንችላለን፤ ስናሻሽል በመተግበሪያው እናሳውቅዎታለን። እነዚህ ውሎች የኢትዮጵያ ፌዴራላዊ ዴሞክራሲያዊ ሪፐብሊክን ሕግ ይከተላሉ። ጥያቄ ካለዎት፦ yenebet@gmail.com`,
+እነዚህን ውሎች ልናሻሽል እንችላለን፤ ስናሻሽል በመተግበሪያው እናሳውቅዎታለን። እነዚህ ውሎች የኢትዮጵያ ፌዴራላዊ ዴሞክራሲያዊ ሪፐብሊክን ሕግ ይከተላሉ። ጥያቄ ካለዎት፦ betfinderr@gmail.com`,
   },
   privacy: {
     en: `Last updated 29 October 2026
@@ -158,7 +158,7 @@ We may update these terms and will tell you in the app when we do. These terms f
 Connections are encrypted and access to data is limited to what is needed. No system is perfect, so use a strong password and do not share it.
 
 # Contact
-Questions or requests: yenebet@gmail.com`,
+Questions or requests: betfinderr@gmail.com`,
     am: `መጨረሻ የተሻሻለው ጥቅምት 2019 ዓ.ም.
 
 # የምንሰበስበው
@@ -188,7 +188,7 @@ Questions or requests: yenebet@gmail.com`,
 ግንኙነቶች ተመስጥረዋል፤ የመረጃ ተደራሽነትም በሚያስፈልገው ብቻ የተገደበ ነው። ምንም ሥርዓት ፍጹም ስላልሆነ ጠንካራ የይለፍ ቃል ይጠቀሙ፤ ለማንም አያጋሩ።
 
 # አድራሻ
-ጥያቄ ወይም ማመልከቻ ካለዎት፦ yenebet@gmail.com`,
+ጥያቄ ወይም ማመልከቻ ካለዎት፦ betfinderr@gmail.com`,
   },
 };
 
