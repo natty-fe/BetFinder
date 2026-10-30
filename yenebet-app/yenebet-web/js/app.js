@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="185";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="186";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -275,7 +275,7 @@ var HEART='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="c
 function cardHTML(h){
   var fav=FAVS.indexOf(h.id)>-1, g=GR[h.g];
   var pbg='background:'+YB_PH_BG;
-  if(h.thumb) pbg='background:url("'+String(h.thumb).replace(/["\\()]/g,'')+'") center/cover no-repeat #cfd8dc';
+  if(h.thumb) pbg="background:url('"+String(h.thumb).replace(/["'\()]/g,'')+"') center/cover no-repeat #cfd8dc";
   var ph='<div class="ph" style="'+pbg+'">'+(h.thumb?'':'<span class="yb-phn" style="position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);font:700 12px/1.2 Manrope,sans-serif;letter-spacing:.04em;pointer-events:none">'+YB_PH_ICON+'Photo coming soon</span>')+(h.nophoto?'':'<span class="tag">'+ybEsc(h.tag)+'</span>');
   return '<article class="card" data-id="'+ybEsc(h.id)+'">'+ph+'<button class="heart" data-heart="'+ybEsc(h.id)+'" aria-label="'+(fav?'Remove from':'Save to')+' favorites" aria-pressed="'+fav+'">'+HEART+'</button></div><div class="body"><div class="price">ETB '+h.price.toLocaleString('en-US')+(h.mode==='rent'?' <span>/ month</span>':'')+'</div><div class="ttl">'+ybEsc(h.title)+(h.owner&&h.owner.verified?' '+YB_VBADGE:'')+'</div><div class="loc">'+ybEsc(h.loc)+'</div><div class="stats"><span>'+ybEsc(h.bd)+' bd</span><span>'+ybEsc(h.ba)+' ba</span><span>'+ybEsc(h.m2)+' m²</span></div>'+ybMeta(h)+'</div></article>';
 }
