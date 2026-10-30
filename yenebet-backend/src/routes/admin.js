@@ -236,7 +236,7 @@ adminRouter.get('/users', async (req, res, next) => {
       const a = au.get(p.id);
       const banned = a?.banned_until && Date.parse(a.banned_until) > Date.now();
       return { id: p.id, name: p.full_name || 'No name', email: p.contact_email || a?.email || '', phone: p.phone_number || '', role: p.role, mode: p.active_role, created: p.created_at,
-        lastSeen: a?.last_sign_in_at || null, providers: a?.app_metadata?.providers || [], suspended: Boolean(banned), verified: verified.get(p.id) || false, listings: counts.get(p.id) || { all: 0, live: 0 }, self: p.id === req.user.id };
+        lastSeen: a?.last_sign_in_at || null, providers: a?.app_metadata?.providers || [], suspended: Boolean(banned), suspendedUntil: banned && Date.parse(a.banned_until) - Date.now() < 50 * 365 * 86400000 ? a.banned_until : null, verified: verified.get(p.id) || false, listings: counts.get(p.id) || { all: 0, live: 0 }, self: p.id === req.user.id };
     });
     if (filter === 'suspended') items = items.filter((u) => u.suspended);
     res.json({ items });
@@ -253,13 +253,14 @@ adminRouter.post('/users/:id/verify', async (req, res, next) => {
 });
 adminRouter.post('/users/:id/suspend', async (req, res, next) => {
   try {
-    const body = parse(z.object({ suspended: z.boolean(), reason: z.string().trim().max(300).optional() }), req.body, res); if (!body) return;
+    const body = parse(z.object({ suspended: z.boolean(), reason: z.string().trim().max(300).optional(), hours: z.number().int().min(1).max(8760).nullable().optional() }), req.body, res); if (!body) return;
     if (req.params.id === req.user.id) return fail(res, 400, 'You cannot suspend your own account.', 'self');
     const { data: target, error } = await supabaseAdmin.from('profiles').select('role').eq('id', req.params.id).maybeSingle();
     if (error) throw error;
     if (!target) return fail(res, 404, 'User not found.', 'not_found');
     if (target.role === 'admin') return fail(res, 400, 'Admins cannot be suspended here.', 'admin');
-    const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(req.params.id, { ban_duration: body.suspended ? '876000h' : 'none' });
+    // a set time (1 day, 1 week ...) or until an admin restores it
+    const { error: banError } = await supabaseAdmin.auth.admin.updateUserById(req.params.id, { ban_duration: body.suspended ? `${body.hours || 876000}h` : 'none' });
     if (banError) throw banError;
     // a suspended owner's listings go offline; they come back when the account is restored
     const { data: rows } = await supabaseAdmin.from('yenebet_listings').select('*').eq('owner_id', req.params.id).is('deleted_at', null);
@@ -267,12 +268,56 @@ adminRouter.post('/users/:id/suspend', async (req, res, next) => {
       if (body.suspended && !row.state?.adminHidden) await moderateListing(row, 'hide', 'Account suspended');
       if (!body.suspended && row.state?.adminReason === 'Account suspended') await moderateListing(row, 'restore');
     }
-    await logAction(req, body.suspended ? 'suspend_user' : 'restore_user', 'user', req.params.id, { reason: body.reason || '' });
-    res.json({ ok: true });
+    const until = body.suspended && body.hours ? new Date(Date.now() + body.hours * 3600000) : null;
+    if (body.suspended) await telegramToUser(req.params.id, `⛔ <b>Your Yenebet account is suspended</b>\n${until ? `Until ${until.toLocaleString('en-GB', { timeZone: 'Africa/Addis_Ababa', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} (Addis Ababa time).` : 'Until the Yenebet team restores it.'}${body.reason ? `\nReason: ${body.reason.replace(/[<>&]/g, '')}` : ''}\nQuestions: yenebet@gmail.com`).catch(() => {});
+    else await notify(req.params.id, { type: 'account_restored', title: 'Your account is active again', body: 'You can sign in and use Yenebet as usual. Your listings are back online.' }).catch(() => {});
+    await logAction(req, body.suspended ? 'suspend_user' : 'restore_user', 'user', req.params.id, { reason: body.reason || '', until: until ? until.toISOString() : 'until restored' });
+    res.json({ ok: true, until: until ? until.toISOString() : null });
   } catch (error) { next(error); }
 });
 
 /* ---------- listings ---------- */
+/* ---------- remove an account completely ---------- */
+adminRouter.post('/users/:id/delete', async (req, res, next) => {
+  try {
+    const body = parse(z.object({ confirm: z.literal('DELETE'), reason: z.string().trim().max(300).optional() }), req.body, res); if (!body) return;
+    if (req.params.id === req.user.id) return fail(res, 400, 'You cannot remove your own account here.', 'self');
+    const { data: target, error } = await supabaseAdmin.from('profiles').select('role,full_name,contact_email').eq('id', req.params.id).maybeSingle();
+    if (error) throw error;
+    if (!target) return fail(res, 404, 'User not found.', 'not_found');
+    if (target.role === 'admin') return fail(res, 400, 'Remove their admin rights first (npm run make-admin -- email --remove).', 'admin');
+    // their homes come off Yenebet and the Telegram channel first
+    const { data: rows } = await supabaseAdmin.from('yenebet_listings').select('*').eq('owner_id', req.params.id).is('deleted_at', null);
+    for (const row of rows ?? []) await moderateListing(row, 'delete', 'Account removed').catch(() => {});
+    // private ID photos they sent for verification
+    const { data: folders } = await supabaseAdmin.storage.from('verification').list(req.params.id).catch(() => ({ data: [] }));
+    for (const f of folders ?? []) {
+      const { data: files } = await supabaseAdmin.storage.from('verification').list(`${req.params.id}/${f.name}`);
+      if (files?.length) await supabaseAdmin.storage.from('verification').remove(files.map((x) => `${req.params.id}/${f.name}/${x.name}`)).catch(() => {});
+    }
+    await logAction(req, 'delete_user', 'user', req.params.id, { name: target.full_name || '', email: target.contact_email || '', reason: body.reason || '', listings: (rows ?? []).length });
+    const { error: delError } = await supabaseAdmin.auth.admin.deleteUser(req.params.id);
+    if (delError) throw delError;
+    res.json({ ok: true, listings: (rows ?? []).length });
+  } catch (error) { next(error); }
+});
+
+/** Daily: accounts whose time-limited suspension has ended get their listings back. */
+export async function liftExpiredSuspensions() {
+  const { data: rows, error } = await supabaseAdmin.from('yenebet_listings').select('*').eq('state->>adminReason', 'Account suspended').is('deleted_at', null).limit(500);
+  if (error) throw error;
+  const owners = [...new Set((rows ?? []).map((r) => r.owner_id))];
+  let restored = 0;
+  for (const id of owners) {
+    const { data } = await supabaseAdmin.auth.admin.getUserById(id);
+    const until = data?.user?.banned_until ? Date.parse(data.user.banned_until) : 0;
+    if (until && until > Date.now()) continue;
+    for (const row of rows.filter((r) => r.owner_id === id)) { await moderateListing(row, 'restore').catch(() => {}); restored += 1; }
+    await notify(id, { type: 'account_restored', title: 'Your account is active again', body: 'Your suspension has ended. Your listings are back online.' }).catch(() => {});
+  }
+  return restored;
+}
+
 adminRouter.get('/listings', async (req, res, next) => {
   try {
     const filter = String(req.query.filter || 'all');

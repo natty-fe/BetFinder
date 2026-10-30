@@ -77,7 +77,16 @@ html .side .yb-brand{display:flex;flex-direction:row-reverse;justify-content:fle
  html body .chat.chx #list{max-height:none}
 }
 @media (max-width:520px){.ch-c{padding:10px 12px 12px;gap:8px}.ch-ib{width:42px;height:42px}#mic,#send{width:46px;height:46px}.ch-in{padding:0 14px}}
-</style><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"></head><body>
+</style><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><style id="yb-chat-v180">
+/* one clean message box: the pill is the field; the text input inside has no box of its own */
+html body .ch-in{min-height:52px!important;padding:0 18px!important;border-radius:999px!important;background:var(--s2,rgba(255,255,255,.06))!important;border:1px solid var(--bd)!important;box-shadow:none!important;transition:border-color .2s ease,box-shadow .2s ease!important}
+html body .ch-in:focus-within{border-color:rgba(var(--acr),.75)!important;box-shadow:0 0 0 4px rgba(var(--acr),.16)!important}
+html body .ch-in .inp,html body .ch-in input{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;min-height:50px!important;padding:0!important;font-size:15px!important;width:100%}
+html body .ch-in .inp:focus-visible,html body .ch-in input:focus-visible{outline:none!important}
+html body .ch-c{gap:10px!important;align-items:center!important}
+html body #send,html body #mic{width:50px!important;height:50px!important;border-radius:50%!important;flex:none}
+html body #send{background:var(--ac)!important;color:var(--onac,#fff)!important;border:0!important;box-shadow:0 8px 20px -10px rgba(var(--acr),.9)}
+</style></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -128,7 +137,7 @@ html .side .yb-brand{display:flex;flex-direction:row-reverse;justify-content:fle
 <section class="ch-t">
 <div id="hd"></div>
 <div id="msgs"></div>
-<div class="ch-c"><input type="file" id="fi" multiple hidden><button id="att" type="button" class="ch-ib" aria-label="Attach a file" title="Attach a file"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"></path></svg></button><label class="ch-in" id="cin"><input class="inp" id="mi" placeholder="Write a message" autocomplete="off"></label><div class="ch-rec" id="rec" hidden><button id="rcx" type="button" class="ch-ib" aria-label="Cancel recording" title="Cancel recording"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg></button><i class="rd"></i><span id="rt">0:00</span><span class="rw">Recording…</span></div><button id="mic" type="button" aria-label="Record a voice message" title="Record a voice message"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4"></path></svg></button><button id="send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4z"></path></svg></button></div>
+<div class="ch-c"><input type="file" id="fi" accept="image/jpeg,image/png,image/webp,image/*" multiple hidden><button id="att" type="button" class="ch-ib" aria-label="Attach a file" title="Attach a file"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"></path></svg></button><label class="ch-in" id="cin"><input class="inp" id="mi" placeholder="Write a message" autocomplete="off"></label><div class="ch-rec" id="rec" hidden><button id="rcx" type="button" class="ch-ib" aria-label="Cancel recording" title="Cancel recording"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg></button><i class="rd"></i><span id="rt">0:00</span><span class="rw">Recording…</span></div><button id="mic" type="button" aria-label="Record a voice message" title="Record a voice message"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v4"></path></svg></button><button id="send" aria-label="Send"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><path d="M22 2l-7 20-4-9-9-4z"></path></svg></button></div>
 </section>
 </div>
 </main>
@@ -223,13 +232,32 @@ function typing(on){var m=document.getElementById('msgs'),e=document.getElementB
  if(e)return; e=document.createElement('div'); e.id='ty'; e.className='b th ty'; e.innerHTML='<i></i><i></i><i></i>'; m.appendChild(e); m.scrollTop=m.scrollHeight}
 function post(msg,reply){
  if(LIVE){
-  var c0=C[cur]; if(!c0||msg.files||msg.voice) return;
-  parent.YB_LIVE.send(c0,msg.t).then(function(){ thread(); },function(e){ toast((e&&e.message)||'Your message was not sent. Try again.'); var inp=document.getElementById('mi'); if(inp&&!inp.value){ inp.value=msg.t; sync(); } });
+  var c0=C[cur]; if(!c0) return;
+  if(msg.files||msg.voice){ sendMedia(c0,msg); return; }
+  /* v180: show it at once; the server confirms in the background */
+  var temp={me:1,t:msg.t,time:msg.time||new Date().toTimeString().slice(0,5),ts:Date.now(),pending:true}; c0.msgs.push(temp); thread();
+  var drop=function(){ var k=c0.msgs.indexOf(temp); if(k>-1) c0.msgs.splice(k,1); };
+  parent.YB_LIVE.send(c0,msg.t).then(function(){ drop(); thread(); },function(e){ drop(); thread(); toast((e&&e.message)||'Your message was not sent. Try again.'); var inp=document.getElementById('mi'); if(inp&&!inp.value){ inp.value=msg.t; sync(); } });
   return;
  }
  var c=C[cur],k=cur; msg.me=1; msg.time=now(); c.msgs.push(msg); thread();
  setTimeout(function(){ if(k===cur) typing(true) },350);
  setTimeout(function(){C[k].msgs.push({me:0,t:reply||'Thanks for your message! I will get back to you shortly.',time:now()}); if(k===cur){typing(false);thread()} else{C[k].unread=1;list()}},1800)}
+/* v181: photos (made smaller first) and voice messages, shown at once and confirmed by the server */
+function blobOf(url){ return fetch(url).then(function(r){ return r.blob(); }); }
+function dataOf(blob){ return new Promise(function(ok,bad){ var r=new FileReader(); r.onload=function(){ ok(r.result); }; r.onerror=bad; r.readAsDataURL(blob); }); }
+function sendMedia(c0,msg){
+ var jobs=[];
+ if(msg.voice){ jobs.push({kind:'voice',temp:{me:1,voice:msg.voice,time:new Date().toTimeString().slice(0,5),ts:Date.now(),pending:true},prep:function(){ return blobOf(msg.voice.url).then(function(b){ if(b.size>3100000) throw new Error('That recording is too long. Keep it under about 3 minutes.'); return dataOf(b); }); },ms:msg.voice.ms}); }
+ if(msg.files){ var imgs=msg.files.filter(function(f){ return /^image\//.test(f.type); });
+  if(imgs.length<msg.files.length) toast('Only photos can be sent in chat.');
+  imgs.forEach(function(f){ jobs.push({kind:'photo',temp:{me:1,files:[f],time:new Date().toTimeString().slice(0,5),ts:Date.now(),pending:true},prep:function(){ return blobOf(f.url).then(function(b){ return parent.ybShrink?parent.ybShrink(b,1600):dataOf(b); }); }}); }); }
+ jobs.forEach(function(j){ c0.msgs.push(j.temp); }); if(jobs.length) thread();
+ jobs.forEach(function(j){
+  var drop=function(){ var k=c0.msgs.indexOf(j.temp); if(k>-1) c0.msgs.splice(k,1); };
+  j.prep().then(function(data){ return parent.YB_LIVE.sendMedia(c0,j.kind,data,j.ms); }).then(function(){ drop(); thread(); },function(e){ drop(); thread(); toast((e&&e.message)||(j.kind==='photo'?'The photo was not sent. Try again.':'The voice message was not sent. Try again.')); });
+ });
+}
 function send(){
  if(REC){ stopRec(true); return }
  var i=document.getElementById('mi'),v=i.value.trim(); if(!v)return; i.value=''; sync(); post({t:v})}
@@ -279,9 +307,8 @@ window.ybLiveRefresh=function(){
  thread(); if(t&&t.value!==v) t.value=v;
 };
 try{ var __pf=parent.YB_PREFILL; if(__pf){ parent.YB_PREFILL=''; var __mi=document.getElementById('mi'); if(__mi){ __mi.value=__pf; sync(); try{ __mi.focus(); }catch(e){} } } }catch(e){}
-if(LIVE){ /* the contract has text messages only: no attachments or voice notes yet */
- ['att','mic'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; });
-}
+/* v182: photos and voice messages work in live mode too (other files are refused) */
+var __att=document.getElementById('att'); if(__att){ __att.setAttribute('aria-label','Send a photo'); __att.title='Send a photo'; }
 thread(); __sig=C.map(function(c){ return c.id+':'+c.msgs.length+':'+(c.unread||0); }).join('|');
 </script><script>try{parent.ybAttach&&parent.ybAttach(window)}catch(e){}</script><link rel="stylesheet" href="css/c3.css?v=111"><link rel="stylesheet" href="css/c26.css?v=111"><script>(function(){try{parent.ybAttach&&parent.ybAttach(window);}catch(e){}})();</script><link rel="stylesheet" href="css/c14.css?v=111"><link rel="stylesheet" href="css/c16.css?v=111">
 <script>

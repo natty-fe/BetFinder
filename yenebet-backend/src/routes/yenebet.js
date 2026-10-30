@@ -11,6 +11,7 @@ import { sessionClient, supabaseAdmin } from '../config/supabaseAdmin.js';
 import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { createReport, getPolicy } from '../services/siteContent.js';
 import { recordIncident } from '../services/incidents.js';
+import { liftExpiredSuspensions } from './admin.js';
 import { myVerification, submitVerification, supportSend, supportThread, supportUnread } from '../services/trust.js';
 import { aiChat, aiConfigured } from '../services/ai.js';
 import { homesNear, marketContext, ownerContext, renterFocus } from '../services/aiData.js';
@@ -74,7 +75,8 @@ function parse(schema, value, res) {
   return result.data;
 }
 function requireOwner(req, res) {
-  if (!['owner', 'admin'].includes(req.user.role) || req.user.activeRole !== 'seller') {
+  // admin accounts are admin only: they never use owner mode
+  if (req.user.role !== 'owner' || req.user.activeRole !== 'seller') {
     fail(res, 403, 'Owner mode is required.', 'forbidden');
     return false;
   }
@@ -115,7 +117,7 @@ async function webUser(id) {
     email: profile.contact_email || metadata.contact_email || authResult.user?.email || metadata.email || '',
     emailVerified: profile.contact_email_verified !== false,
     phone: profile.phone_number || authResult.user?.phone || metadata.phone || '',
-    role: profile.active_role
+    role: profile.role === 'admin' ? 'Renter' : profile.active_role
       ? (profile.active_role === 'seller' ? 'Owner' : 'Renter')
       : roleToWeb(profile.role),
     loc: metadata.loc || null,
@@ -488,6 +490,8 @@ yenebetRouter.patch('/me', async (req, res, next) => {
     const update = {};
     if (body.fullName) update.full_name = body.fullName;
     if (body.role === 'Owner') {
+      const { data: me } = await supabaseAdmin.from('profiles').select('role').eq('id', req.user.id).maybeSingle();
+      if (me?.role === 'admin') return fail(res, 403, 'Admin accounts are for running Yenebet, not for listing homes. Use a separate account to list a property.', 'admin_only');
       // admins keep their admin role when they switch to owner mode
       const { error: roleError } = await supabaseAdmin.from('profiles').update({ role: 'owner' }).eq('id', req.user.id).neq('role', 'admin');
       if (roleError) throw roleError;
@@ -835,6 +839,8 @@ yenebetRouter.get('/cron/owner-reminders', async (req, res, next) => {
       await postWeeklyDigest(week).catch((digestError) => console.error('[telegram] digest failed', { message: digestError?.message }));
       sent += await sendWeeklyOwnerSummaries(week, states ?? []).catch(() => 0);
     }
+    // time-limited suspensions that have ended: listings come back
+    await liftExpiredSuspensions().catch((e) => console.error('[cron] lifting suspensions failed', { message: e?.message }));
     // Deleted listings can be restored for 30 days, then they are removed for good.
     const { error: purgeError } = await supabaseAdmin.from('yenebet_listings').delete().lt('deleted_at', new Date(Date.now() - 30 * DAY_MS).toISOString());
     if (purgeError) throw purgeError;
@@ -870,17 +876,76 @@ yenebetRouter.get('/chat/threads', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+/* ---------- photos and voice messages in chat ----------
+   Files live in a PRIVATE bucket, one folder per conversation. A message stores
+   only a short code ([[att:photo:path]] or [[att:voice:path:ms]]); each time the
+   conversation is opened, its two people get links that work for one hour. */
+const CHAT_BUCKET = 'chat-files';
+const ATT_RE = /^\[\[att:(photo|voice):([A-Za-z0-9/_.-]+)(?::(\d+))?\]\]$/;
+let chatBucketReady = false;
+async function ensureChatBucket() {
+  if (chatBucketReady) return;
+  const { data } = await supabaseAdmin.storage.getBucket(CHAT_BUCKET);
+  if (!data) {
+    const { error } = await supabaseAdmin.storage.createBucket(CHAT_BUCKET, { public: false, fileSizeLimit: 5 * 1024 * 1024 });
+    if (error && !/exist/i.test(error.message || '')) throw error;
+  }
+  chatBucketReady = true;
+}
+const attachmentPreview = (body) => { const m = ATT_RE.exec(body || ''); return m ? (m[1] === 'photo' ? '📷 Photo' : '🎤 Voice message') : body; };
+async function messagesOut(threadId, rows) {
+  const paths = [];
+  for (const r of rows) { const m = ATT_RE.exec(r.body || ''); if (m && m[2].startsWith(`${threadId}/`)) paths.push(m[2]); }
+  const signed = new Map();
+  if (paths.length) {
+    const { data } = await supabaseAdmin.storage.from(CHAT_BUCKET).createSignedUrls(paths, 3600);
+    for (const s of data ?? []) if (s.signedUrl) signed.set(s.path, s.signedUrl);
+  }
+  return rows.map((message) => {
+    const base = { id: message.id, from: message.sender_id, text: message.body, ts: ms(message.created_at) };
+    const m = ATT_RE.exec(message.body || '');
+    if (!m) return base;
+    // only files inside this conversation's own folder are ever linked
+    const url = m[2].startsWith(`${threadId}/`) ? signed.get(m[2]) || '' : '';
+    return { ...base, text: '', attachment: { kind: m[1], url, ms: Number(m[3]) || 0 } };
+  });
+}
+const AUDIO = /^data:(audio\/(?:webm|ogg|mp4|mpeg|wav|x-m4a|aac))(?:;[a-z0-9=.,+-]*)*;base64,([A-Za-z0-9+/=]+)$/i;
+const PHOTO = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+
 yenebetRouter.get('/chat/threads/:id/messages', async (req, res, next) => {
   try {
     if (!(await threadForUser(req.params.id, req.user.id))) return fail(res, 404, 'Conversation not found.', 'not_found');
     const { data, error } = await supabaseAdmin.from('yenebet_chat_messages').select('*').eq('thread_id', req.params.id).order('created_at');
     if (error) throw error;
-    res.json({ items: (data ?? []).map((message) => ({ id: message.id, from: message.sender_id, text: message.body, ts: ms(message.created_at) })), nextCursor: null });
+    res.json({ items: await messagesOut(req.params.id, data ?? []), nextCursor: null });
+  } catch (error) { next(error); }
+});
+yenebetRouter.post('/chat/threads/:id/attachments', async (req, res, next) => {
+  try {
+    const body = parse(z.object({ kind: z.enum(['photo', 'voice']), data: z.string().max(4400000), ms: z.number().int().min(300).max(300000).optional() }), req.body, res); if (!body) return;
+    if (!(await threadForUser(req.params.id, req.user.id))) return fail(res, 404, 'Conversation not found.', 'not_found');
+    const m = (body.kind === 'photo' ? PHOTO : AUDIO).exec(body.data);
+    if (!m) return fail(res, 400, body.kind === 'photo' ? 'Only photos can be sent (JPEG, PNG or WebP).' : 'That recording could not be read. Please try again.', 'invalid_file');
+    const buffer = Buffer.from(m[2], 'base64');
+    if (!buffer.length || buffer.length > 3200000) return fail(res, 400, body.kind === 'photo' ? 'That photo is too large.' : 'That recording is too long. Keep it under 5 minutes.', 'too_large');
+    if (body.kind === 'photo' && !IMAGE_MAGIC[m[1]].every((b, i) => buffer[i] === b)) return fail(res, 400, 'Only photos can be sent (JPEG, PNG or WebP).', 'invalid_file');
+    const type = m[1].toLowerCase();
+    const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'audio/wav': 'wav' }[type] || 'bin';
+    await ensureChatBucket();
+    const path = `${req.params.id}/${crypto.randomUUID()}.${ext}`;
+    const { error: upError } = await supabaseAdmin.storage.from(CHAT_BUCKET).upload(path, buffer, { contentType: type, upsert: false });
+    if (upError) throw upError;
+    const code = `[[att:${body.kind}:${path}${body.kind === 'voice' ? `:${body.ms || 0}` : ''}]]`;
+    const sent = await insertMessage(req.params.id, req.user.id, code);
+    const [out] = await messagesOut(req.params.id, [{ id: sent.id, sender_id: req.user.id, body: code, created_at: new Date(sent.ts).toISOString() }]);
+    res.status(201).json(out);
   } catch (error) { next(error); }
 });
 yenebetRouter.post('/chat/threads/:id/messages', async (req, res, next) => {
   try {
     const body = parse(z.object({ text: z.string().trim().min(1).max(2000) }), req.body, res); if (!body) return;
+    if (/^\[\[att:/.test(body.text)) return fail(res, 400, 'That message cannot be sent.', 'validation');
     if (!(await threadForUser(req.params.id, req.user.id))) return fail(res, 404, 'Conversation not found.', 'not_found');
     res.status(201).json(await insertMessage(req.params.id, req.user.id, body.text));
   } catch (error) { next(error); }
@@ -1420,7 +1485,7 @@ async function renterRecord(userId) {
 async function renterData(req, res, next, column, wrapper) { try { const data = await renterRecord(req.user.id); res.json(wrapper ? { [wrapper]: data[column] } : data[column]); } catch (error) { next(error); } }
 async function updateRenterData(req, res, next, column, wrapper) { try { const value = wrapper ? req.body?.[wrapper] : req.body; if (!value || typeof value !== 'object' || Array.isArray(value)) return fail(res, 400, 'Invalid data.', 'validation'); await renterRecord(req.user.id); const { data, error } = await supabaseAdmin.from('yenebet_renter_data').update({ [column]: value }).eq('user_id', req.user.id).select().single(); if (error) throw error; res.json(wrapper ? { [wrapper]: data[column] } : data[column]); } catch (error) { next(error); } }
 async function threadForUser(id, userId) { const { data, error } = await supabaseAdmin.from('yenebet_chat_threads').select('*').eq('id', id).or(`renter_id.eq.${userId},owner_id.eq.${userId}`).maybeSingle(); if (error) throw error; return data; }
-async function insertMessage(threadId, senderId, text) { const now = new Date().toISOString(); const { data, error } = await supabaseAdmin.from('yenebet_chat_messages').insert({ thread_id: threadId, sender_id: senderId, body: text }).select().single(); if (error) throw error; const update = await supabaseAdmin.from('yenebet_chat_threads').update({ last_message: text, last_message_at: now }).eq('id', threadId); if (update.error) throw update.error; await createChatNotification(threadId, senderId, data.id); return { id: data.id, from: senderId, text: data.body, ts: ms(data.created_at) }; }
+async function insertMessage(threadId, senderId, text) { const now = new Date().toISOString(); const { data, error } = await supabaseAdmin.from('yenebet_chat_messages').insert({ thread_id: threadId, sender_id: senderId, body: text }).select().single(); if (error) throw error; const update = await supabaseAdmin.from('yenebet_chat_threads').update({ last_message: attachmentPreview(text), last_message_at: now }).eq('id', threadId); if (update.error) throw update.error; await createChatNotification(threadId, senderId, data.id); return { id: data.id, from: senderId, text: data.body, ts: ms(data.created_at) }; }
 async function createChatNotification(threadId, senderId, messageId) {
   try {
     const { data: thread, error: threadError } = await supabaseAdmin

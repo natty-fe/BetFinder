@@ -9,6 +9,7 @@ const { data: profile, error } = await admin.from('profiles').select('id,full_na
 if (error) throw error;
 if (!profile) throw new Error(`No account with the email ${email}.`);
 const role = flag === '--remove' ? 'owner' : 'admin';
-const { error: updateError } = await admin.from('profiles').update({ role, roles: ['renter', 'seller'] }).eq('id', profile.id);
+// admins are admin only: no owner mode (they browse as renters)
+const { error: updateError } = await admin.from('profiles').update(role === 'admin' ? { role, roles: ['renter'], active_role: 'renter' } : { role, roles: ['renter', 'seller'] }).eq('id', profile.id);
 if (updateError) throw updateError;
 process.stdout.write(`${profile.full_name || email} is now ${role === 'admin' ? 'an admin' : 'no longer an admin'}. Sign out and in again to see the change.\n`);
