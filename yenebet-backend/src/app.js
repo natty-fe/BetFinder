@@ -23,7 +23,6 @@ const MODERATOR_ALLOWED = [
   ['POST', /^\/ai$/],
   ['POST', /^\/reports\/[^/]+$/],
   ['POST', /^\/support\/[^/]+$/],
-  ['POST', /^\/incidents\/[^/]+\/resolve$/],
   ['POST', /^\/listings\/\d+$/],
 ];
 function staffOnly(req, res, next) {

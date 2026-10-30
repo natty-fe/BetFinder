@@ -5,7 +5,7 @@ var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path
 var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending'}, q={users:'',listings:''}, ownerFilter=null;
 var STAFF=((K.user()||{}).isAdmin)?'admin':(((K.user()||{}).staff)==='moderator'?'moderator':null), MOD=STAFF==='moderator';
 var TABS=[['overview','Overview'],['ai','Ask AI'],['issues','Issues'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
-/* moderators: system health, issues, reports and support between owners and renters, and hiding a listing */
+/* moderators: issues, reports and support between owners and renters, and hiding a listing */
 if(MOD) TABS=TABS.filter(function(t){ return ['overview','ai','issues','support','listings','reports'].indexOf(t[0])>-1; });
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 /* v184: one meaning per colour across the console, and a key that explains them */
@@ -56,11 +56,12 @@ function overview(){
    +tile('Contacts',num(s.leads7),'renters reaching owners, 7 days')+tile('Viewings',num(s.viewings),'booked and upcoming')+tile('Messages',num(s.messages7),'sent in 7 days')+tile('Open reports',num(s.openReports),'listings people flagged')+'</section>';
   var svc=function(name,on,fix){ return '<div class="ad-svc"><span class="ad-dot '+(on?'ok':'bad')+'"></span><b>'+name+'</b><small>'+(on?'Working':esc(fix))+'</small></div>'; };
   var tw=hl.telegramWebhook;
-  h+='<div class="grid2"><section class="card"><h2>System health</h2><div class="sub">What is switched on, and what still needs setting up.</div><div class="ad-svcs">'
+  /* system health and setup steps are for full admins only */
+  if(!MOD&&hl) h+='<div class="grid2"><section class="card"><h2>System health</h2><div class="sub">What is switched on, and what still needs setting up.</div><div class="ad-svcs">'
    +svc('Database updates',hl.migrations,'Run "supabase db push" in yenebet-app')+svc('AI assistant',hl.ai,'Add the AI keys in Vercel')
    +svc('Telegram bot',hl.telegram&&(!tw||!tw.lastError||tw.lastErrorAt<Date.now()-864e5),hl.telegram?(tw&&tw.lastError?'Last error: '+tw.lastError:'Webhook not set'):'Add TELEGRAM_BOT_TOKEN in Vercel')
    +svc('Email',hl.email,'Add the Brevo settings in Vercel')+svc('Daily reminders',hl.dailyJob,'Add CRON_SECRET in Vercel')+svc('Google sign-in',hl.googleSignIn,'Enable Google sign-in in Vercel')+'</div></section>';
-  h+='<section class="card"><div class="row"><h2>Needs attention</h2><span class="sp"></span><button class="b sm" data-t="issues">See all issues</button></div><div id="adTop"><div class="empty">Checking…</div></div></section></div>';
+  h+=(!MOD&&hl?'':'<div>')+'<section class="card"><div class="row"><h2>Needs attention</h2><span class="sp"></span><button class="b sm" data-t="issues">See all issues</button></div><div id="adTop"><div class="empty">Checking…</div></div></section></div>';
   h+=legend();
   h+='<div class="grid2"><section class="card"><h2>Newest people</h2>'+o.recentUsers.map(function(u){ return '<div class="item"><span class="ic">'+I.user+'</span><div class="tx"><b>'+esc(u.name)+'</b><small>'+esc(u.role)+' · joined '+when(u.created)+'</small></div></div>'; }).join('')+'</section>'
    +'<section class="card"><h2>Newest listings</h2>'+o.recentListings.map(function(l){ return '<div class="item"><span class="ic">'+I.house+'</span><div class="tx"><b>'+esc(l.title)+'</b><small>'+esc(l.owner)+' · '+when(l.created)+'</small></div>'+chip(l.live?'Live':'Not live',l.live?'active':'paused')+'<button class="b sm" data-open="'+l.id+'">Open</button></div>'; }).join('')+'</section></div>';
@@ -240,11 +241,11 @@ function policies(){
 }
 /* ---------- Ask AI: questions about everything in Yenebet (v188) ---------- */
 var aiMsgs=[], aiBusy=false;
-var AI_Q=MOD?['What needs my attention today?','Summarise the open reports','Is everything in the system working?','Which owners have the most reports?']
+var AI_Q=MOD?['What needs my attention today?','Summarise the open reports','Any support messages waiting?','Which owners have the most reports?']
  :['What needs my attention today?','Is everything in the system working?','Summarise the open reports and support messages','Who should I warn or suspend, and why?','How did this week go?'];
 function aiFmt(t){ return esc(String(t).replace(/^s*[*-]s+/gm,'• ')).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|\s)#(\d{1,7})\b/g,'$1<button class="lnk" data-open="$2">#$2</button>').replace(/\n/g,'<br>'); }
 function aiTab(){
- var h='<section class="card ad-ai"><div class="row"><div><h2>Ask AI</h2><div class="sub">Ask about anything in Yenebet: people, listings, reports, support, system health and what staff did. Name a person, email, phone or listing number (like #12) to look them up. It can read, but it cannot change anything.</div></div><span class="sp"></span>'+(aiMsgs.length?'<button class="b sm" data-a="aiclear">New chat</button>':'')+'</div>'
+ var h='<section class="card ad-ai"><div class="row"><div><h2>Ask AI</h2><div class="sub">Ask about anything in Yenebet: people, listings, reports, support'+(MOD?'':', system health')+' and what staff did. Name a person, email, phone or listing number (like #12) to look them up. It can read, but it cannot change anything.</div></div><span class="sp"></span>'+(aiMsgs.length?'<button class="b sm" data-a="aiclear">New chat</button>':'')+'</div>'
   +'<div id="adAiList" class="ad-ai-list">'+(aiMsgs.length?aiMsgs.map(function(m){ return '<div class="ad-ai-m '+(m.role==='user'?'me':'bot')+(m.err?' err':'')+'">'+(m.role==='user'?esc(m.text).replace(/\n/g,'<br>'):aiFmt(m.text))+'</div>'; }).join(''):'<div class="ad-ai-empty"><b>What would you like to know?</b><div class="ad-ai-sug">'+AI_Q.map(function(x){ return '<button class="b sm" data-aiq="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div></div>')
   +(aiBusy?'<div class="ad-ai-m bot typing"><i></i><i></i><i></i></div>':'')+'</div>'
   +'<div class="ad-ai-box"><textarea id="adAiQ" rows="2" placeholder="Ask about a person, a listing, reports or the system" '+(aiBusy?'disabled':'')+'></textarea><button class="b p" data-a="aisend" '+(aiBusy?'disabled':'')+'>Ask</button></div>'
