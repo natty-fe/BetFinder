@@ -13,6 +13,11 @@ test('the welcome email has a photo, explains the service and says what to do wh
   assert.ok(html.includes(SUPPORT_EMAIL));
 });
 
+test('only Google sign-ups are told to remember their phone number and password', () => {
+  assert.match(welcomeEmail('Abebe', { viaGoogle: true }).html, /Just tap Continue with Google/);
+  assert.doesNotMatch(welcomeEmail('Abebe').html, /Continue with Google/);
+});
+
 test('a name cannot inject markup into an email', () => {
   const { html } = welcomeEmail('<img/src=x>');
   assert.ok(!html.includes('<img/src=x>'));

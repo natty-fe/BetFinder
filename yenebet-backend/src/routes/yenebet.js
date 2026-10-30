@@ -580,7 +580,7 @@ yenebetRouter.post('/me/complete-signup', async (req, res, next) => {
       if (/yenebet_phone_taken/i.test(profileError.message ?? '')) return signupConflict(res, 'phone');
       throw profileError;
     }
-    if (!metadata.welcome_sent) await sendWelcome({ name: body.fullName, email: profile.contact_email || authData.user?.email });
+    if (!metadata.welcome_sent) await sendWelcome({ name: body.fullName, email: profile.contact_email || authData.user?.email, viaGoogle: true });
     res.json(sessionResponse(await freshSession(req.user.id, body.password), await webUser(req.user.id)));
   } catch (error) { next(error); }
 });
@@ -1743,9 +1743,9 @@ async function telegramWelcome(chatId, name) {
   catch { await telegramSendMessage(chatId, caption); }
 }
 // A welcome that cannot be delivered must never fail the sign-up itself.
-async function sendWelcome({ name, email, chatId }) {
+async function sendWelcome({ name, email, chatId, viaGoogle }) {
   const deliveries = [];
-  if (email && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) deliveries.push(sendBrevoEmail(email, welcomeEmail(name)));
+  if (email && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) deliveries.push(sendBrevoEmail(email, welcomeEmail(name, { viaGoogle })));
   if (chatId && telegramConfigured()) deliveries.push(telegramWelcome(chatId, name));
   const results = await Promise.allSettled(deliveries);
   for (const result of results) if (result.status === 'rejected') console.error('Welcome delivery failed', { status: result.reason?.status ?? null });

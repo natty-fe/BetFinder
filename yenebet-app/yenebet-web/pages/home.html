@@ -16,7 +16,7 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 .fw>.fs{flex:1 1 auto;max-width:none;opacity:1 !important}
 @media (prefers-reduced-motion:reduce){.fw,.fw.park{transition-duration:.01ms !important;transition-delay:0s !important}}
 </style><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=160"><link rel="stylesheet" href="css/c2.css?v=111">
-<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/footer.css?v=198"></head><body>
+<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/footer.css?v=198"><link rel="stylesheet" href="css/mobile.css?v=200"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -228,6 +228,8 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
 .fv img{-webkit-user-drag:none;pointer-events:none}
 .ft{transition:transform .38s cubic-bezier(.2,.8,.2,1)}
 .fv.drag .ft{transition:none}
+.fv.drag .fw{transition:none !important}
+html .fv.drag .glowb.fs.on,html .fv.drag .glowb.fs.on:hover{transform:none !important}
 .fs img{transform:scale(1.02);transition:transform 7s ease-out}
 .fs.on img{transform:scale(1.12)}
 .fs .hg{transform:translateY(14px);opacity:.55;transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s ease}
@@ -255,7 +257,7 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
  var ICON={b:"M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3M3 21h18",h:"M3 11l9-7 9 7v9H3zM9 20v-6h6v6"};
  var ft=document.getElementById('ft'), fd=document.getElementById('fd'), fc=document.getElementById('fc');
  if(!ft) return;
- var n=FEATURED.length, cur=0, busy=false, timer=0, hover=false;
+ var n=FEATURED.length, cur=0, busy=false, timer=0, hover=false, stepT=0;
  function slide(f){
   return '<section class="glowb fs" style="position:relative;border-radius:28px;overflow:hidden;min-height:340px;display:flex;align-items:flex-end;padding:14px;box-sizing:border-box;background:linear-gradient(135deg,'+f.g+');border:1px solid #1D3A2E">'
   +'<img src="'+f.img+'" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">'
@@ -295,7 +297,7 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
   (function stepOnce(){
    var ease=single?EASE:(first?'cubic-bezier(.4,0,1,1)':(left===1?'cubic-bezier(0,0,.2,1)':'linear'));
    move(dir,ms,ease); first=false; left--;
-   if(left>0) setTimeout(stepOnce,ms-24); else setTimeout(function(){ busy=false; },ms+30);
+   if(left>0) stepT=setTimeout(stepOnce,ms-24); else stepT=setTimeout(function(){ busy=false; },ms+30);
   })();
  }
  function next(k){ run(1,k||1); }
@@ -311,21 +313,40 @@ html .glowb.fs.on:hover{transform:scale(1.04) !important}
   if(a){ (+a.getAttribute('data-fa')>0)?next(1):prev(); restart(); return; }
   if(s && !e.target.closest('button')){ var si=W.indexOf(s.parentNode); if(si>-1 && si!==cur){ goTo(si); restart(); } }
  });
- /* swipe by hand (touch, pen or mouse): the slides follow the finger, a flick or a drag past 15% moves on */
- var fv=fc.querySelector('.fv')||ft.parentNode, sx=0, sy=0, dx=0, t0=0, pid=null, dragging=false, moved=false;
- fv.addEventListener('pointerdown',function(e){ if(busy||e.button>0||e.target.closest('button')) return; pid=e.pointerId; sx=e.clientX; sy=e.clientY; dx=0; t0=Date.now(); dragging=false; moved=false; });
+ /* swipe by hand (touch, pen or mouse): each slide stays exactly under the finger, and on release it carries on from
+    where it is at the speed of the swipe. A card can be caught while it is still moving. */
+ var fv=fc.querySelector('.fv')||ft.parentNode, sx=0, sy=0, dx=0, pid=null, dragging=false, moved=false, raf=0, vx=0, lastX=0, lastT=0;
+ function dragPos(i,off,px,fade){ var el=W[i]; el.classList.remove('park','jump'); el.style.transform='translate3d(calc('+off+'*(100% + '+GAP+'px) + '+px+'px),0,0)'; el.style.opacity=String(fade); }
+ function paint(){
+  raf=0; if(!dragging) return;
+  var w=fv.clientWidth||1, step=w+GAP, x=Math.max(-step,Math.min(step,dx)), dir=x<0?1:-1, nb=(cur+dir+n)%n, p=Math.min(1,Math.abs(x)/step);
+  for(var i=0;i<n;i++){ if(i===cur) dragPos(i,0,x,1-.5*p); else if(i===nb) dragPos(i,dir,x,.5+.5*p); else { var o=rel(i,cur); if(n>2&&o===-1) dragPos(i,-1,x,.5); else if(n>2&&o===1) dragPos(i,1,x,.5); } }
+ }
+ fv.addEventListener('pointerdown',function(e){ if(n<2||e.button>0||e.target.closest('button')) return; pid=e.pointerId; sx=e.clientX; sy=e.clientY; dx=0; vx=0; lastX=e.clientX; lastT=e.timeStamp; dragging=false; moved=false; });
  fv.addEventListener('pointermove',function(e){
   if(e.pointerId!==pid) return;
   var ddx=e.clientX-sx, ddy=e.clientY-sy;
-  if(!dragging){ if(Math.abs(ddx)<8) return; if(Math.abs(ddy)>Math.abs(ddx)){ pid=null; return; } dragging=true; moved=true; fv.classList.add('drag'); try{ fv.setPointerCapture(pid); }catch(x){} clearInterval(timer); fc.classList.add('paused'); }
-  dx=ddx; var w=fv.clientWidth||1; ft.style.transform='translate3d('+(dx/(1+Math.abs(dx)/w))+'px,0,0)';
+  if(!dragging){
+   if(Math.abs(ddx)<8) return;
+   if(Math.abs(ddy)>Math.abs(ddx)){ pid=null; return; }
+   /* catch a card that is still moving: it stays where it is and the finger takes over from there */
+   if(busy){ clearTimeout(stepT); try{ sx=e.clientX-new DOMMatrix(getComputedStyle(W[cur]).transform).m41; }catch(x){} busy=false; }
+   dragging=true; moved=true; fv.classList.add('drag'); try{ fv.setPointerCapture(pid); }catch(x){} clearInterval(timer); fc.classList.add('paused');
+  }
+  var dt=e.timeStamp-lastT; if(dt>0){ vx=vx*.6+((e.clientX-lastX)/dt)*.4; lastX=e.clientX; lastT=e.timeStamp; }
+  dx=e.clientX-sx; if(!raf) raf=requestAnimationFrame(paint);
  });
  function release(e){
   if(e.pointerId!==pid) return; pid=null;
-  if(!dragging) return; dragging=false; fv.classList.remove('drag'); fc.classList.remove('paused');
-  var w=fv.clientWidth||1, fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>.45, go2=Math.abs(dx)>w*.15||(fast&&Math.abs(dx)>30);
-  ft.style.transform='';
-  if(go2){ MS=Math.round(MS_NORMAL*.6); if(dx<0) next(1); else prev(); setTimeout(function(){ MS=hover?MS_HOVER:MS_NORMAL; },700); }
+  if(!dragging) return; dragging=false; if(raf){ cancelAnimationFrame(raf); raf=0; }
+  var w=fv.clientWidth||1, step=w+GAP, x=Math.max(-step,Math.min(step,dx)), v=e.timeStamp-lastT>90?0:vx, flick=Math.abs(v)>.35;
+  /* a flick decides by its own direction, so flicking back cancels; otherwise past 20% of the card moves on */
+  var dir=flick?(v<0?1:-1):(Math.abs(x)>w*.2?(x<0?1:-1):0); if(dir&&(dir>0)!==(x<0)&&Math.abs(x)>1) dir=0;
+  var left=dir?step-Math.abs(x):Math.abs(x), ms=Math.round(Math.max(220,Math.min(460,left/Math.max(.9,Math.abs(v))*1.5))), ease='cubic-bezier(.2,.75,.25,1)';
+  /* the same frame that drops .drag sets the destination, so the slides glide on from where the finger left them */
+  fv.classList.remove('drag'); fc.classList.remove('paused'); void ft.offsetWidth;
+  if(dir){ busy=true; move(dir,ms,ease); stepT=setTimeout(function(){ busy=false; },ms+30); }
+  else { ft.style.setProperty('--fms',ms+'ms'); ft.style.setProperty('--fease',ease); for(var i=0;i<n;i++){ var o=rel(i,cur); place(i,o,Math.abs(o)<=1); } }
   restart();
  }
  fv.addEventListener('pointerup',release); fv.addEventListener('pointercancel',release);

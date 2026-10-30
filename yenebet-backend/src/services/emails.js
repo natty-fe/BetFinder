@@ -41,9 +41,10 @@ ${image ? `<tr><td><img src="${image}" width="600" alt="A home in Addis Ababa" s
 </table></td></tr></table></body></html>`;
 }
 
-export function welcomeEmail(name) {
+export function welcomeEmail(name, { viaGoogle = false } = {}) {
   const body = `<h1 style="margin:0 0 12px;font:bold 26px/1.25 ${FONT};color:${INK}">Welcome to Yenebet, ${esc(firstName(name))}!</h1>
 ${para('Your account is ready. Yenebet is the home search for Ethiopia with no brokers and no fees: you deal with the owner directly and keep every birr.')}
+${viaGoogle ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0"><tr><td style="padding:16px 18px;border-radius:12px;background:${PALE};font:15px/1.6 ${FONT};color:${INK}"><b>Signing in next time</b><br>Just tap Continue with Google. Please also remember the phone number and password you chose: you will need them if you ever cannot use Google.</td></tr></table>` : ''}
 ${button('Start finding homes', WEB)}
 ${heading('What you can do')}
 ${points([

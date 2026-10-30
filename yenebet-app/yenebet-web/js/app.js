@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="199";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="200";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1442,6 +1442,7 @@ window.ybEn=function(el){
 window.ybEnAttr=function(el,a){ var v=el['__en_'+a]; return v!==undefined ? v : (el.getAttribute(a)||''); };
 window.trText=trText;
 /* v175 */
+(function(){ var add={"Notifications and reminders":"ማሳወቂያዎችና ማስታወሻዎች","Updates on your rent, contract, viewings and messages, all in one place.":"ስለ ኪራይዎ፣ ውልዎ፣ ጉብኝቶችዎና መልዕክቶችዎ መረጃ በአንድ ቦታ።","Notifications":"ማሳወቂያዎች","All":"ሁሉም","Unread":"ያልተነበቡ","Mark all as read":"ሁሉንም እንደተነበበ ምልክት አድርግ","You are all caught up":"ሁሉንም አይተዋል","You have no unread notifications.":"ያልተነበበ ማሳወቂያ የለዎትም።","No notifications yet":"እስካሁን ማሳወቂያ የለም","Updates about your viewings, messages, rent and contract will appear here.":"ስለ ጉብኝቶችዎ፣ መልዕክቶችዎ፣ ኪራይዎና ውልዎ መረጃ እዚህ ይታያል።","Get these on Telegram":"እነዚህን በቴሌግራም ያግኙ","Connect Telegram so you never miss a message or reminder.":"መልዕክት ወይም ማስታወሻ እንዳያመልጥዎ ቴሌግራምን ያገናኙ።","Connect Telegram":"ቴሌግራም ያገናኙ","Notifications could not be loaded":"ማሳወቂያዎችን መጫን አልተቻለም","Check your connection and try again.":"ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።","Try again":"እንደገና ይሞክሩ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 (function(){ var add={"Explore":"ያስሱ","Homes for rent":"ለኪራይ ቤቶች","Homes for sale":"ለሽያጭ ቤቶች","How it works":"እንዴት ይሰራል","Get the verified badge":"የተረጋገጠ ምልክት ያግኙ","Home alerts on Telegram":"የቤት ማንቂያዎች በቴሌግራም","↑ Back to top":"↑ ወደ ላይ ተመለስ","Our admins and moderators check everything, and you get an answer in no time.":"አስተዳዳሪዎቻችንና አወያዮቻችን ሁሉንም ያረጋግጣሉ፣ ምላሽም ወዲያውኑ ያገኛሉ።"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 (function(){ var add={"Contact the admin":"አስተዳዳሪውን ያግኙ","Help":"እገዛ","Verified owner":"የተረጋገጠ ባለቤት","Verify with Fayda ID":"በፋይዳ መታወቂያ ያረጋግጡ","Being checked":"በመረጋገጥ ላይ","Not verified yet":"ገና አልተረጋገጠም","Verified":"ተረጋግጧል","Send again":"እንደገና ላክ"}; for(var k in add){ if(!Object.prototype.hasOwnProperty.call(DICT,k)) DICT[k]=add[k]; } })();
 /* v173 */
@@ -3956,10 +3957,11 @@ window.ybFinishSetup=function(user){
   var LB='display:flex;flex-direction:column;gap:6px;font:800 13px Manrope,system-ui,sans-serif';
   o.innerHTML='<form novalidate style="width:min(420px,100%);padding:24px;border-radius:20px;background:var(--bg,#fff);color:var(--tx,#10243A);border:1px solid var(--bd2,#2A5442);box-shadow:0 24px 70px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:14px;font:600 14px/1.5 Manrope,system-ui,sans-serif">'
    +'<h2 id="ybSetupT" style="margin:0;font:800 22px/1.2 Manrope,system-ui,sans-serif">'+T('Finish your account','መለያዎን ያጠናቅቁ')+'</h2>'
-   +'<p style="margin:0;color:var(--mu,#5B6B7A)">'+T('You signed up with Google. Add your phone number and a password so you can also sign in with them.','በጉግል ተመዝግበዋል። በስልክ ቁጥርና በይለፍ ቃል መግባት እንዲችሉ ያስገቡዋቸው።')+'</p>'
+   +'<p style="margin:0;color:var(--mu,#5B6B7A)">'+T('You are in with Google. Add your name, your phone number and a password you can remember.','በጉግል ገብተዋል። ስምዎን፣ ስልክ ቁጥርዎን እና የሚያስታውሱትን የይለፍ ቃል ያስገቡ።')+'</p>'
+   +'<div role="note" style="padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ac,#2FD9B0) 13%,transparent);border:1px solid color-mix(in srgb,var(--ac,#2FD9B0) 40%,transparent);font:600 13.5px/1.5 Manrope,system-ui,sans-serif"><b style="display:block;margin-bottom:3px">'+T('Next time, just tap Continue with Google.','በሚቀጥለው ጊዜ «በጉግል ይቀጥሉ» የሚለውን ብቻ ይጫኑ።')+'</b>'+T('Please remember your phone number and password too. You will need them if you ever cannot use Google.','ስልክ ቁጥርዎንና የይለፍ ቃልዎንም ያስታውሱ። ጉግልን መጠቀም ካልቻሉ ያስፈልጉዎታል።')+'</div>'
    +'<label style="'+LB+'">'+T('Full name','ሙሉ ስም')+' *<input id="ybsN" autocomplete="name" style="'+IN+'"></label>'
    +'<label style="'+LB+'">'+T('Phone number','ስልክ ቁጥር')+' *<input id="ybsP" type="tel" inputmode="tel" autocomplete="tel" placeholder="09…" style="'+IN+'"></label>'
-   +'<label style="'+LB+'">'+T('Password','የይለፍ ቃል')+' *<input id="ybsW" type="password" autocomplete="new-password" placeholder="'+T('At least 6 characters','ቢያንስ 6 ቁምፊዎች')+'" style="'+IN+'"></label>'
+   +'<label style="'+LB+'">'+T('A password you can remember','የሚያስታውሱት የይለፍ ቃል')+' *<input id="ybsW" type="password" autocomplete="new-password" placeholder="'+T('At least 6 characters','ቢያንስ 6 ቁምፊዎች')+'" style="'+IN+'"></label>'
    +'<label style="'+LB+'">'+T('Confirm password','የይለፍ ቃሉን ያረጋግጡ')+' *<input id="ybsW2" type="password" autocomplete="new-password" style="'+IN+'"></label>'
    +'<p id="ybsE" role="alert" style="margin:0;min-height:1.2em;color:var(--bad,#E5604F);font-weight:700"></p>'
    +'<button type="submit" id="ybsGo" style="min-height:48px;border:0;border-radius:999px;background:var(--ac,#2FD9B0);color:var(--onac,#04201A);font:800 15px Manrope,system-ui,sans-serif;cursor:pointer">'+T('Save and continue','አስቀምጥና ቀጥል')+'</button>'
@@ -3981,7 +3983,7 @@ window.ybFinishSetup=function(user){
    $('ybsGo').disabled=true; er.textContent='';
    YB_API.completeSignup({fullName:n,phone:p,password:w,role:role==='Owner'?'Owner':undefined}).then(function(u){
     try{ sessionStorage.removeItem('yb_oauth_role'); }catch(x){}
-    o.remove(); resolve(u);
+    o.remove(); ybNote(T('You are all set. Sign in with Google next time, and keep your phone number and password safe.','ዝግጁ ነዎት። በሚቀጥለው ጊዜ በጉግል ይግቡ፤ ስልክ ቁጥርዎንና የይለፍ ቃልዎን በጥንቃቄ ይያዙ።')); resolve(u);
    },function(err){ $('ybsGo').disabled=false; er.textContent=err.message||T('That could not be saved. Please try again.','ማስቀመጥ አልተቻለም። እንደገና ይሞክሩ።'); });
   });
  });
