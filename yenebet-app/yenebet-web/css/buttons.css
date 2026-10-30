@@ -3,6 +3,8 @@
 
 /* for everyone with a mouse: glow and an arrow, which involve no movement */
 @media (hover:hover) and (pointer:fine){
+ /* older rules enlarge every button in a page by 6-7%, which pushes wide cards over their neighbours */
+ html body main button:where(:not(.yl-map-pin,.heart,.arr,.dot,.maplibregl-ctrl button)):hover{transform:none!important}
  html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]):not(:disabled):hover{box-shadow:0 10px 22px -10px rgba(0,0,0,.45),0 0 0 3px color-mix(in srgb,var(--ac) 28%,transparent)!important;filter:brightness(1.08)}
  html body .btn[data-setdates]{position:relative}
  html body .btn[data-setdates]::before{content:"→";position:absolute;right:16px;top:50%;font-size:17px;font-weight:800;line-height:1;opacity:0;transform:translateY(-50%);pointer-events:none}
@@ -16,6 +18,7 @@
 /* movement only for people who have not asked their device to reduce it */
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]){transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,filter .2s ease,background-color .2s ease,border-color .2s ease,padding .22s cubic-bezier(.2,.8,.2,1)!important}
+ html body main button:where(:not(.yl-map-pin,.heart,.arr,.dot,.maplibregl-ctrl button)):hover{transform:translateY(-1px)!important}
  html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]):not(:disabled):hover{transform:translateY(-2px)!important}
  html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]):not(:disabled):active{transform:translateY(0) scale(.98)!important;box-shadow:0 4px 10px -6px rgba(0,0,0,.4)!important;transition-duration:.08s!important}
  html body .btn[data-setdates]::before{transform:translate(-10px,-50%);transition:opacity .2s ease,transform .22s cubic-bezier(.2,.8,.2,1)}

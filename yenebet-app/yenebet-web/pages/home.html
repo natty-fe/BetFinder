@@ -16,7 +16,7 @@ html .side{height:calc(100vh - 48px);box-sizing:border-box}html .side>div:last-c
 .fw>.fs{flex:1 1 auto;max-width:none;opacity:1 !important}
 @media (prefers-reduced-motion:reduce){.fw,.fw.park{transition-duration:.01ms !important;transition-delay:0s !important}}
 </style><link rel="stylesheet" href="css/c22.css?v=111"><link rel="stylesheet" href="css/c13.css?v=160"><link rel="stylesheet" href="css/c2.css?v=111">
-<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/footer.css?v=198"><link rel="stylesheet" href="css/mobile.css?v=204"><link rel="stylesheet" href="css/buttons.css?v=203"></head><body>
+<script>document.addEventListener("click",function(e){var c=e.target&&e.target.closest&&e.target.closest("article[data-id]");if(c){try{parent.YB_OPEN=+c.getAttribute("data-id")}catch(_){}}},true);</script><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/footer.css?v=207"><link rel="stylesheet" href="css/mobile.css?v=204"><link rel="stylesheet" href="css/buttons.css?v=207"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -480,7 +480,7 @@ html .fv.drag .glowb.fs.on,html .fv.drag .glowb.fs.on:hover{transform:none !impo
  function label(l){ if(!l) return ''; if(typeof l==='string') return l; return l.label||[l.sub,l.region].filter(Boolean).join(', '); }
  function paint(){
   var u=user(), r=rec(), here=null, lab='';
-  try{ here=P.ybHere&&P.ybHere(); }catch(e){}
+  try{ here=P.ybMyPlace&&P.ybMyPlace(); }catch(e){}
   if(here) lab=label(here);
   if(!lab&&u&&u.loc) lab=label(u.loc);
   if(!lab&&r&&r.data&&r.owner===ownerOf(u)&&r.data.loc&&r.data.loc!==OLD_DEFAULT) lab=String(r.data.loc);
@@ -528,7 +528,7 @@ html .fv.drag .glowb.fs.on,html .fv.drag .glowb.fs.on:hover{transform:none !impo
   b.innerHTML='<div data-host></div><div data-err role="alert" style="margin-top:10px;color:#D64545;font-weight:700;font-size:13.5px"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button type="button" data-save disabled style="'+P.YB_BTNP+';opacity:.55">'+(P.LANG==='am'?'እንደ አካባቢዬ አስቀምጥ':'Save as my location')+'</button><button type="button" data-x style="'+P.YB_BTN+'">'+(P.LANG==='am'?'ዝጋ':'Close')+'</button></div>';
   var save=b.querySelector('[data-save]'), err=b.querySelector('[data-err]');
   var w=P.ybLoc.mount(P.document,b.querySelector('[data-host]'),{onChange:function(v){ picked=v&&v.region?v:null; save.disabled=!picked; save.style.opacity=picked?'1':'.55'; }});
-  try{ var cur=(P.ybHere&&P.ybHere())||(u&&u.loc&&typeof u.loc==='object'?u.loc:null); if(cur&&cur.region) w.set(cur,true); }catch(e){}
+  try{ var cur=P.ybMyPlace&&P.ybMyPlace(); if(cur&&cur.region) w.set(cur,true); }catch(e){}
   save.addEventListener('click',function(){
    if(!picked) return; save.disabled=true; err.textContent='';
    var loc={region:picked.region,sub:picked.sub,label:picked.label,lat:picked.lat,lng:picked.lng,via:picked.via,near:picked.near||undefined};

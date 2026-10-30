@@ -217,7 +217,7 @@ html main{max-width:calc(1040px + var(--fp)*1500px) !important}
 .sw-custom[aria-checked=true]::before{display:none}
 .sw-custom input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
 .sw-custom:focus-within{outline:2px solid var(--act,var(--ac));outline-offset:4px}
-</style><link rel="stylesheet" href="css/c2.css?v=111"><link rel="stylesheet" href="css/c34.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/footer.css?v=198"><link rel="stylesheet" href="css/mobile.css?v=204"><style id="yb-eye-css">.eye-x{display:none}.on>svg .eye-x{display:block}#ybChg .ceye svg,.deye svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.deye.on{color:var(--ac)}</style><link rel="stylesheet" href="css/buttons.css?v=203"></head><body>
+</style><link rel="stylesheet" href="css/c2.css?v=111"><link rel="stylesheet" href="css/c34.css?v=111"><link rel="stylesheet" href="css/c17.css?v=111"><link rel="stylesheet" href="css/c27.css?v=111"><link rel="stylesheet" href="css/c36.css?v=130"><link rel="stylesheet" href="css/footer.css?v=207"><link rel="stylesheet" href="css/mobile.css?v=204"><style id="yb-eye-css">.eye-x{display:none}.on>svg .eye-x{display:block}#ybChg .ceye svg,.deye svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.deye.on{color:var(--ac)}</style><link rel="stylesheet" href="css/buttons.css?v=207"></head><body>
 <header id="ybH" role="banner">
  <div class="hb">
   <a class="brand" href="#top" data-go="landing" aria-label="Yenebet"><img class="lg" alt="" width="44" height="44"><span>Yenebet</span></a>
@@ -1007,10 +1007,10 @@ html[data-theme=dark] #ybDel .dbox{background:#1a1f2b}
  var d=document,P=null; try{ P=window.parent; void P.document; }catch(e){ return; }
  var host=d.getElementById('pfLocMount'), inp=d.querySelector('[data-pf="loc"]'), ed=d.getElementById('ed');
  if(!host||!inp||!P.ybLoc) return;
- var w=P.ybLoc.mount(d,host,{onChange:function(v){ inp.value=v?v.label:''; }});
+ var picked=null, w=P.ybLoc.mount(d,host,{onChange:function(v){ inp.value=v?v.label:''; picked=v; }});
  function sync(){ w.set(inp.value,true); }
  sync(); if(ed) ed.addEventListener('change',function(){ setTimeout(sync,0); });
- var sv=d.querySelector('[data-pf-save]'); if(sv) sv.addEventListener('click',function(){ setTimeout(sync,0); });
+ var sv=d.querySelector('[data-pf-save]'); if(sv) sv.addEventListener('click',function(){ if(picked){ P.ybChooseLoc(picked); picked=null; } setTimeout(sync,0); });
 })();</script>
 <style>.drawer>div:last-child{position:sticky;bottom:calc(-1 * (28px + env(safe-area-inset-bottom,0px)));padding:12px 0 2px;background:linear-gradient(180deg,transparent,rgba(var(--pn),.98) 28%);z-index:2}.drawer .fld .yl{margin-top:6px;letter-spacing:0;font-size:14px}</style><script id="yb-edit-loc">(function(){
  var P=null; try{ P=window.parent; void P.document; }catch(e){ return; }

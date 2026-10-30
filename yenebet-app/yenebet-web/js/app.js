@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="206";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="207";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -763,7 +763,7 @@ window.YB_API=(function(){
   notificationRead:function(id){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/'+e(id)+'/read',null,{base:base}); },
   notificationsReadAll:function(){ var base=C.apiBase.replace(/\/v1\/?$/,''); return req('PATCH','/api/contracts/notifications/read-all',null,{base:base}); },
   /* AI assistant goes through the backend, so no key lives in the browser */
-  aiChat:function(messages,page,role,listingId){ var here=null; try{ here=window.ybHere&&ybHere(); if(here){ here=Object.assign({},here); delete here.at; } }catch(e){} return req('POST','/ai/chat',{messages:messages,page:page,role:role,listingId:listingId||undefined,lang:window.LANG==='am'?'am':'en',here:here||undefined}); },
+  aiChat:function(messages,page,role,listingId){ var here=null; try{ here=window.ybMyPlace&&ybMyPlace(); if(here){ here=Object.assign({},here); delete here.at; } }catch(e){} return req('POST','/ai/chat',{messages:messages,page:page,role:role,listingId:listingId||undefined,lang:window.LANG==='am'?'am':'en',here:here||undefined}); },
   /* owner workspace */
   ownerGet:function(){ return full('GET','/owner/state').then(function(r){ if(!r.ok) throw fail(r); if(r.etag) etag=r.etag; return r.body; }); },
   ownerQueueSave:function(state){ pending=state; retryN=0; clearTimeout(saveT); saveT=setTimeout(trySave,C.saveDebounceMs||600); },
@@ -2138,7 +2138,7 @@ var SANDBOXED=false; try{ SANDBOXED=(window.origin==='null' && location.protocol
 /* the footer is the same on every page; who is looking decides which Explore links it shows, so it never repeats their header */
 function ybFootRole(d){ try{
  var u=ybUserNow()||{}, k=guestNow()?'guest':((u.isAdmin||u.staff)?'staff':(ybIsOwner()?'owner':'renter'));
- [].forEach.call(d.querySelectorAll('.ybfoot [data-role]'),function(a){ a.classList.toggle('on',(' '+a.getAttribute('data-role')+' ').indexOf(' '+k+' ')>-1); });
+ [].forEach.call(d.querySelectorAll('.ybfoot [data-role]'),function(a){ a.classList.toggle('ybf-show',(' '+a.getAttribute('data-role')+' ').indexOf(' '+k+' ')>-1); /* not 'on': the site uses that class for its selected highlight */ });
  var x=d.querySelector('.ybfoot [data-foot="explore"]'); if(x) x.hidden=k==='staff';
 }catch(e){} }
 function ybInLanding(fn){ var moved=CUR!=='landing', n=0; if(moved) go('landing'); function again(){ var f=document.getElementById('f-landing'), d=f&&f.contentDocument; if((!d||!fn(d))&&++n<20) setTimeout(again,150); } if(moved) setTimeout(again,600); else again(); /* a frame cannot scroll until it is on screen */ }
@@ -3449,6 +3449,20 @@ window.ybHere=function(v){
  if(v.lat!=null&&v.lng!=null){ h.lat=+(+v.lat).toFixed(5); h.lng=+(+v.lng).toFixed(5); }
  if(v.acc) h.acc=Math.round(+v.acc); if(v.near) h.near=String(v.near).slice(0,160);
  window.YB_HERE=h; try{ sessionStorage.setItem('yb_here',JSON.stringify(h)); }catch(e){} return h;
+};
+/* the one answer to "where is this person": a place they chose by hand always wins over anything detected */
+window.ybMyPlace=function(){
+ var u=null; try{ u=ybUserNow(); }catch(e){}
+ var l=u&&u.loc, chosen=l&&typeof l==='object'&&/^(dd|map)$/.test(l.via||'');
+ return chosen?l:(window.ybHere()||(l&&typeof l==='object'?l:null));
+};
+/* keeps a chosen place on the account, so it follows them to other devices and later visits */
+window.ybChooseLoc=function(v,alreadySaved){
+ if(!v||typeof v!=='object') return;
+ try{ var u=ybUserNow(); if(u) ybSetUser(Object.assign({},u,{loc:v})); }catch(e){}
+ try{ window.YB_LOC=v; localStorage.setItem('yb-loc',JSON.stringify(v)); }catch(e){}
+ if(/^(dd|map)$/.test(v.via||'')) window.ybHere(null);
+ if(!alreadySaved&&YB_API.live&&YB_API.hasSession()) YB_API.patchMe({loc:v}).catch(function(){ ybNote('Your location could not be saved. Please try again.'); });
 };
 /* v175: one simple sheet for verification, support and help */
 function ybSheet(id,title){

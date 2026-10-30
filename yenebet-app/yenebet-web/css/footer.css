@@ -11,7 +11,7 @@ html footer .ybf-col a{display:inline-flex;align-items:center;gap:10px;min-heigh
 html footer .ybf-col a:hover{background:var(--ybf-soft);transform:translateX(2px)}
 html footer .ybf-col a:focus-visible,html footer .ybf-bar a:focus-visible,html footer .ybf-top:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 html footer .ybf-col a[data-role]{display:none}
-html footer .ybf-col a[data-role].on{display:inline-flex}
+html footer .ybf-col a[data-role].ybf-show{display:inline-flex}
 html footer .ybf-col svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--ac);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 html footer .ybf-bar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;margin-top:30px;padding-top:18px;border-top:1px solid var(--ybf-line);font-size:14px}
 html footer .ybf-bar>span:first-child{opacity:.75}
