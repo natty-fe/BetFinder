@@ -233,6 +233,13 @@ function withoutStats(listing) {
   SERVER_STATS.forEach((key) => { delete clean[key]; });
   return clean;
 }
+// fields shown as plain text in cards: only the values the owner form offers
+const LISTING_CHOICES = { furn: ['Furnished', 'Semi-furnished', 'Unfurnished'], cond: ['Brand new', 'Excellent', 'Good', 'Fair'], mode: ['rent', 'sale'] };
+function safeListingFields(listing) {
+  for (const [key, allowed] of Object.entries(LISTING_CHOICES)) if (key in listing && !allowed.includes(listing[key])) delete listing[key];
+  for (const [key, value] of Object.entries(listing)) if (typeof value === 'string' && !value.startsWith('data:image/')) listing[key] = value.replace(/[<>]/g, '').slice(0, 5000);
+  return listing;
+}
 async function syncOwnerListings(userId, listings, removeMissing) {
   const { data: rows, error } = await supabaseAdmin.from('yenebet_listings').select('id,state,public_status,deleted_at').eq('owner_id', userId);
   if (error) throw error;
@@ -240,7 +247,7 @@ async function syncOwnerListings(userId, listings, removeMissing) {
   const output = [];
   const keep = new Set();
   for (const raw of listings) {
-    const listing = await cleanListingPhotos(userId, withoutStats(raw));
+    const listing = await cleanListingPhotos(userId, safeListingFields(withoutStats(raw)));
     const wantedId = Number(listing.id);
     const existing = Number.isSafeInteger(wantedId) ? byId.get(wantedId) : null;
     // a listing hidden by an admin stays hidden whatever the owner's device sends
@@ -395,7 +402,9 @@ async function syncOwnerChannelPosts(userId) {
 }
 
 // Public listings are intentionally available before sign-in.
-yenebetRouter.get('/listings', async (req, res, next) => {
+// owners' phone numbers are for signed-in people only, so they cannot be scraped
+const withoutPhone = (listing) => { if (listing?.owner) delete listing.owner.phone; return listing; };
+yenebetRouter.get('/listings', optionalUser, async (req, res, next) => {
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 100);
     const { data, error } = await supabaseAdmin
@@ -413,6 +422,7 @@ yenebetRouter.get('/listings', async (req, res, next) => {
     const verified = await verifiedOwners(owners);
     const byOwner = new Map((ownerResult.data ?? []).map((row) => [row.id, { ...row, verified: verified.has(row.id) }]));
     let items = (data ?? []).map((row) => webListing(row, byOwner.get(row.owner_id)));
+    if (!req.user) items = items.map(withoutPhone);
     const q = String(req.query.q || '').trim().toLowerCase();
     if (q) items = items.filter((item) => `${item.title} ${item.loc} ${item.area} ${item.type}`.toLowerCase().includes(q));
     if (req.query.mode) items = items.filter((item) => item.mode === req.query.mode);
@@ -424,11 +434,12 @@ yenebetRouter.get('/listings', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-yenebetRouter.get('/listings/:id', async (req, res, next) => {
+yenebetRouter.get('/listings/:id', optionalUser, async (req, res, next) => {
   try {
     const row = await listingRow(req.params.id, true);
     if (!row) return fail(res, 404, 'Listing not found.', 'not_found');
-    res.json(webListing(row, await listingOwner(row.owner_id)));
+    const listing = webListing(row, await listingOwner(row.owner_id));
+    res.json(req.user ? listing : withoutPhone(listing));
   } catch (error) { next(error); }
 });
 
@@ -453,7 +464,7 @@ yenebetRouter.post('/incidents', optionalUser, async (req, res, next) => {
     const now = Date.now(); const hits = (incidentHits.get(who) || []).filter((t) => now - t < 600000);
     if (hits.length >= 30) return res.status(204).end();
     hits.push(now); incidentHits.set(who, hits);
-    await recordIncident({ area: `app: ${body.area}`, message: body.message, userId: req.user?.id || null, detail: { seenTimes: body.count || 1, build: body.build || '' } });
+    await recordIncident({ area: `app: ${body.area}`, message: body.message, userId: req.user?.id || null, detail: { seenTimes: body.count || 1, build: body.build || '' }, alert: Boolean(req.user) });
     res.status(204).end();
   } catch (error) { next(error); }
 });
@@ -745,7 +756,13 @@ async function myTenancies(userId) {
   if (!/^0[79]\d{8}$/.test(phone)) return [];
   const { data, error: tenancyError } = await supabaseAdmin.from('yenebet_tenancies').select('*').eq('tenant_phone', phone).eq('active', true).neq('owner_id', userId);
   if (tenancyError) throw tenancyError;
-  return data ?? [];
+  if (!data?.length) return [];
+  // a phone number alone is not proof (anyone can type one at sign-up): the renter must have chatted with,
+  // contacted or booked a viewing with that owner on Yenebet
+  const owners = [...new Set(data.map((row) => row.owner_id))];
+  const linked = await Promise.all(['yenebet_chat_threads', 'yenebet_leads', 'yenebet_viewings'].map((table) => supabaseAdmin.from(table).select('owner_id').eq('renter_id', userId).in('owner_id', owners).limit(200)));
+  const known = new Set(linked.flatMap((r) => (r.error ? [] : r.data ?? []).map((x) => x.owner_id)));
+  return data.filter((row) => known.has(row.owner_id));
 }
 yenebetRouter.get('/me/rent', async (req, res, next) => {
   try {
@@ -973,7 +990,11 @@ yenebetRouter.get('/listings/:id/reviews', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 yenebetRouter.put('/listings/:id/reviews/me', authenticate, async (req, res, next) => {
-  try { const body = parse(z.object({ stars: z.number().int().min(1).max(5), rented: z.boolean().default(false), text: z.string().trim().max(2000).default('') }), req.body, res); if (!body) return; const { data, error } = await supabaseAdmin.from('yenebet_reviews').upsert({ listing_id: req.params.id, user_id: req.user.id, stars: body.stars, rented: body.rented, body: body.text }, { onConflict: 'listing_id,user_id' }).select().single(); if (error) throw error; res.json({ id: data.id, stars: data.stars, rented: data.rented, text: data.body, ts: ms(data.updated_at) }); } catch (error) { next(error); }
+  try {
+    const { data: target } = await supabaseAdmin.from('yenebet_listings').select('owner_id,deleted_at').eq('id', Number(req.params.id) || 0).maybeSingle();
+    if (!target || target.deleted_at) return fail(res, 404, 'That listing was not found.', 'not_found');
+    if (target.owner_id === req.user.id) return fail(res, 403, 'You cannot review your own listing.', 'forbidden');
+    const body = parse(z.object({ stars: z.number().int().min(1).max(5), rented: z.boolean().default(false), text: z.string().trim().max(2000).default('') }), req.body, res); if (!body) return; const { data, error } = await supabaseAdmin.from('yenebet_reviews').upsert({ listing_id: req.params.id, user_id: req.user.id, stars: body.stars, rented: body.rented, body: body.text }, { onConflict: 'listing_id,user_id' }).select().single(); if (error) throw error; res.json({ id: data.id, stars: data.stars, rented: data.rented, text: data.body, ts: ms(data.updated_at) }); } catch (error) { next(error); }
 });
 yenebetRouter.delete('/listings/:id/reviews/me', authenticate, async (req, res, next) => { try { const { error } = await supabaseAdmin.from('yenebet_reviews').delete().eq('listing_id', req.params.id).eq('user_id', req.user.id); if (error) throw error; res.status(204).end(); } catch (error) { next(error); } });
 
@@ -1292,8 +1313,11 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
     const conflict = await signupIdentifierConflict(email, phone);
     if (conflict) return signupConflict(res, conflict);
   }
-  const code = env.YENEBET_DEV_VERIFICATION_CODE ?? String(crypto.randomInt(100000, 1000000));
-  if (!env.YENEBET_DEV_VERIFICATION_CODE && (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL)) return fail(res, 503, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
+  const { data: recent } = await supabaseAdmin.from('yenebet_verification_codes').select('id').eq('channel', body.channel).eq('destination', email).gt('created_at', new Date(Date.now() - 60000).toISOString()).limit(1);
+  if (recent?.length) return fail(res, 429, 'A code was just sent. Please wait a minute before asking for another.', 'rate_limited');
+  const devCode = env.NODE_ENV === 'production' ? undefined : env.YENEBET_DEV_VERIFICATION_CODE;
+  const code = devCode ?? String(crypto.randomInt(100000, 1000000));
+  if (!devCode && (!env.BREVO_API_KEY || !env.BREVO_SENDER_EMAIL)) return fail(res, 503, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
   const hash = codeHash(body.channel, email, code);
   const { error } = await supabaseAdmin.from('yenebet_verification_codes').insert({ channel: body.channel, destination: email, code_hash: hash, expires_at: new Date(Date.now() + 600000).toISOString() });
   if (error) {
@@ -1303,7 +1327,7 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
     });
     return fail(res, 500, "We can't send a verification code right now. Please try again later.", 'verification_unavailable');
   }
-  if (!env.YENEBET_DEV_VERIFICATION_CODE) {
+  if (!devCode) {
     try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
     catch (error) {
       // Keep recipient addresses and API credentials out of logs, but retain Brevo's
@@ -1319,7 +1343,7 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 yenebetRouter.post('/auth/code/check', async (req, res, next) => {
-  try { const body = parse(z.object({ channel: z.literal('email'), to: z.string().trim().email(), code: z.string().regex(/^\d{6}$/) }), req.body, res); if (!body) return; const { data, error } = await supabaseAdmin.from('yenebet_verification_codes').select('*').eq('channel', body.channel).eq('destination', body.to.toLowerCase()).is('verified_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(); if (error) throw error; const hash = codeHash(body.channel, body.to, body.code); const valid = !!data && data.attempts < 5 && crypto.timingSafeEqual(Buffer.from(data.code_hash), Buffer.from(hash)); if (data) await supabaseAdmin.from('yenebet_verification_codes').update(valid ? { verified_at: new Date().toISOString() } : { attempts: data.attempts + 1 }).eq('id', data.id); res.json({ valid }); } catch (error) { next(error); }
+  try { const body = parse(z.object({ channel: z.literal('email'), to: z.string().trim().email(), code: z.string().regex(/^\d{6}$/) }), req.body, res); if (!body) return; const { data, error } = await supabaseAdmin.from('yenebet_verification_codes').select('*').eq('channel', body.channel).eq('destination', body.to.toLowerCase()).is('verified_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle(); if (error) throw error; const hash = codeHash(body.channel, body.to.toLowerCase(), body.code); const valid = !!data && data.attempts < 5 && crypto.timingSafeEqual(Buffer.from(data.code_hash), Buffer.from(hash)); if (data) await supabaseAdmin.from('yenebet_verification_codes').update(valid ? { verified_at: new Date().toISOString() } : { attempts: data.attempts + 1 }).eq('id', data.id); res.json({ valid }); } catch (error) { next(error); }
 });
 
 /* ---------- AI assistant: Gemini, then Groq, then OpenRouter ----------

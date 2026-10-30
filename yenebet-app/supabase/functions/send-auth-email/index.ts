@@ -1,3 +1,5 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -19,10 +21,19 @@ Deno.serve(async (req) => {
     const senderName = Deno.env.get('BREVO_SENDER_NAME') ?? 'ቤትFinder';
     if (!apiKey) return json({ error: 'BREVO_API_KEY is not configured.' }, 500);
 
+    // only a signed-in person, and only to their own address: this is not an open mail relay
+    const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const userClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } }, auth: { autoRefreshToken: false, persistSession: false } });
+    const { data: auth, error: authError } = await userClient.auth.getUser();
+    if (authError || !auth.user?.email) return json({ error: 'Sign in first.' }, 401);
+
     const body = await req.json();
-    const email = String(body.email ?? '').trim();
+    const email = String(body.email ?? auth.user.email).trim().toLowerCase();
     const type = String(body.type ?? 'welcome').trim();
-    if (!email || !email.includes('@')) return json({ error: 'Valid email is required.' }, 400);
+    if (email !== auth.user.email.toLowerCase()) return json({ error: 'You can only send this to your own email.' }, 403);
+    if (type !== 'welcome') return json({ error: 'Unknown email type.' }, 400);
 
     const content = emailContent(type);
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -40,13 +51,14 @@ Deno.serve(async (req) => {
     });
 
     if (!response.ok) {
-      const message = await response.text();
-      return json({ error: message }, response.status);
+      console.error('Brevo send failed', response.status, (await response.text()).slice(0, 300));
+      return json({ error: 'Email failed.' }, 502);
     }
 
     return json({ ok: true });
   } catch (error) {
-    return json({ error: error instanceof Error ? error.message : 'Email failed.' }, 500);
+    console.error('send-auth-email failed', error instanceof Error ? error.message : error);
+    return json({ error: 'Email failed.' }, 500);
   }
 });
 

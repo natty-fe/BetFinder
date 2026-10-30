@@ -36,6 +36,15 @@ Deno.serve(async (req) => {
       },
     });
 
+    // stop someone flooding a person's inbox; the answer is the same either way, so it reveals nothing
+    const since = (ms: number) => new Date(Date.now() - ms).toISOString();
+    const { data: sends, error: sendsError } = await admin.from('yenebet_email_sends').select('created_at').eq('email', email).eq('kind', 'password_reset').gt('created_at', since(86400000));
+    if (!sendsError) {
+      const list = sends ?? [];
+      if (list.length >= 5 || list.some((s) => s.created_at > since(60000))) return json({ ok: true });
+      await admin.from('yenebet_email_sends').insert({ email, kind: 'password_reset' });
+    }
+
     const { data, error } = await admin.auth.admin.generateLink({
       type: 'recovery',
       email,

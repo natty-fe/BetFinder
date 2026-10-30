@@ -366,6 +366,7 @@ adminRouter.post('/listings/:id', async (req, res, next) => {
     const body = parse(z.object({ action: z.enum(['hide', 'restore', 'delete']), reason: z.string().trim().max(300).optional() }), req.body, res); if (!body) return;
     const row = await listingRow(req.params.id);
     if (!row) return fail(res, 404, 'Listing not found.', 'not_found');
+    if (body.action === 'restore' && row.deleted_at && req.user.staff !== 'admin') return fail(res, 403, 'Only a full admin can bring back a deleted listing. Escalate it if it should come back.', 'forbidden');
     await moderateListing(row, body.action, body.reason);
     if (body.action !== 'restore') await resolveReports(row.id, req.user.id, body.action === 'hide' ? 'listing_hidden' : 'listing_deleted');
     const title = titleOf(row);
@@ -495,7 +496,11 @@ adminRouter.post('/contact/:userId', async (req, res, next) => {
 
 /* ---------- contact the admin (support inbox) ---------- */
 adminRouter.get('/support', async (req, res, next) => {
-  try { res.json(await supportInbox()); } catch (error) { next(error); }
+  try {
+    const inbox = await supportInbox();
+    if (req.user.staff !== 'admin' && inbox.items) inbox.items = inbox.items.map((t) => ({ ...t, phone: maskPhone(t.phone), email: maskEmail(t.email) }));
+    res.json(inbox);
+  } catch (error) { next(error); }
 });
 adminRouter.get('/support/:userId', async (req, res, next) => {
   try { res.json(await supportAdminThread(req.params.userId)); } catch (error) { next(error); }

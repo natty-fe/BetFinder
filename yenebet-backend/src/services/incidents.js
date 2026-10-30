@@ -44,7 +44,7 @@ async function alertAdmins(row) {
  * area: where it happened ("api", "telegram", "web: onew" ...); message: short, no secrets.
  * Never throws: reporting a problem must not cause another one.
  */
-export async function recordIncident({ area, message, userId = null, detail = {} }) {
+export async function recordIncident({ area, message, userId = null, detail = {}, alert = true }) {
   try {
     const msg = String(message || 'Unknown error').replace(/\s+/g, ' ').trim().slice(0, 300);
     const fp = fingerprintOf(area, msg);
@@ -54,13 +54,13 @@ export async function recordIncident({ area, message, userId = null, detail = {}
       if (!missingTable(readError)) throw readError;
       // no table yet: alert at most once an hour per problem
       const last = memory.get(fp) || 0;
-      if (now - last > HOUR) { memory.set(fp, now); await alertAdmins({ fingerprint: fp, area, message: msg, count: 1, users: 1 }); }
+      if (alert && now - last > HOUR) { memory.set(fp, now); await alertAdmins({ fingerprint: fp, area, message: msg, count: 1, users: 1 }); }
       return;
     }
     let row;
     if (!existing) {
       const { data, error } = await supabaseAdmin.from('yenebet_incidents').insert({ fingerprint: fp, area, message: msg, detail, count: 1, user_ids: userId ? [userId] : [], last_user_id: userId }).select('*').single();
-      if (error) { if (error.code === '23505') return recordIncident({ area, message, userId, detail }); throw error; }
+      if (error) { if (error.code === '23505') return recordIncident({ area, message, userId, detail, alert }); throw error; }
       row = data;
     } else {
       const reopened = Boolean(existing.resolved_at);
@@ -74,7 +74,7 @@ export async function recordIncident({ area, message, userId = null, detail = {}
       row = data;
     }
     const quietFor = row.last_alert_at ? now - Date.parse(row.last_alert_at) : Infinity;
-    if (ALERT_AT.has(row.count) || quietFor > 6 * HOUR) {
+    if (alert && (ALERT_AT.has(row.count) || quietFor > 6 * HOUR)) {
       await supabaseAdmin.from('yenebet_incidents').update({ last_alert_at: new Date(now).toISOString() }).eq('id', row.id);
       await alertAdmins({ ...row, users: (row.user_ids || []).length });
     }

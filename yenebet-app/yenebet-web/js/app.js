@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="193";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="194";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -225,8 +225,8 @@ function ybMeta(h){
  var P='padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;';
  var am=(typeof LANG!=='undefined'&&LANG==='am');
  return '<div class="yb-meta" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px">'
-  +'<span style="'+P+'background:rgba(var(--acr),.14);color:var(--act)">'+h.furn+'</span>'
-  +'<span style="'+P+'background:var(--s2);border:1px solid var(--bd);color:var(--mu)">'+h.cond+'</span>'
+  +'<span style="'+P+'background:rgba(var(--acr),.14);color:var(--act)">'+ybEsc(h.furn)+'</span>'
+  +'<span style="'+P+'background:var(--s2);border:1px solid var(--bd);color:var(--mu)">'+ybEsc(h.cond)+'</span>'
   +'<span title="'+ybDate(h.photoDays)+'" style="font-size:12px;font-weight:600;color:var(--mu);margin-left:auto">'+(am?'ፎቶ ':'Photos ')+ybAge(h.photoDays)+'</span></div>';
 }
 var GR=[['#1F6A50','#0E261D'],['#27775A','#133126'],['#2F8F6B','#0F2A20']];
@@ -275,7 +275,7 @@ var HEART='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="c
 function cardHTML(h){
   var fav=FAVS.indexOf(h.id)>-1, g=GR[h.g];
   var pbg='background:'+YB_PH_BG;
-  if(h.thumb) pbg="background:url('"+String(h.thumb).replace(/["'\()]/g,'')+"') center/cover no-repeat #cfd8dc";
+  if(h.thumb) pbg="background:url('"+ybEsc(String(h.thumb).replace(/["'\\()&;<>]/g,''))+"') center/cover no-repeat #cfd8dc";
   var ph='<div class="ph" style="'+pbg+'">'+(h.thumb?'':'<span class="yb-phn" style="position:absolute;inset:0;z-index:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mu);font:700 12px/1.2 Manrope,sans-serif;letter-spacing:.04em;pointer-events:none">'+YB_PH_ICON+'Photo coming soon</span>')+(h.nophoto?'':'<span class="tag">'+ybEsc(h.tag)+'</span>');
   return '<article class="card" data-id="'+ybEsc(h.id)+'">'+ph+'<button class="heart" data-heart="'+ybEsc(h.id)+'" aria-label="'+(fav?'Remove from':'Save to')+' favorites" aria-pressed="'+fav+'">'+HEART+'</button></div><div class="body"><div class="price">ETB '+h.price.toLocaleString('en-US')+(h.mode==='rent'?' <span>/ month</span>':'')+'</div><div class="ttl">'+ybEsc(h.title)+(h.owner&&h.owner.verified?' '+YB_VBADGE:'')+'</div><div class="loc">'+ybEsc(h.loc)+'</div><div class="stats"><span>'+ybEsc(h.bd)+' bd</span><span>'+ybEsc(h.ba)+' ba</span><span>'+ybEsc(h.m2)+' m²</span></div>'+ybMeta(h)+'</div></article>';
 }
@@ -1935,8 +1935,7 @@ window.ybAttach=function(win){
 /* v188: admins and moderators look at listings, they do not rent, save, book or message */
 function ybStaffView(win){
   var u=window.ybUserNow&&ybUserNow(), d=win.document; if(!u||!(u.isAdmin||u.staff)) return;
-  /* the renter and owner assistant is not for staff: they have Ask AI in the console */
-  if(!document.getElementById('yb-staff-top')){ var tc=document.createElement('style'); tc.id='yb-staff-top'; tc.textContent='#ybAiFab,#ybAi{display:none!important}'; document.head.appendChild(tc); }
+  /* staff get the floating assistant too: it answers from the staff AI (see ybAI) */
   if(d.__ybStaff) return; d.__ybStaff=1;
   var css=d.createElement('style'); css.id='yb-staff-view';
   css.textContent='aside.side,#ybMenu,#ybNav,#ybModeSw,button[aria-label="Save to favorites"],.heart{display:none!important}'
@@ -2766,12 +2765,16 @@ window.YB_CONFIG=window.YB_CONFIG||{apiBase:'',timeoutMs:15000,saveDebounceMs:60
 if(!window.YB_CONFIG.gemini) window.YB_CONFIG.gemini={endpoint:'',apiKey:'',model:'gemini-2.5-flash'};
 window.ybAI=(function(){
  var KEY='yb-ai-v1', MSGS=[], ROLE='', fab=null, panel=null, OPEN=false, BUSY=false, PAGE='', HIST=12;
- var PAGES={r:{home:1,search:1,listing:1,favs:1},o:{odash:1,olist:1,onew:1,oleads:1,listing:1}};
+ var PAGES={r:{home:1,search:1,listing:1,favs:1},o:{odash:1,olist:1,onew:1,oleads:1,listing:1},s:{admin:1,listing:1}};
  function am(){ return (typeof LANG!=='undefined'&&LANG==='am'); }
  function T(en,a){ return am()?a:en; }
  function cfg(){ return (window.YB_CONFIG&&window.YB_CONFIG.gemini)||{}; }
  function live(){ if(window.YB_API&&YB_API.live&&(YB_CONFIG.aiViaBackend!==false)) return true; var c=cfg(); return !!(c.endpoint||c.apiKey); }
  function isOwner(){ try{ return !!ybIsOwner(); }catch(e){ return false; } }
+ /* admins and moderators: same panel, but questions go to the staff AI, which reads the database for them */
+ function isStaff(){ try{ var u=window.ybUserNow&&ybUserNow(); return !!(u&&(u.isAdmin||u.staff)); }catch(e){ return false; } }
+ function isMod(){ try{ var u=window.ybUserNow&&ybUserNow(); return !!(u&&!u.isAdmin&&u.staff==='moderator'); }catch(e){ return false; } }
+ function roleKey(){ return isStaff()?'s':isOwner()?'o':'r'; }
  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
  function etb(n){ return 'ETB '+Number(n||0).toLocaleString('en-US'); }
  function home(id){ try{ for(var i=0;i<HOMES.length;i++) if(HOMES[i].id===id) return HOMES[i]; }catch(e){} return null; }
@@ -2784,9 +2787,13 @@ window.ybAI=(function(){
  /* ---------- text ---------- */
  var CHIPS={
   r:[['Show homes for rent under ETB 20,000','ለኪራይ ከ20,000 ብር በታች ያሉ ቤቶችን አሳዩኝ'],['What should I check before I rent?','ከመከራየቴ በፊት ምን ማረጋገጥ አለብኝ?'],['How does Yenebet work?','የኔቤት እንዴት ይሰራል?']],
-  o:[['How are my listings doing?','ዝርዝሮቼ እንዴት እየሄዱ ነው?'],['Who has overdue rent?','ኪራይ ያላለፈለት ማን ነው?'],['Help me price my apartment','አፓርታማዬን ዋጋ ለማውጣት እርዳኝ']]
+  o:[['How are my listings doing?','ዝርዝሮቼ እንዴት እየሄዱ ነው?'],['Who has overdue rent?','ኪራይ ያላለፈለት ማን ነው?'],['Help me price my apartment','አፓርታማዬን ዋጋ ለማውጣት እርዳኝ']],
+  s:[['What needs my attention today?','ዛሬ ትኩረቴን የሚሻው ምንድን ነው?'],['Summarise the open reports','ክፍት ሪፖርቶቹን አጠቃልልልኝ'],['Which owners have the most reports?','ብዙ ሪፖርት ያላቸው ባለቤቶች እነማን ናቸው?']]
  };
- function welcome(){ return isOwner()
+ function welcome(){ if(isStaff()) return isMod()
+  ? T('Hi! Ask me about owners, renters, listings, reports and support. I read Yenebet\u2019s data for each question and tell you when something should go to an admin.','ሰላም! ስለ ባለቤቶች፣ ተከራዮች፣ ዝርዝሮች፣ ሪፖርቶችና ድጋፍ ይጠይቁኝ። ለእያንዳንዱ ጥያቄ የየኔቤትን መረጃ አነባለሁ፤ ወደ አስተዳዳሪ መላክ ያለበትን እነግርዎታለሁ።')
+  : T('Hi! Ask me anything about Yenebet. I read every table in the database for each question: people, listings, chats, payments, verifications and the system.','ሰላም! ስለ የኔቤት ማንኛውንም ይጠይቁኝ። ለእያንዳንዱ ጥያቄ በዳታቤዙ ያሉትን ሰንጠረዦች ሁሉ አነባለሁ።');
+  return isOwner()
   ? T('Hi! I can help you write listings, think about pricing and keep track of your contacts and tenants.','ሰላም! ዝርዝር ለመጻፍ፣ ዋጋ ለማሰብ እና እውቂያዎችንና ተከራዮችን ለመከታተል ልረዳዎት እችላለሁ።')
   : T('Hi! I can help you find a home, compare options and answer questions about renting or buying.','ሰላም! ቤት ለማግኘት፣ አማራጮችን ለማወዳደር እና ስለ ኪራይና ግዢ ጥያቄዎችዎ ልረዳዎት እችላለሁ።'); }
 
@@ -2827,6 +2834,11 @@ window.ybAI=(function(){
   if(window.YB_API&&YB_API.live&&(YB_CONFIG.aiViaBackend!==false)){
    var bm=MSGS.filter(function(m){ return !m.err; }).slice(-HIST).map(function(m){ return {role:m.r==='user'?'user':'assistant',text:m.t}; });
    while(bm.length&&bm[0].role!=='user') bm.shift();
+   if(isStaff()) return YB_API.request('POST','/admin/ai',{messages:bm}).then(function(j){ if(!j||!j.text) throw new Error('empty');
+    /* the console turns this marker into a button; here, point to it */
+    var t=String(j.text), x=/\[\[escalate:[^\]]*\]\]/i.test(t); t=t.replace(/\[\[escalate:[^\]]*\]\]/ig,'').trim();
+    if(x) t+='\n\n'+T('This needs an admin: use \u201cEscalate to admin\u201d in the console, or ask the same question in the console\u2019s Ask AI to send it with one click.','ይህ አስተዳዳሪ ይፈልጋል፦ በኮንሶሉ \u201cወደ አስተዳዳሪ ላክ\u201d ይጠቀሙ።');
+    return {text:t}; });
    return YB_API.aiChat(bm,CUR,ybIsOwner()?'Owner':'Renter',CUR==='listing'?(+window.YB_OPEN||0):0).then(function(j){ if(!j||!j.text) throw new Error('empty'); return {text:String(j.text).trim()}; });
   }
   var c=cfg(), url=c.endpoint||('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model||'gemini-2.5-flash')+':generateContent');
@@ -3051,10 +3063,10 @@ window.ybAI=(function(){
  function labels(){
   var o=isOwner();
   panel.querySelector('.ai-t b').textContent=T('Gemini assistant','የጀሚኒ ረዳት');
-  panel.querySelector('.ai-t span').textContent=o?T('Owner / seller helper','የባለቤት / ሻጭ ረዳት'):T('Renter / buyer helper','የተከራይ / ገዢ ረዳት');
+  panel.querySelector('.ai-t span').textContent=isStaff()?(isMod()?T('Moderator helper','የአወያይ ረዳት'):T('Admin helper','የአስተዳዳሪ ረዳት')):o?T('Owner / seller helper','የባለቤት / ሻጭ ረዳት'):T('Renter / buyer helper','የተከራይ / ገዢ ረዳት');
   var nb=panel.querySelector('[data-a=new]'), cb=panel.querySelector('[data-a=close]');
   nb.setAttribute('aria-label',T('New chat','አዲስ ውይይት')); nb.title=T('New chat','አዲስ ውይይት'); cb.setAttribute('aria-label',T('Close','ዝጋ')); cb.title=T('Close','ዝጋ');
-  panel.querySelector('textarea').placeholder=o?T('Ask about your listings, pricing, tenants\u2026','ስለ ዝርዝሮችዎ፣ ዋጋና ተከራዮች ይጠይቁ\u2026'):T('Ask about homes, prices, renting\u2026','ስለ ቤቶች፣ ዋጋና ኪራይ ይጠይቁ\u2026');
+  panel.querySelector('textarea').placeholder=isStaff()?T('Ask about a person, a listing, reports\u2026','ስለ ሰው፣ ዝርዝር ወይም ሪፖርት ይጠይቁ\u2026'):o?T('Ask about your listings, pricing, tenants\u2026','ስለ ዝርዝሮችዎ፣ ዋጋና ተከራዮች ይጠይቁ\u2026'):T('Ask about homes, prices, renting\u2026','ስለ ቤቶች፣ ዋጋና ኪራይ ይጠይቁ\u2026');
   panel.querySelector('.ai-s').setAttribute('aria-label',T('Send','ላክ'));
   panel.querySelector('.ai-w').textContent=T('AI can make mistakes. Please check important details.','ሰው ሠራሽ ብልህነት ሊሳሳት ይችላል። አስፈላጊ ዝርዝሮችን ያረጋግጡ።');
   var dm=panel.querySelector('.ai-demo'); dm.hidden=live(); dm.textContent=T('Demo mode: simple answers from the app\u2019s own data.','የሙከራ ሁነታ፦ ከመተግበሪያው መረጃ የተገኙ መሠረታዊ መልሶች።');
@@ -3069,7 +3081,7 @@ window.ybAI=(function(){
   });
   if(typing) h+='<div class="ai-b g" aria-label="'+esc(T('Thinking\u2026','እያሰብኩ ነው\u2026'))+'"><span class="ai-dots"><i></i><i></i><i></i></span></div>';
   box.innerHTML=h; box.scrollTop=box.scrollHeight;
-  var sg=panel.querySelector('.ai-sg'), c=CHIPS[isOwner()?'o':'r'];
+  var sg=panel.querySelector('.ai-sg'), c=CHIPS[roleKey()];
   sg.innerHTML=MSGS.length?'':c.map(function(x){ var q=am()?x[1]:x[0]; return '<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>'; }).join('');
   panel.querySelector('.ai-s').disabled=BUSY;
  }
@@ -3081,6 +3093,7 @@ window.ybAI=(function(){
   p.then(function(r){ MSGS.push({r:'model',t:r.text}); },function(er){
    /* the server says why (busy, too many questions); the app still gives a basic answer from its own data */
    /* only a limit the person can act on is worth repeating; otherwise one short, calm line */
+   if(isStaff()){ MSGS.push({r:'model',t:(er&&er.message&&er.message!=='empty')?er.message:T('The AI assistant is not answering right now. Please try again in a minute.','የAI ረዳቱ አሁን መልስ እየሰጠ አይደለም። ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።'),err:true}); return; }
    var d=demo(text), sm=!!small(text), why=er&&er.status===429&&er.message?er.message:'';
    MSGS.push({r:'model',t:d.text,err:true,note:why||(sm?'':T('Quick answer while the AI assistant is offline.','የAI ረዳቱ ከመስመር ውጭ ስለሆነ ፈጣን መልስ።'))});
   }).then(function(){ BUSY=false; save(); render(false); try{ panel.querySelector('textarea').focus({preventScroll:true}); }catch(e){} });
@@ -3091,14 +3104,14 @@ window.ybAI=(function(){
  function askSignIn(){
   try{ askLogin(null,'Sign in to ask Gemini',function(){
    try{ if(isOwner()) go(CUR); }catch(e){}
-   setTimeout(function(){ if(PAGES[isOwner()?'o':'r'][PAGE]) open(); },450);
+   setTimeout(function(){ if(PAGES[roleKey()][PAGE]) open(); },450);
   }); }catch(e){}
  }
  function toggle(){ if(OPEN){ close(true); return; } if(guestNow2()){ askSignIn(); return; } open(); }
 
  /* ---------- called by go() after every page change ---------- */
  function sync(r){
-  PAGE=r; var o=isOwner(), role=o?'o':'r';
+  PAGE=r; var role=roleKey();
   var show=!!PAGES[role][r];
   if(!fab&&!show) return;
   build();
@@ -3108,7 +3121,7 @@ window.ybAI=(function(){
   if(!show&&OPEN) close(false);
   labels();
  }
- return {sync:sync,open:function(){ if(PAGES[isOwner()?'o':'r'][PAGE]){ if(guestNow2()) askSignIn(); else open(); } },close:function(){ close(false); },fab:function(){ return fab; }};
+ return {sync:sync,open:function(){ if(PAGES[roleKey()][PAGE]){ if(guestNow2()) askSignIn(); else open(); } },close:function(){ close(false); },fab:function(){ return fab; }};
 })();
 window.ybAISync=function(r){ try{ ybAI.sync(r); }catch(e){} };
 (function(){ try{ var X={"ACCOUNT MODE": "የመለያ ሁነታ", "Account mode": "የመለያ ሁነታ", "Renter / Buyer mode": "የተከራይ / ገዢ ሁነታ", "Owner / Seller mode": "የባለቤት / ሻጭ ሁነታ", "You can switch between renting/buying and listing at any time with the same account. Your saved homes and messages stay as they are.": "በአንድ መለያ በማንኛውም ጊዜ በመከራየት/መግዛትና በማስመዝገብ መካከል መቀያየር ይችላሉ። ያስቀመጧቸው ቤቶችና መልዕክቶች እንዳሉ ይቆያሉ።", "Switch to owner/seller mode": "ወደ ባለቤት/ሻጭ ሁነታ ቀይር", "Switch to renter/buyer mode": "ወደ ተከራይ/ገዢ ሁነታ ቀይር", "Switch to owner/seller mode and list your property in minutes.": "ወደ ባለቤት/ሻጭ ሁነታ ቀይረው ንብረትዎን በደቂቃዎች ውስጥ ያስመዝግቡ።", "You are in owner/seller mode. You can list, rent out and sell properties, and talk to renters and buyers. You can switch to renter/buyer mode at any time with the same account to search, rent or buy.": "በባለቤት/ሻጭ ሁነታ ላይ ነዎት። ንብረት ማስመዝገብ፣ ማከራየትና መሸጥ እንዲሁም ከተከራዮችና ከገዢዎች ጋር መነጋገር ይችላሉ። በአንድ መለያ በማንኛውም ጊዜ ወደ ተከራይ/ገዢ ሁነታ ቀይረው መፈለግ፣ መከራየት ወይም መግዛት ይችላሉ።"}; for(var k in X) DICT[k]=X[k]; }catch(e){} })();
@@ -3903,6 +3916,8 @@ window.__YB_OAUTH_CALLBACK=null;
  if(oauthError){ history.replaceState(null,'',location.pathname+location.search+'#landing'); ybNote('Google sign-in could not be completed. Please try again.'); return; }
  if(!access||!refreshToken){ if((location.hash||'').indexOf('#oauth-callback')===0){ history.replaceState(null,'',location.pathname+location.search+'#landing'); ybNote('Google sign-in did not finish. Please try again.'); } return; }
  history.replaceState(null,'',location.pathname+location.search+'#landing');
+ var started=0; try{ started=+sessionStorage.getItem('yb_oauth_started')||0; sessionStorage.removeItem('yb_oauth_started'); }catch(x){}
+ if(!started||Date.now()-started>15*60000){ ybNote('Google sign-in did not start here. Please press “Continue with Google” again.'); return; }
  window.__YB_OAUTH_CALLBACK=YB_API.oauthSession(access,refreshToken).then(function(r){
   ybSetUser(ybMapUser(r.user));
   return ybFinishSetup(r.user).then(function(done){

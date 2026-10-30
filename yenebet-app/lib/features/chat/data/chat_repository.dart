@@ -47,15 +47,28 @@ class ChatRepository {
           last_message,
           last_message_at,
           created_at,
-          properties(title, contact_name, contact_phone),
-          buyer:profiles!chat_conversations_buyer_id_fkey(full_name, phone_number),
-          owner:profiles!chat_conversations_owner_id_fkey(full_name, phone_number)
+          properties(title, contact_name, contact_phone)
           ''',
           )
           .or('buyer_id.eq.$userId,owner_id.eq.$userId')
           .order('last_message_at', ascending: false);
 
-      return rows.map((row) => _conversationFromRow(Map<String, dynamic>.from(row as Map), userId)).toList();
+      // Names and phones of the people you chat with come from a view that shows only those two fields.
+      final maps = rows.map((row) => Map<String, dynamic>.from(row as Map)).toList();
+      final ids = {for (final row in maps) ...[row['buyer_id'] as String, row['owner_id'] as String]}.toList();
+      final people = <String, Map<String, dynamic>>{};
+      if (ids.isNotEmpty) {
+        final found = await _client.from('chat_participant_profiles').select('id, full_name, phone_number').inFilter('id', ids);
+        for (final p in found) {
+          final person = Map<String, dynamic>.from(p as Map);
+          people[person['id'] as String] = person;
+        }
+      }
+      return maps.map((row) {
+        row['buyer'] = people[row['buyer_id']];
+        row['owner'] = people[row['owner_id']];
+        return _conversationFromRow(row, userId);
+      }).toList();
     } on PostgrestException {
       throw const ChatUnavailableException('Chat tables are not available yet. Apply the chat migration in Supabase.');
     }
