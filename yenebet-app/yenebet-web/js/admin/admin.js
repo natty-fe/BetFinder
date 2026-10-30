@@ -4,9 +4,9 @@ var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
 var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending',escalations:'open'}, q={users:'',listings:''}, ownerFilter=null;
 var STAFF=((K.user()||{}).isAdmin)?'admin':(((K.user()||{}).staff)==='moderator'?'moderator':null), MOD=STAFF==='moderator';
-var TABS=[['overview','Overview'],['ai','Ask AI'],['issues','Issues'],['escalations','Escalations'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
+var TABS=[['overview','Overview'],['ai','Ask AI'],['issues','Issues'],['escalations','Escalations'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log'],['settings','Settings']];
 /* moderators: issues, escalations to an admin, reports and support between owners and renters, and hiding a listing */
-if(MOD) TABS=TABS.filter(function(t){ return ['overview','ai','issues','escalations','support','listings','reports'].indexOf(t[0])>-1; });
+if(MOD) TABS=TABS.filter(function(t){ return ['overview','ai','issues','escalations','support','listings','reports','settings'].indexOf(t[0])>-1; });
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 /* v184: one meaning per colour across the console, and a key that explains them */
 try{ document.getElementById('app').classList.add('adm'); }catch(e){}
@@ -123,6 +123,39 @@ function escalations(){
     }).join(''):'<div class="empty"><b>'+(st==='open'?'Nothing open':'Nothing here yet')+'</b>'+(MOD?'Use “Escalate to admin” on an issue, report, listing or support message, or ask the AI.':'No moderator has asked for help.')+'</div>')+'</section>';
   shell(h);
  },failed);
+}
+/* ---------- settings: your own account and how Yenebet looks for you ---------- */
+var ACCENTS=[['mint','Emerald','#12A072'],['ocean','Ocean','#1E7FE0'],['sunset','Coral','#EA5244'],['violet','Indigo','#5A64E8'],['rose','Teal','#0EA0A5'],['brown','Brown','#8B5A2B']];
+function seg(name,cur,opts){ return '<div class="tabs" role="group">'+opts.map(function(o){ return '<button type="button" data-set="'+name+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+esc(o[1])+'</button>'; }).join('')+'</div>'; }
+function settings(){
+ var u=K.user(), ph=null, acc='brown', hex='', theme='light', lang='en', cal='ec';
+ try{ ph=P.YB_PHOTO; acc=P.ACCENT; hex=P.CUSTOM_HEX||''; theme=P.THEME; lang=P.LANG; cal=P.ybEC.pref(); }catch(e){}
+ var initial=esc(String(u.fullName||u.name||'?').charAt(0).toUpperCase());
+ var h='<section class="card ad-set"><h2>Your account</h2><div class="sub">'+(MOD?'Moderator':'Admin')+' account. Your name is what people see when you message them.</div>'
+  +'<div class="row" style="gap:16px;margin-top:14px;align-items:center"><div class="ad-av" style="width:72px;height:72px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--ac);color:#fff;font-size:28px;font-weight:800;flex:none">'+(ph?'<img alt="" src="'+esc(ph)+'" style="width:100%;height:100%;object-fit:cover">':initial)+'</div>'
+  +'<div class="acts"><label class="b sm" style="cursor:pointer">Change photo<input type="file" id="adPhoto" accept="image/*" hidden></label>'+(ph?'<button class="b sm" data-a="photorm">Remove photo</button>':'')+'</div></div>'
+  +'<div class="grid2" style="margin-top:14px"><label class="f">Full name<input id="adName" maxlength="120" value="'+esc(u.fullName||'')+'" autocomplete="name"></label>'
+  +'<label class="f">Phone number<input id="adPhone" type="tel" inputmode="tel" maxlength="20" value="'+esc(u.phone||'')+'" placeholder="0911 234 567" autocomplete="tel"></label></div>'
+  +'<div class="acts" style="margin-top:12px"><button class="b p" data-a="saveme">Save name and phone</button></div>'
+  +'<div class="item" style="margin-top:14px"><div class="tx"><b>Account ID</b><small style="font-family:ui-monospace,Consolas,monospace;word-break:break-all">'+esc(u.id||'')+'</small>'+(u.email?'<small>Email: '+esc(u.email)+'</small>':'')+'</div><div class="acts"><button class="b sm" data-a="copyid">Copy ID</button></div></div></section>'
+  +'<section class="card ad-set"><h2>Look and language</h2><div class="sub">These apply on this device.</div>'
+  +'<div style="margin-top:14px"><b>Accent colour</b><div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap">'+ACCENTS.map(function(a){ return '<button type="button" data-acc="'+a[0]+'" aria-label="'+a[1]+'" title="'+a[1]+'" aria-pressed="'+(acc===a[0])+'" style="width:38px;height:38px;border-radius:50%;border:3px solid '+(acc===a[0]?'var(--tx,#111)':'transparent')+';background:'+a[2]+';cursor:pointer"></button>'; }).join('')
+  +'<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700"><input type="color" id="adAccHex" value="'+esc(/^#[0-9a-f]{6}$/i.test(hex)?hex:'#8b5a2b')+'" style="width:38px;height:38px;border:0;padding:0;background:none;cursor:pointer">'+(acc==='custom'?'Your colour':'Any colour')+'</label></div></div>'
+  +'<div style="margin-top:16px"><b>Theme</b>'+seg('theme',theme,[['light','Light'],['dark','Dark']])+'</div>'
+  +'<div style="margin-top:16px"><b>Language</b>'+seg('lang',lang,[['en','English'],['am','አማርኛ']])+'</div>'
+  +'<div style="margin-top:16px"><b>Calendar</b><div class="sub">How dates are shown and picked.</div>'+seg('cal',cal,[['ec','Ethiopian (ዓ.ም)'],['gc','Gregorian']])+'</div></section>'
+  +'<section class="card ad-set"><h2>Sign out</h2><div class="sub">You will be asked before you are signed out.</div><div class="acts" style="margin-top:10px"><button class="b d" data-a="signout">Sign out</button></div></section>';
+ shell(h);
+ var f=document.getElementById('adPhoto'); if(f) f.addEventListener('change',function(){ setPhotoFile(f.files&&f.files[0]); });
+ var c=document.getElementById('adAccHex'); if(c){ c.addEventListener('input',function(){ try{ P.setCustomAccent(c.value); }catch(e){} }); c.addEventListener('change',function(){ settings(); }); }
+}
+/* a square 256 px photo, like the renter and owner profile */
+function setPhotoFile(file){
+ if(!file) return; if(!/^image\//.test(file.type)){ K.toast('Choose an image file.'); return; }
+ var rd=new FileReader(); rd.onload=function(){ var im=new Image(); im.onerror=function(){ K.toast('Could not read that image.'); };
+  im.onload=function(){ var S=256, s=Math.min(im.naturalWidth,im.naturalHeight), cv=document.createElement('canvas'); cv.width=cv.height=S; var cx=cv.getContext('2d'); cx.imageSmoothingQuality='high'; cx.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,S,S);
+   try{ P.setPhoto(cv.toDataURL('image/jpeg',.88)); }catch(e){} K.toast('Photo updated.'); settings(); };
+  im.src=rd.result; }; rd.readAsDataURL(file);
 }
 /* ---------- issues ---------- */
 function issueRow(i){
@@ -297,7 +330,7 @@ function log(){
    }).join(''):'<div class="empty"><b>Nothing yet</b>Admin actions appear here.</div>')+'</section>');
  },failed);
 }
-function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,verify:verify,support:support,log:log,ai:aiTab,escalations:escalations})[tab](); }
+function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,verify:verify,support:support,log:log,ai:aiTab,escalations:escalations,settings:settings})[tab](); }
 
 /* ---------- actions ---------- */
 function done(msg,keys){ K.toast(msg); (keys||[]).forEach(function(k){ Object.keys(cache).forEach(function(c){ if(c===k||c.indexOf(k+':')===0) delete cache[c]; }); }); delete cache.overview; delete cache.issues; render(); }
@@ -338,6 +371,18 @@ document.addEventListener('click',function(e){
   var go2=function(){ b.disabled=true; return API('PUT','/policies/'+(ps||pr),pr?{en:'',am:'',reset:true}:{en:en,am:am}).then(function(){ done(pr?'Back to the built in text.':'Saved. The website and the bot use it now.',['policies']); },function(e){ b.disabled=false; oops(e); }); };
   if(pr) return K.confirm('Go back to the built in text?','Your edits to '+POL[pr]+' are replaced.','Go back').then(function(ok){ if(ok) go2(); });
   return go2(); }
+ var acc=b.getAttribute('data-acc'); if(acc){ try{ P.setAccent(acc); }catch(x){} return settings(); }
+ var sg=b.getAttribute('data-set'); if(sg){ var sv=b.getAttribute('data-v');
+  try{ if(sg==='theme') P.setTheme(sv); else if(sg==='lang') P.setLang(sv); else if(sg==='cal'){ P.ybEC.setPref(sv); P.YB_API.profileGet().then(function(p){ return P.YB_API.profilePut(Object.assign({},p||{},{calendar:sv})); }).catch(function(){}); } }catch(x){}
+  return settings(); }
+ if(a==='photorm'){ try{ P.setPhoto(null); }catch(x){} K.toast('Photo removed.'); return settings(); }
+ if(a==='copyid'){ var uid=K.user().id||''; try{ navigator.clipboard.writeText(uid).then(function(){ K.toast('ID copied.'); },function(){ K.toast(uid); }); }catch(x){ K.toast(uid); } return; }
+ if(a==='signout'){ try{ P.ybSignOut(); }catch(x){} return; }
+ if(a==='saveme'){ var nm=(document.getElementById('adName')||{}).value||'', pn=(document.getElementById('adPhone')||{}).value||'', me=K.user();
+  if(nm.trim().length<2){ K.toast('Write your full name.'); return; }
+  var patch={}; if(nm.trim()!==(me.fullName||'')) patch.fullName=nm.trim(); if(pn.trim()&&pn.trim()!==(me.phone||'')) patch.phone=pn.trim();
+  if(!Object.keys(patch).length){ K.toast('Nothing changed.'); return; }
+  b.disabled=true; return P.YB_API.patchMe(patch).then(function(r){ try{ P.ybSetUser(P.ybMapUser(r)); }catch(x){} K.toast('Saved.'); settings(); },function(e){ b.disabled=false; oops(e); }); }
  var es=b.getAttribute('data-esc'); if(es) return escalate(es,b.getAttribute('data-id'),b.getAttribute('data-title'),b.getAttribute('data-note'),b.getAttribute('data-sev'));
  var ef=b.getAttribute('data-ef'); if(ef){ filters.escalations=ef; return render(); }
  var er=b.getAttribute('data-escres'); if(er) return K.dialog({title:'Answer the moderator',text:'Say what you did, or what they should do. They are told right away and this is closed.',ok:'Send and mark done',fields:[{id:'reply',label:'Your answer',type:'textarea',rows:4,value:''}],check:function(v){ return v.reply.trim().length<2?'Write a short answer.':''; }})

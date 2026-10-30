@@ -1,5 +1,5 @@
 /* Yenebet service worker: assets are cached after first visit, so repeat visits and slow networks stay fast. */
-var V='yb-194', STATIC=/\/(assets|css|js)\//;
+var V='yb-195', STATIC=/\/(assets|css|js)\//;
 self.addEventListener('install',function(e){ self.skipWaiting(); });
 self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k!==V; }).map(function(k){ return caches.delete(k); })); }).then(function(){ return self.clients.claim(); })); });
 self.addEventListener('fetch',function(e){

@@ -500,10 +500,18 @@ yenebetRouter.get('/me', async (req, res, next) => {
 });
 yenebetRouter.patch('/me', async (req, res, next) => {
   try {
-    const body = parse(z.object({ fullName: z.string().trim().min(1).max(120).optional(), role: z.enum(['Owner', 'Renter']).optional(), loc: z.unknown().optional() }).passthrough(), req.body, res);
+    const body = parse(z.object({ fullName: z.string().trim().min(1).max(120).optional(), phone: z.string().trim().min(6).max(40).optional(), role: z.enum(['Owner', 'Renter']).optional(), loc: z.unknown().optional() }).passthrough(), req.body, res);
     if (!body) return;
     const update = {};
     if (body.fullName) update.full_name = body.fullName;
+    if (body.phone) {
+      const phone = normalizedPhone(body.phone);
+      if (!/^0[79]\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number, like 0911 234 567.', 'invalid_phone');
+      const { data: taken, error: takenError } = await supabaseAdmin.from('profiles').select('id').in('phone_number', phoneCandidates(phone)).neq('id', req.user.id).limit(1).maybeSingle();
+      if (takenError) throw takenError;
+      if (taken) return fail(res, 409, 'That phone number is already used by another account.', 'phone_taken');
+      update.phone_number = phone;
+    }
     if (body.role === 'Owner') {
       const { data: me } = await supabaseAdmin.from('profiles').select('role').eq('id', req.user.id).maybeSingle();
       if (me?.role === 'admin' || req.user.staff) return fail(res, 403, 'Staff accounts are for running Yenebet, not for listing homes. Use a separate account to list a property.', 'admin_only');

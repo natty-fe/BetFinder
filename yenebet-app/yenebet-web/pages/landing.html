@@ -1505,7 +1505,7 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  $('#signupBtn').addEventListener('click',function(){ open('up'); });
  ['signinBtn2','perksIn','gnIn'].forEach(function(id){ $('#'+id).addEventListener('click',function(e){ e.preventDefault(); $('#mm').classList.remove('open'); open('in'); }); });
  ['signupBtn2','perksUp','gnUp'].forEach(function(id){ $('#'+id).addEventListener('click',function(e){ e.preventDefault(); $('#mm').classList.remove('open'); open('up'); }); });
- $('#outBtn').addEventListener('click',function(){ user=null; try{ if(P.ybSignOut) P.ybSignOut(); else { P.YB_USER=null; sessionStorage.removeItem('yb_user'); } }catch(x){} render(); });
+ $('#outBtn').addEventListener('click',function(){ var p=null; try{ if(P.ybSignOut) p=P.ybSignOut(); else { P.YB_USER=null; sessionStorage.removeItem('yb_user'); } }catch(x){} Promise.resolve(p).then(function(r){ if(r===false) return; user=null; render(); }); });
  /* gate everything beyond browsing */
  var GATED='#listBtn,#listBtn2,#listBtn3,#listBtn4,#listBtnF,.heart';
  function why(t){

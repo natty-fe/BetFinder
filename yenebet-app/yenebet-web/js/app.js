@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="194";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="195";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -3511,7 +3511,29 @@ window.ybPolicy=function(key){
  load.then(function(p){ if(!$('ybPolB')) return; $('ybPolB').innerHTML=render(am?p.am:p.en); },function(){ if($('ybPolB')) $('ybPolB').innerHTML='<p>'+T('This could not be loaded. Please check your connection and try again.','ይህ ሊጫን አልቻለም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።')+'</p>'; });
 };
 /* the one sign-out. Every Sign out button calls this: it ends the server session, then wipes everything kept for the account on this device */
+function ybAskSignOut(){
+ return new Promise(function(resolve){
+  var am=(typeof LANG!=='undefined'&&LANG==='am'), T=function(en,a){ return am?a:en; };
+  var o=document.createElement('div'); o.id='ybOutAsk'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-labelledby','ybOutT');
+  o.style.cssText='position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(6,10,16,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)';
+  o.innerHTML='<div style="width:100%;max-width:360px;padding:22px;border-radius:20px;background:var(--s1,#fff);color:var(--tx,#14202B);border:1px solid var(--bd,rgba(120,140,170,.35));box-shadow:0 30px 60px -20px rgba(0,0,0,.5);font:500 15px/1.45 Manrope,system-ui,sans-serif">'
+   +'<h3 id="ybOutT" style="margin:0 0 6px;font-size:19px;font-weight:800">'+T('Sign out?','መውጣት ይፈልጋሉ?')+'</h3>'
+   +'<p style="margin:0 0 18px;color:var(--mu,#5B6B7A)">'+T('You will need to sign in again to use your account.','መለያዎን ለመጠቀም እንደገና መግባት ያስፈልግዎታል።')+'</p>'
+   +'<div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" data-k="no" style="height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--bd,#ccd);background:transparent;color:inherit;font:800 14px Manrope,system-ui,sans-serif;cursor:pointer">'+T('Stay signed in','ቆይ')+'</button>'
+   +'<button type="button" data-k="yes" style="height:44px;padding:0 18px;border-radius:12px;border:0;background:#D64545;color:#fff;font:800 14px Manrope,system-ui,sans-serif;cursor:pointer">'+T('Sign out','ውጣ')+'</button></div></div>';
+  function done(v){ document.removeEventListener('keydown',key,true); o.remove(); resolve(v); }
+  function key(e){ if(e.key==='Escape'){ e.preventDefault(); done(false); } }
+  o.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('button[data-k]'); if(b) return done(b.getAttribute('data-k')==='yes'); if(e.target===o) done(false); });
+  document.addEventListener('keydown',key,true);
+  document.body.appendChild(o); setTimeout(function(){ try{ o.querySelector('[data-k=no]').focus(); }catch(e){} },30);
+ });
+}
+/* a person pressing Sign out is asked first; automatic sign-outs (expired session, removed account) are not */
 window.ybSignOut=function(o){
+ if(!(o&&(o.skipServer||o.confirmed))){ if(document.getElementById('ybOutAsk')) return Promise.resolve(false); return ybAskSignOut().then(function(ok){ return ok?ybSignOutNow(o):false; }); }
+ return ybSignOutNow(o);
+};
+function ybSignOutNow(o){
  o=o||{};
  var sent=Promise.resolve();
  if(ybLiveOn()){
@@ -3526,7 +3548,7 @@ window.ybSignOut=function(o){
  sent.then(function(){ if(!window.YB_USER) YB_API.clearSession(); },function(){ if(!window.YB_USER) YB_API.clearSession(); });
  try{ go('landing'); }catch(e){}
  return sent;
-};
+}
 window.ybMapUser=function(u,fallbackRole){
  u=u||{}; var full=u.fullName||u.name||'', first=u.name||String(full).split(' ')[0]||'Friend';
  return {id:u.id,name:first,fullName:full||first,contact:u.email||u.phone||'',email:u.email||'',phone:u.phone||'',role:u.role||fallbackRole||'Renter',loc:u.loc||undefined,emailVerified:u.emailVerified,phoneVerified:u.phoneVerified,isAdmin:!!u.isAdmin,staff:u.staff||(u.isAdmin?'admin':null)};
@@ -3869,7 +3891,7 @@ window.ybFinishSetup=function(user){
   $('ybsN').value=user.fullName||'';
   $('ybsP').value=user.phone||'';
   setTimeout(function(){ ($('ybsN').value?$('ybsP'):$('ybsN')).focus(); },40);
-  $('ybsOut').onclick=function(){ o.remove(); try{ ybSignOut(); }catch(e){} resolve(null); };
+  $('ybsOut').onclick=function(){ o.remove(); try{ ybSignOut({confirmed:true}); }catch(e){} resolve(null); };
   f.addEventListener('submit',function(e){
    e.preventDefault();
    var n=$('ybsN').value.trim(), p=$('ybsP').value.replace(/[\s-]/g,''), w=$('ybsW').value, w2=$('ybsW2').value, er=$('ybsE');
