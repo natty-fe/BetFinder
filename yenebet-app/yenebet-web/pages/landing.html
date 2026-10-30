@@ -775,7 +775,7 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
   <p id="pwMatch" role="status" aria-live="polite" style="min-height:1.2em;margin:-4px 0 8px;font-size:max(12px,.84rem);font-weight:700"></p>
   <div class="fgrow" id="gForgot"><button type="button" class="lnk" id="fgBtn">Forgot password?</button></div>
   <div class="f" id="gCode" hidden><p class="sg-desc" id="cdWhat">Enter the 6-digit code we sent to your email.</p><p class="vmsg" style="text-align:center;font-size:max(12px,.98rem)"><b id="cdTo"></b></p><p class="vmsg" id="cdExpiry">This code expires in 10:00.</p><label for="fCode">Verification code</label><input id="fCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><p class="vmsg demo" id="cdDemo" hidden><span>Demo mode: your email verification code is shown here:</span> <b id="cdCode"></b></p><p class="vmsg" id="cdRs"><span id="rsWait"><span>Resend available in</span> <b id="rsN"></b></span><button type="button" class="lnk" id="cdResend" hidden>Resend email code</button></p><button type="button" class="lnk" id="cdBack">Back</button></div>
-  <div class="f" id="gTelegram" hidden><p class="sg-desc">Open the Yenebet bot and press Start. Keep this page open while we confirm your Telegram account.</p><a class="sg-go auth-tg-link" id="tgVerifyLink" target="_blank" rel="noopener">Open Telegram</a><p id="tgVerifyStatus" class="vmsg" role="status" aria-live="polite">Waiting for Telegram confirmation…</p><button type="button" class="lnk" id="tgVerifyBack">Back</button></div>
+  <div class="f" id="gTelegram" hidden><p class="sg-desc">Open the Yenebet bot and press Start. It will send you a 6-digit code. Keep this page open.</p><a class="sg-go auth-tg-link" id="tgVerifyLink" target="_blank" rel="noopener">Open Telegram</a><p id="tgVerifyStatus" class="vmsg" role="status" aria-live="polite">Waiting for Telegram confirmation…</p><label for="fTgCode">Verification code</label><input id="fTgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code"><button type="button" class="lnk" id="tgVerifyBack">Back</button></div>
   <p class="merr" id="mErr" role="alert"></p>
   <button class="sg-go" id="mGo" type="submit">Sign in</button>
  </form>
@@ -1349,8 +1349,9 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  function codeSendFailed(error){
   clearInterval(rsT); $('#rsWait').hidden=true; $('#cdResend').hidden=false;
   $('#cdResend').textContent='Try sending email again';
-  fail("We can't send a verification code right now. Please try again later.",'#fCode');
+  fail((error&&error.message)||"We can't send a verification code right now. Please try again later.",'#fCode');
  }
+ function isDuplicate(error){ return !!error&&(error.status===409||error.code==='email_taken'||error.code==='phone_taken'); }
  function duplicateSignup(error){
   var isPhone=error&&error.code==='phone_taken';
   clearInterval(rsT); clearInterval(expT); vq=null; setMode('up');
@@ -1364,27 +1365,27 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   VHIDE.forEach(function(i){ $('#'+i).hidden=true; });
   $('#mErr').textContent='';
   if(vq.d.method==='telegram'){
-   $('#gTelegram').hidden=false; $('#mGo').hidden=true; $('#mTitle').textContent='Verify with Telegram';
+   $('#gTelegram').hidden=false; $('#mGo').hidden=false; $('#mGo').textContent='Verify'; $('#fTgCode').value=''; $('#mTitle').textContent='Verify with Telegram';
    $('#tgVerifyStatus').textContent='Opening a secure verification request…';
    P.YB_API.telegramSignupStart(addr,vq.d.phone).then(function(r){
     if(mode!=='verify'||!vq)return;
-    vq.telegramChallengeId=r.id; $('#tgVerifyLink').href=r.url; $('#tgVerifyStatus').textContent='Open the bot and press Start. This page will update when verification is complete.';
+    vq.telegramChallengeId=r.id; $('#tgVerifyLink').href=r.url; $('#tgVerifyStatus').textContent='Open the bot and press Start to get your code.';
     telegramPoll=setInterval(function(){ P.YB_API.telegramSignupStatus(r.id).then(function(s){
-     if(s.verified&&!vq.finishing){ clearInterval(telegramPoll); telegramPoll=0; vq.finishing=true; $('#tgVerifyStatus').textContent='Telegram verified. Creating your account…'; finishSignup(); }
+     if(s.codeSent&&vq){ clearInterval(telegramPoll); telegramPoll=0; $('#tgVerifyStatus').textContent='Your code is in Telegram. Enter it here.'; $('#fTgCode').focus(); }
     }).catch(function(e){ if(e.status===410){ clearInterval(telegramPoll); telegramPoll=0; $('#tgVerifyStatus').textContent='This verification request expired. Go back and try again.'; $('#tgVerifyBack').hidden=false; } }); },10000);
-   }).catch(function(e){ $('#tgVerifyStatus').textContent=e.message||'Telegram verification is unavailable right now. Please try again later.'; $('#tgVerifyBack').hidden=false; });
+   }).catch(function(e){ if(isDuplicate(e)){ duplicateSignup(e); return; } $('#tgVerifyStatus').textContent=e.message||'Telegram verification is unavailable right now. Please try again later.'; $('#tgVerifyBack').hidden=false; });
    return;
   }
   $('#gCode').hidden=false; $('#mGo').hidden=false; $('#mTitle').textContent='Verify your email';
   $('#mGo').textContent='Verify'; $('#cdWhat').textContent='Enter the 6-digit code we sent to your email.';
   $('#cdTo').textContent=addr; $('#fCode').value=''; $('#cdDemo').hidden=realCodes()||!demoOn();
-  sendCode(function(ok,info,error){
-   if(!ok){ if(error&&(error.status===409||error.code==='email_taken'||error.code==='phone_taken')) duplicateSignup(error); else codeSendFailed(error); return; }
+  sendCode(function(ok,info){
+   if(!ok){ if(isDuplicate(info)) duplicateSignup(info); else codeSendFailed(info); return; }
    $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); setTimeout(function(){ $('#fCode').focus(); },30);
   });
  }
  function finishSignup(){
-  var d=vq.d;
+  var d=vq.d; clearInterval(telegramPoll); telegramPoll=0;
   if(liveOn()){
    busy(true); $('#mErr').textContent='';
     P.YB_API.signUp({fullName:d.name,email:d.email,phone:d.phone,password:d.pw,role:d.role,loc:d.loc||undefined,verificationMethod:d.method||'email',telegramChallengeId:vq.telegramChallengeId}).then(function(r){
@@ -1424,6 +1425,14 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
   e.preventDefault(); e.stopPropagation();
   var pw=$('#fPw').value;
   /* --- step 2 of sign up: check the 6-digit code --- */
+  if(mode==='verify'&&vq.d.method==='telegram'){
+   var tc=$('#fTgCode').value.replace(/\D/g,'');
+   if(tc.length!==6){ fail('Enter the 6-digit code.','#fTgCode'); return; }
+   if(!vq.telegramChallengeId){ fail('Open the Telegram bot and press Start to get your code.','#fTgCode'); return; }
+   busy(true);
+   P.YB_API.telegramSignupVerify(vq.telegramChallengeId,tc).then(function(){ busy(false); finishSignup(); },function(e){ busy(false); fail(e.message||"That code isn't right. Try again.",'#fTgCode'); });
+   return;
+  }
   if(mode==='verify'){
    var c=$('#fCode').value.replace(/\D/g,''), ch='email', addr=vq.d.email;
    if(c.length!==6){ codeFail('Enter the 6-digit code.'); return; }
@@ -1492,7 +1501,8 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  $('#emFix').addEventListener('click',function(){ $('#fEmail').value=this.textContent; emailLive(true); $('#mErr').textContent=''; });
  $('#fPw').addEventListener('input',pwRulesLive);
  $('#fCode').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); });
- $('#cdResend').addEventListener('click',function(){ if(!vq||codeRequest) return; this.disabled=true; sendCode(function(ok,info,error){ $('#cdResend').disabled=false; if(!ok){ if(error&&(error.status===409||error.code==='email_taken'||error.code==='phone_taken')) duplicateSignup(error); else codeSendFailed(error); return; } $('#mErr').textContent=''; $('#cdResend').textContent='Resend email code'; $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); $('#fCode').value=''; $('#fCode').focus(); note('A new email code was sent.'); }); });
+ $('#fTgCode').addEventListener('input',function(){ this.value=this.value.replace(/\D/g,'').slice(0,6); });
+ $('#cdResend').addEventListener('click',function(){ if(!vq||codeRequest) return; this.disabled=true; sendCode(function(ok,info){ $('#cdResend').disabled=false; if(!ok){ if(isDuplicate(info)) duplicateSignup(info); else codeSendFailed(info); return; } $('#mErr').textContent=''; $('#cdResend').textContent='Resend email code'; $('#cdCode').textContent=vq.code||''; startResendTimer(info&&info.resendAfterSec); startExpiryTimer(info&&info.expiresInSec); $('#fCode').value=''; $('#fCode').focus(); note('A new email code was sent.'); }); });
  $$('[data-verify]').forEach(function(b){b.addEventListener('click',function(){verifyMethod=b.dataset.verify;$$('[data-verify]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});});});
  $$('[data-recovery]').forEach(function(b){b.addEventListener('click',function(){recoveryMethod=b.dataset.recovery;$$('[data-recovery]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});$('#fgNote').textContent=recoveryMethod==='telegram'?'Enter the email on your account. We will send the reset link to its connected Telegram account.':'Enter your email and we will send a reset link.';});});
  $('#googleBtn').addEventListener('click',function(){if(!liveOn())return;try{sessionStorage.setItem('yb_oauth_started',String(Date.now()));if(mode==='up')sessionStorage.setItem('yb_oauth_role',role);else sessionStorage.removeItem('yb_oauth_role');}catch(e){}busy(true);P.YB_API.googleAuthUrl().then(function(url){window.top.location.href=url;},function(e){busy(false);fail(e.message||'Google sign-in is unavailable right now. Please try again later.','#fId');});});

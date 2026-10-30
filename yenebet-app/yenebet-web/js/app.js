@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="196";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="197";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -688,6 +688,7 @@ window.YB_API=(function(){
   checkCode:function(channel,to,code){ return req('POST','/auth/code/check',{channel:channel,to:to,code:code}).then(function(r){ return !!(r&&r.valid); }); },
   telegramSignupStart:function(email,phone){ return req('POST','/auth/telegram/signup',{email:email,phone:phone}); },
   telegramSignupStatus:function(id){ return req('GET','/auth/telegram/signup/'+e(id)); },
+  telegramSignupVerify:function(id,code){ return req('POST','/auth/telegram/signup/'+e(id)+'/verify',{code:code}); },
   telegramLinkStart:function(){ return req('POST','/me/telegram/link',{}).then(function(r){ try{ var p=window.__YB_TELEGRAM_PENDING_POPUP; window.__YB_TELEGRAM_PENDING_POPUP=null; if(p&&!p.closed) p.location.href=r.url; }catch(e){} return r; },function(error){ try{var p=window.__YB_TELEGRAM_PENDING_POPUP;window.__YB_TELEGRAM_PENDING_POPUP=null;if(p&&!p.closed)p.close()}catch(e){} throw error; }); },
   telegramLinkStatus:function(id){ return req('GET','/me/telegram/link/'+e(id)); },
   telegramStatus:function(){ return req('GET','/me/telegram'); },
@@ -3934,8 +3935,10 @@ window.ybRentCard=function(win){
 window.__YB_OAUTH_CALLBACK=null;
 (function(){
  var __h=(location.hash||'').replace(/^#/,'').split('#'), __q=__h.filter(function(x){ return /(^|&)(access_token|error)=/.test(x); })[0]||__h[__h.length-1]||'', p=new URLSearchParams(__q),access=p.get('access_token'),refreshToken=p.get('refresh_token');
- var oauthError=p.get('error_description')||p.get('error');
- if(oauthError){ history.replaceState(null,'',location.pathname+location.search+'#landing'); ybNote('Google sign-in could not be completed. Please try again.'); return; }
+ var __s=new URLSearchParams(location.search), oauthError=p.get('error_description')||p.get('error')||__s.get('error_description')||__s.get('error');
+ if(oauthError){ console.warn('[yenebet] Google sign-in refused:',oauthError); history.replaceState(null,'',location.pathname+'#landing');
+  /* the new-account step fails when this email already belongs to an account that cannot be linked */
+  ybNote(/database error saving new user|yenebet_email_taken/i.test(oauthError)?'An account with this email address already exists. Sign in with your email or phone and password.':'Google sign-in could not be completed. Please try again.'); return; }
  if(!access||!refreshToken){ if((location.hash||'').indexOf('#oauth-callback')===0){ history.replaceState(null,'',location.pathname+location.search+'#landing'); ybNote('Google sign-in did not finish. Please try again.'); } return; }
  history.replaceState(null,'',location.pathname+location.search+'#landing');
  var started=0; try{ started=+sessionStorage.getItem('yb_oauth_started')||0; sessionStorage.removeItem('yb_oauth_started'); }catch(x){}

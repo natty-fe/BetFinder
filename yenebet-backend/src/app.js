@@ -94,6 +94,7 @@ export function createApp() {
       status: 'ok',
       email: env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL ? 'configured' : 'unavailable',
       ai: aiConfigured() ? 'configured' : 'unavailable',
+      telegram: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_BOT_USERNAME ? 'configured' : 'unavailable',
     });
   });
 

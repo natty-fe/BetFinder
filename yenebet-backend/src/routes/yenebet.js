@@ -94,13 +94,21 @@ function sessionResponse(session, user) {
   };
 }
 async function webUser(id) {
-  const [{ data: profile, error: profileError }, { data: authResult, error: authError }] = await Promise.all([
-    supabaseAdmin.from('profiles').select('*').eq('id', id).single(),
+  const [{ data: existingProfile, error: profileError }, { data: authResult, error: authError }] = await Promise.all([
+    supabaseAdmin.from('profiles').select('*').eq('id', id).maybeSingle(),
     supabaseAdmin.auth.admin.getUserById(id),
   ]);
   if (profileError) throw profileError;
   if (authError) throw authError;
   const metadata = authResult.user?.user_metadata ?? {};
+  // Some early accounts have no profile row. Signing in (with Google or a
+  // password) must repair that, never crash on it.
+  let profile = existingProfile;
+  if (!profile) {
+    const { data: created, error: createError } = await supabaseAdmin.from('profiles').upsert({ id, full_name: metadata.full_name || metadata.name || null, contact_email: authResult.user?.email?.toLowerCase() ?? null }).select('*').single();
+    if (createError) throw createError;
+    profile = created;
+  }
   // Google accounts arrive without a phone number or password. They must add
   // both (and a name, if Google did not supply one) before using Yenebet.
   const providers = [
@@ -558,7 +566,7 @@ yenebetRouter.post('/me/complete-signup', async (req, res, next) => {
     const metadata = authData.user?.user_metadata ?? {};
     const { error: updateAuthError } = await supabaseAdmin.auth.admin.updateUserById(req.user.id, {
       password: body.password,
-      user_metadata: { ...metadata, full_name: body.fullName, phone, phone_number: phone, password_set: true },
+      user_metadata: { ...metadata, full_name: body.fullName, phone, phone_number: phone, password_set: true, welcome_sent: true },
     });
     if (updateAuthError) throw updateAuthError;
     const { data: profile, error: profileReadError } = await supabaseAdmin.from('profiles').select('contact_email').eq('id', req.user.id).single();
@@ -571,6 +579,7 @@ yenebetRouter.post('/me/complete-signup', async (req, res, next) => {
       if (/yenebet_phone_taken/i.test(profileError.message ?? '')) return signupConflict(res, 'phone');
       throw profileError;
     }
+    if (!metadata.welcome_sent) await sendWelcome({ name: body.fullName, email: profile.contact_email || authData.user?.email });
     res.json(sessionResponse(await freshSession(req.user.id, body.password), await webUser(req.user.id)));
   } catch (error) { next(error); }
 });
@@ -1089,7 +1098,7 @@ yenebetRouter.post('/auth/telegram/signup', async (req, res, next) => {
     if (!telegramConfigured() || !env.TELEGRAM_BOT_USERNAME) return fail(res, 503, 'Telegram verification is temporarily unavailable. Please try again later.', 'telegram_unavailable');
     const email = body.email.toLowerCase();
     const phone = normalizedPhone(body.phone);
-    if (!/^09\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
+    if (!/^0[79]\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
     const conflict = await signupIdentifierConflict(email, phone);
     if (conflict) return signupConflict(res, conflict);
     const challenge = await createTelegramChallenge({ purpose: 'signup', email, phone });
@@ -1099,10 +1108,31 @@ yenebetRouter.post('/auth/telegram/signup', async (req, res, next) => {
 yenebetRouter.get('/auth/telegram/signup/:id', async (req, res, next) => {
   try {
     const id = z.string().uuid().safeParse(req.params.id); if (!id.success) return fail(res, 404, 'Verification request not found.', 'not_found');
-    const { data, error } = await supabaseAdmin.from('yenebet_telegram_challenges').select('verified_at,expires_at,consumed_at').eq('id', id.data).eq('purpose', 'signup').maybeSingle();
+    const { data, error } = await supabaseAdmin.from('yenebet_telegram_challenges').select('chat_id,verified_at,expires_at,consumed_at').eq('id', id.data).eq('purpose', 'signup').maybeSingle();
     if (error) throw error;
     if (!data || data.consumed_at || new Date(data.expires_at).getTime() <= Date.now()) return fail(res, 410, 'This Telegram verification link has expired. Start again to get a new one.', 'telegram_challenge_expired');
-    res.json({ verified: Boolean(data.verified_at) });
+    res.json({ verified: Boolean(data.verified_at), codeSent: Boolean(data.chat_id) });
+  } catch (error) { next(error); }
+});
+// The bot sends a 6-digit code when the person presses Start; typing it here proves they own that chat.
+yenebetRouter.post('/auth/telegram/signup/:id/verify', async (req, res, next) => {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id); if (!id.success) return fail(res, 404, 'Verification request not found.', 'not_found');
+    const body = parse(z.object({ code: z.string().regex(/^\d{6}$/) }), req.body, res); if (!body) return;
+    const { data: challenge, error: challengeError } = await supabaseAdmin.from('yenebet_telegram_challenges').select('id,chat_id,expires_at,consumed_at').eq('id', id.data).eq('purpose', 'signup').maybeSingle();
+    if (challengeError) throw challengeError;
+    if (!challenge || challenge.consumed_at || new Date(challenge.expires_at).getTime() <= Date.now()) return fail(res, 410, 'This Telegram verification link has expired. Start again to get a new one.', 'telegram_challenge_expired');
+    if (!challenge.chat_id) return fail(res, 422, 'Open the Telegram bot and press Start to get your code.', 'telegram_not_started');
+    const destination = telegramCodeDestination(challenge.id);
+    const { data, error } = await supabaseAdmin.from('yenebet_verification_codes').select('*').eq('channel', TELEGRAM_CODE_CHANNEL).eq('destination', destination).is('verified_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    const hash = codeHash(TELEGRAM_CODE_CHANNEL, destination, body.code);
+    const valid = !!data && data.attempts < 5 && crypto.timingSafeEqual(Buffer.from(data.code_hash), Buffer.from(hash));
+    if (data) await supabaseAdmin.from('yenebet_verification_codes').update(valid ? { verified_at: new Date().toISOString() } : { attempts: data.attempts + 1 }).eq('id', data.id);
+    if (!valid) return fail(res, 422, 'That code is invalid or expired. Press Start in the bot again to get a new one.', 'invalid_code');
+    const { error: updateError } = await supabaseAdmin.from('yenebet_telegram_challenges').update({ verified_at: new Date().toISOString() }).eq('id', challenge.id).is('consumed_at', null);
+    if (updateError) throw updateError;
+    res.json({ verified: true });
   } catch (error) { next(error); }
 });
 yenebetRouter.post('/me/telegram/link', authenticate, async (req, res, next) => {
@@ -1151,6 +1181,7 @@ yenebetRouter.post('/me/email/verification/send', authenticate, async (req, res,
     if (insertError) throw insertError;
     try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
     catch (deliveryError) {
+      await forgetUnsentCode('email', email, codeHash('email', email, code));
       console.error('Email verification delivery failed', { status: deliveryError?.status ?? null });
       return fail(res, 502, "We can't send a verification code right now. Please try again later.", 'email_delivery_failed');
     }
@@ -1193,14 +1224,30 @@ yenebetRouter.post('/telegram/webhook', async (req, res, next) => {
       await handleTelegramUpdate(req.body).catch((botError) => console.error('[telegram] update failed', { message: botError?.message }));
       return res.status(200).json({ ok: true });
     }
-    const codeHash = crypto.createHash('sha256').update(command[1]).digest('hex');
-    const { data: challenge, error } = await supabaseAdmin.from('yenebet_telegram_challenges').select('*').eq('code_hash', codeHash).is('consumed_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
+    const startHash = crypto.createHash('sha256').update(command[1]).digest('hex');
+    const { data: challenge, error } = await supabaseAdmin.from('yenebet_telegram_challenges').select('*').eq('code_hash', startHash).is('consumed_at', null).gt('expires_at', new Date().toISOString()).maybeSingle();
     if (error) throw error;
     if (!challenge) {
       await telegramSendMessage(message.chat.id, 'This Yenebet verification link has expired. Return to Yenebet and request a new one.');
       return res.status(200).json({ ok: true });
     }
     const chatId = String(message.chat.id);
+    if (challenge.purpose === 'signup') {
+      const { data: takenChat, error: takenChatError } = await supabaseAdmin.from('telegram_links').select('user_id').eq('chat_id', chatId).eq('active', true).maybeSingle();
+      if (takenChatError) throw takenChatError;
+      if (takenChat) {
+        await telegramSendMessage(chatId, 'This Telegram account is already connected to a Yenebet account. Sign in there instead.');
+        return res.status(200).json({ ok: true });
+      }
+      const code = String(crypto.randomInt(100000, 1000000));
+      const destination = telegramCodeDestination(challenge.id);
+      const { error: codeError } = await supabaseAdmin.from('yenebet_verification_codes').insert({ channel: TELEGRAM_CODE_CHANNEL, destination, code_hash: codeHash(TELEGRAM_CODE_CHANNEL, destination, code), expires_at: new Date(Date.now() + 600_000).toISOString() });
+      if (codeError) throw codeError;
+      const { error: chatError } = await supabaseAdmin.from('yenebet_telegram_challenges').update({ chat_id: chatId }).eq('id', challenge.id).is('consumed_at', null);
+      if (chatError) throw chatError;
+      await telegramSendMessage(chatId, `👋 Welcome to Yenebet!\n\nYour verification code is: ${code}\n\nEnter it on the Yenebet sign-up page. It expires in 10 minutes. Never share it with anyone.`);
+      return res.status(200).json({ ok: true });
+    }
     const { error: updateError } = await supabaseAdmin.from('yenebet_telegram_challenges').update({ chat_id: chatId, verified_at: new Date().toISOString() }).eq('id', challenge.id).is('consumed_at', null);
     if (updateError) throw updateError;
     if (challenge.purpose === 'link') {
@@ -1213,7 +1260,8 @@ yenebetRouter.post('/telegram/webhook', async (req, res, next) => {
       const { error: linkError } = await supabaseAdmin.from('telegram_links').upsert({ user_id: challenge.user_id, chat_id: chatId, active: true }, { onConflict: 'user_id' });
       if (linkError) throw linkError;
     }
-    await telegramSendMessage(chatId, 'Telegram is connected to your Yenebet account. You can return to the app now.');
+    const { data: linkedProfile } = await supabaseAdmin.from('profiles').select('full_name').eq('id', challenge.user_id).maybeSingle();
+    await telegramSendMessage(chatId, welcomeText(linkedProfile?.full_name));
     res.status(200).json({ ok: true });
   } catch (error) { next(error); }
 });
@@ -1232,7 +1280,7 @@ yenebetRouter.post('/auth/signup', async (req, res, next) => {
     if (!body) return;
     const email = body.email.toLowerCase();
     const phone = normalizedPhone(body.phone);
-    if (!/^09\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
+    if (!/^0[79]\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
     const conflict = await signupIdentifierConflict(email, phone);
     if (conflict) return signupConflict(res, conflict);
     let verifiedTelegram = null;
@@ -1289,6 +1337,7 @@ yenebetRouter.post('/auth/signup', async (req, res, next) => {
     }
     const { data: sessionData, error: sessionError } = await sessionClient().auth.signInWithPassword({ email: authEmail, password: body.password });
     if (sessionError || !sessionData.session) throw sessionError ?? new Error('Account was created but could not sign in.');
+    await sendWelcome({ name: body.fullName, email: verifiedTelegram ? null : email, chatId: verifiedTelegram?.chat_id });
     res.status(201).json(sessionResponse(sessionData.session, await webUser(created.user.id)));
   } catch (error) { next(error); }
 });
@@ -1351,7 +1400,7 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
   const email = body.to.toLowerCase();
   if (body.phone) {
     const phone = normalizedPhone(body.phone);
-    if (!/^09\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
+    if (!/^0[79]\d{8}$/.test(phone)) return fail(res, 400, 'Enter a valid Ethiopian mobile number.', 'invalid_phone');
     const conflict = await signupIdentifierConflict(email, phone);
     if (conflict) return signupConflict(res, conflict);
   }
@@ -1372,6 +1421,7 @@ yenebetRouter.post('/auth/code/send', async (req, res, next) => {
   if (!devCode) {
     try { await sendBrevoEmail(email, 'Your Yene Bet verification code', verificationHtml(code)); }
     catch (error) {
+      await forgetUnsentCode(body.channel, email, hash);
       // Keep recipient addresses and API credentials out of logs, but retain Brevo's
       // response code/message so a deployment can be configured correctly.
       console.error('Brevo verification email failed', {
@@ -1592,7 +1642,7 @@ async function passwordMatches(userId, password) { const { data, error } = await
 function normalizedPhone(phone) {
   const digits = String(phone ?? '').replace(/\D/g, '');
   if (digits.startsWith('251') && digits.length === 12) return `0${digits.slice(3)}`;
-  if (digits.length === 9 && digits.startsWith('9')) return `0${digits}`;
+  if (digits.length === 9 && /^[79]/.test(digits)) return `0${digits}`;
   return digits;
 }
 function phoneCandidates(phone) {
@@ -1677,6 +1727,25 @@ async function sendBrevoEmail(email, subject, htmlContent) {
   error.status = response.status;
   error.detail = (await response.text()).slice(0, 500);
   throw error;
+}
+// Telegram codes share the codes table. Its channel column only allows
+// 'email' and 'phone', and no phone codes are ever sent, so 'phone' is free.
+const TELEGRAM_CODE_CHANNEL = 'phone';
+const telegramCodeDestination = (challengeId) => `telegram:${challengeId}`;
+async function forgetUnsentCode(channel, destination, hash) {
+  const { error } = await supabaseAdmin.from('yenebet_verification_codes').delete().eq('channel', channel).eq('destination', destination).eq('code_hash', hash);
+  if (error) console.error('Unsent verification code was not removed', { code: error.code ?? null });
+}
+const firstName = (name) => String(name ?? '').trim().split(/\s+/)[0] || 'there';
+function welcomeText(name) { return `👋 Welcome to Yenebet, ${firstName(name)}!\n\nTelegram is connected to your account, so you'll get your updates here. Find homes directly from owners, with no brokers and no fees.\n\nYou can return to the app now.`; }
+function welcomeHtml(name) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Welcome to Yene Bet, ${escapeTelegramHtml(firstName(name))}!</h2><p>Your account is ready. Find homes and talk to owners directly, with no brokers and no fees.</p><p><a href="${CANONICAL_WEB}">Open Yene Bet</a></p></div>`; }
+// A welcome that cannot be delivered must never fail the sign-up itself.
+async function sendWelcome({ name, email, chatId }) {
+  const deliveries = [];
+  if (email && env.BREVO_API_KEY && env.BREVO_SENDER_EMAIL) deliveries.push(sendBrevoEmail(email, 'Welcome to Yene Bet', welcomeHtml(name)));
+  if (chatId && telegramConfigured()) deliveries.push(telegramSendMessage(chatId, welcomeText(name)));
+  const results = await Promise.allSettled(deliveries);
+  for (const result of results) if (result.status === 'rejected') console.error('Welcome delivery failed', { status: result.reason?.status ?? null });
 }
 function verificationHtml(code) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Verify your email</h2><p>Your Yene Bet verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:5px">${code}</p><p>This code expires in 10 minutes.</p></div>`; }
 function passwordResetHtml(link) { return `<div style="font-family:Arial,sans-serif;color:#16211f"><h2>Reset your password</h2><p>Use the secure link below to reset your Yene Bet password.</p><p><a href="${link}">Reset password</a></p><p>If you did not request this, you can ignore this email.</p></div>`; }

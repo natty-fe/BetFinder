@@ -2,11 +2,16 @@
 (function(){
 var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
-var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending',escalations:'open'}, q={users:'',listings:''}, ownerFilter=null;
+var tab=(P.YB_ADMIN_TAB)||'overview', back=P.YB_ADMIN_BACK||[], cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending',escalations:'open'}, q={users:'',listings:''}, ownerFilter=null;
 var STAFF=((K.user()||{}).isAdmin)?'admin':(((K.user()||{}).staff)==='moderator'?'moderator':null), MOD=STAFF==='moderator';
 var TABS=[['overview','Overview'],['ai','Ask AI'],['issues','Issues'],['escalations','Escalations'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log'],['settings','Settings']];
 /* moderators: issues, escalations to an admin, reports and support between owners and renters, and hiding a listing */
 if(MOD) TABS=TABS.filter(function(t){ return ['overview','ai','issues','escalations','support','listings','reports','settings'].indexOf(t[0])>-1; });
+/* the place and the way back survive a visit to a listing, but never carry a tab this person cannot open */
+var canOpen=function(t){ return TABS.some(function(x){ return x[0]===t; }); };
+if(!canOpen(tab)) tab='overview';
+back=back.filter(canOpen);
+function openTab(t){ if(t!==tab){ back.push(tab); if(back.length>20) back.shift(); } tab=P.YB_ADMIN_TAB=t; P.YB_ADMIN_BACK=back; }
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 /* v184: one meaning per colour across the console, and a key that explains them */
 try{ document.getElementById('app').classList.add('adm'); }catch(e){}
@@ -38,7 +43,7 @@ function load(key,path,force){
 function refresh(){ cache={}; render(); }
 function shell(inner){
  var openIssues=cache.issues?cache.issues.items.length:null, openReports=cache.overview?cache.overview.stats.openReports:null;
- var h=K.hdr(MOD?'Owners and renters, kept safe':'Yenebet control room',(MOD?'Moderator':'Admin')+' <span>console</span>','<div class="acts"><button class="b" data-a="refresh">↻ Refresh</button></div>');
+ var h=K.hdr(MOD?'Owners and renters, kept safe':'Yenebet control room',(MOD?'Moderator':'Admin')+' <span>console</span>','<div class="acts">'+(back.length||supUser||tab!=='overview'?'<button class="b" data-a="back">← Back</button>':'')+'<button class="b" data-a="refresh">↻ Refresh</button></div>');
  h+='<nav class="tabs ad-tabs" role="tablist">'+TABS.map(function(t){ var waitV=cache['verify:pending']?cache['verify:pending'].items.length:0, unreadS=cache.support?cache.support.items.reduce(function(n,x){ return n+(x.unread||0); },0):0;
   var openEsc=!MOD&&cache['escalations:open']?cache['escalations:open'].items.length:0; var badge=t[0]==='escalations'&&openEsc?openEsc:t[0]==='issues'&&openIssues?openIssues:(t[0]==='reports'&&openReports?openReports:(t[0]==='verify'&&waitV?waitV:(t[0]==='support'&&unreadS?unreadS:''))); return '<button role="tab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(badge?'<i>'+badge+'</i>':'')+'</button>'; }).join('')+'</nav>';
  K.paint(h+inner);
@@ -386,9 +391,10 @@ function listingAction(action,id){
 document.addEventListener('click',function(e){
  var pic=e.target.closest&&e.target.closest('[data-view]'); if(pic){ e.preventDefault(); var set=pic.getAttribute('data-set'); var all=[].map.call(document.querySelectorAll('[data-view][data-set="'+set+'"]'),function(x){ return x.getAttribute('data-view'); }); try{ P.ybViewImage(pic.getAttribute('data-view'),all); }catch(x){} return; }
  var b=e.target.closest&&e.target.closest('button'); if(!b) return;
- var t=b.getAttribute('data-t'); if(t){ tab=t; window.scrollTo(0,0); return render(); }
+ var t=b.getAttribute('data-t'); if(t){ openTab(t); window.scrollTo(0,0); return render(); }
  var a=b.getAttribute('data-a');
  if(a==='refresh') return refresh();
+ if(a==='back'){ if(supUser){ supUser=null; delete cache.support; } else { ownerFilter=null; tab=P.YB_ADMIN_TAB=back.pop()||'overview'; } window.scrollTo(0,0); return render(); }
  if(a==='site') return K.go(P.ybIsOwner()?'odash':'home');
  if(a==='clearowner'){ ownerFilter=null; return render(); }
  if(a==='send'){
@@ -455,7 +461,7 @@ document.addEventListener('click',function(e){
   return K.dialog(son?{title:'Suspend '+nm+'?',text:'They are signed out and cannot sign in, and their listings go offline. When the time ends, they can sign in again and their listings come back by themselves.',ok:'Suspend',danger:true,fields:[{id:'hours',label:'For how long',type:'select',value:'72',options:[['24','1 day'],['72','3 days'],['168','1 week'],['720','30 days'],['','Until I restore it']]},{id:'reason',label:'Reason (they see it on Telegram, and it goes in the activity log)',value:''}]}:{title:'Restore '+nm+'?',text:'They can sign in again, and listings hidden because of the suspension come back.',ok:'Restore'})
    .then(function(v){ return API('POST','/users/'+sp+'/suspend',{suspended:son,reason:(v&&v.reason)||undefined,hours:son&&v&&v.hours?+v.hours:null}).then(function(){ done(son?'Account suspended.':'Account restored.',['users','listings']); },oops); },function(){});
  }
- var ul=b.getAttribute('data-ulist'); if(ul){ ownerFilter={id:ul,name:b.getAttribute('data-name')}; filters.listings='all'; tab='listings'; return render(); }
+ var ul=b.getAttribute('data-ulist'); if(ul){ ownerFilter={id:ul,name:b.getAttribute('data-name')}; filters.listings='all'; openTab('listings'); return render(); }
  var f;
  if((f=b.getAttribute('data-if'))){ filters.issues=f; return render(); }
  if((f=b.getAttribute('data-uf'))){ filters.users=f; return render(); }
