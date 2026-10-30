@@ -6,4 +6,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* iPhones zoom in when a field with text under 16px gets focus. The :not(#id) parts are there to outrank the page rules that use ids and !important. */
 @media (pointer:coarse),(max-width:820px){
  html:root body :is(input,select,textarea):not(#_yb1):not(#_yb2):not(#_yb3){font-size:16px!important}
+ html body #c-area:not(#_yb1){margin-top:14px!important} /* wrapped filter buttons must not run into the Location label */
+}
+/* phones: full-width boxes so long options are not cut off, and the same icon-only bottom bar on every page */
+@media (max-width:640px){
+ html body main.own .fgrid:not(#_yb1){grid-template-columns:1fr!important}
+ html body aside.side>.nav:not(#_yb1){font-size:0!important;gap:0!important;position:relative}
+ html body aside.side>.nav:not(#_yb1) svg{flex:none;width:24px;height:24px}
 }

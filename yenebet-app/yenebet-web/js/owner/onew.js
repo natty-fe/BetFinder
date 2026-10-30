@@ -3,7 +3,8 @@
 var K=window.OK, Y=K.Y, P=K.P, esc=K.esc, I=K.ICN, live=K.live();
 var MAXP=live?15:8;
 var TYPES=['Apartment','Condominium','Villa','House','Studio','Commercial space','Land'];
-var AM_ALL=['Water 24h','Generator','Parking','Balcony','Garden','Security guard','Internet ready','Elevator','Pets allowed'];
+var AM_GROUPS=[['Water and power',['Water 24h','Water tank','Hot water','Generator','Solar power','Internet ready']],['Safety',['Security guard','CCTV cameras','Gated compound']],['Inside the home',['Modern kitchen','Air conditioning','Laundry area','Storage room','Built-in wardrobes']],['Building and outside',['Parking','Elevator','Balcony','Garden','Servant quarters','Wheelchair access','Pets allowed']]];
+var AM_ALL=AM_GROUPS.reduce(function(all,g){ return all.concat(g[1]); },[]);
 /* which fields make sense for each type */
 var TF={
  'Apartment':{bd:1,ba:1,floor:1,parking:1,furn:1,cond:1,built:1,amen:AM_ALL},
@@ -11,13 +12,14 @@ var TF={
  'Villa':{bd:1,ba:1,parking:1,furn:1,cond:1,built:1,amen:AM_ALL},
  'House':{bd:1,ba:1,parking:1,furn:1,cond:1,built:1,amen:AM_ALL},
  'Studio':{ba:1,floor:1,parking:1,furn:1,cond:1,built:1,amen:AM_ALL},
- 'Commercial space':{ba:'Toilets',floor:1,parking:1,cond:1,built:1,amen:['Water 24h','Generator','Parking','Security guard','Internet ready','Elevator']},
+ 'Commercial space':{ba:'Toilets',floor:1,parking:1,cond:1,built:1,amen:['Water 24h','Water tank','Generator','Solar power','Internet ready','Security guard','CCTV cameras','Gated compound','Air conditioning','Storage room','Parking','Elevator','Wheelchair access']},
  'Land':{amen:[]}
 };
 var STEPS=['Property','Location','Photos','Price','Extras','Review'];
 var edit=Y.editId?Y.listing(Y.editId):null, step=Math.min(Y.editStep||0,STEPS.length-1); Y.editStep=0;
 var u=K.user(), AKEY='yb_onew_auto:'+(u.id||u.email||u.phone||'me')+':'+(edit?edit.id:'new');
 var S=edit?JSON.parse(JSON.stringify(edit)):{mode:'rent',type:'Apartment',title:'',region:'',sub:'',area:'',price:'',bd:2,ba:1,size:'',furn:'Unfurnished',cond:'Good',deposit:2,advance:1,utilities:false,docs:'Title deed ready',bankDebt:'paid',debtLeft:'',negotiable:false,amen:[],built:'',floor:'',parking:0,avail:'',desc:'',contactPref:'Chat and phone',phone:u.phone||''};
+if(/^semi.?furnished$/i.test(S.furn||'')) S.furn='Semi-furnished';
 S.amen=S.amen||[];
 var ph=edit?(edit.photoUrls&&edit.photoUrls.length?edit.photoUrls.slice():(edit.thumb?[edit.thumb]:[])):[];
 var uploading=0, tried={}, restored=null, picker=null;
@@ -93,7 +95,7 @@ function form(){
   +(f.built?fld('built','Year built','<input type="number" id="built" min="1900" max="2100" inputmode="numeric" value="'+esc(S.built)+'">'):'');
  h+='<section class="card ostep" data-s="4"'+(step===4?'':' hidden')+'><h2>Extras <span class="muted" style="font-weight:700;font-size:14px">(optional)</span></h2><div class="sub">These help renters and buyers decide faster. Skip anything you are not sure about.</div>'
   +(ex?'<div class="fgrid">'+ex+'</div>':'<div class="empty" style="padding:16px 0">Nothing extra is needed for land.</div>')
-  +(f.amen.length?'<div class="lbl" style="margin-top:16px">What’s included</div><div class="tabs" style="margin-top:8px">'+f.amen.map(function(a){ return '<button type="button" data-am="'+esc(a)+'" aria-pressed="'+(S.amen.indexOf(a)>-1)+'">'+esc(a)+'</button>'; }).join('')+'</div>':'')+'</section>';
+  +(f.amen.length?'<div class="lbl" style="margin-top:16px">What’s included</div><div class="hint" style="margin-top:2px">Tap everything this property has.</div>'+AM_GROUPS.map(function(g){ var on=g[1].filter(function(a){ return f.amen.indexOf(a)>-1; }); return on.length?'<div class="hint" style="margin-top:12px;font-weight:700">'+esc(g[0])+'</div><div class="tabs" style="margin-top:6px">'+on.map(function(a){ return '<button type="button" data-am="'+esc(a)+'" aria-pressed="'+(S.amen.indexOf(a)>-1)+'">'+esc(a)+'</button>'; }).join('')+'</div>':''; }).join(''):'')+'</section>';
  /* 6 review */
  h+='<section class="card ostep" data-s="5"'+(step===5?'':' hidden')+'><h2>How should people reach you?</h2><div class="fgrid">'
   +fld('cp','Contact preference','<select id="cp">'+opts(['Chat and phone','Chat only'],S.contactPref||'Chat and phone')+'</select>')
@@ -169,7 +171,7 @@ function showErrors(list){
  K.$$('label.f.err').forEach(function(x){ x.classList.remove('err'); }); K.$$('.em').forEach(function(x){ x.textContent=''; });
  list.forEach(function(n){ var e=K.$('#e-'+n[0]); if(e) e.textContent=n[1]+' is needed'; var l=K.$('#l-'+n[0]); if(l) l.classList.add('err'); });
 }
-function go(i){ read(); step=Math.max(0,Math.min(STEPS.length-1,i)); autosave(); form(); try{ K.$('#oSteps').scrollIntoView({block:'start',behavior:'smooth'}); }catch(e){} }
+function go(i,stay){ read(); step=Math.max(0,Math.min(STEPS.length-1,i)); autosave(); form(); if(!stay&&window.scrollY>0) window.scrollTo({top:0,behavior:'smooth'}); }
 function save(status){
  read();
  if(!P.ybIsOwner()){ K.toast('Switch to owner mode before saving a property.'); return; }
@@ -193,7 +195,7 @@ function save(status){
 }
 document.addEventListener('click',function(e){
  var b=e.target.closest('button'); if(!b||b.closest('.yl')) return; /* the location picker handles its own buttons */
- var st=b.getAttribute('data-step'); if(st!==null&&!b.closest('.ophoto')) return go(+st);
+ var st=b.getAttribute('data-step'); if(st!==null&&!b.closest('.ophoto')) return go(+st,!!b.closest('#oSteps'));
  var md=b.getAttribute('data-mode'); if(md){ read(); S.mode=md; autosave(); return form(); }
  var am=b.getAttribute('data-am'); if(am){ var i=S.amen.indexOf(am); if(i>-1) S.amen.splice(i,1); else S.amen.push(am); b.setAttribute('aria-pressed',String(i===-1)); autosave(); return; }
  var rm=b.getAttribute('data-rm'); if(rm!==null){ ph.splice(+rm,1); paintPhotos(); preview(); autosave(); return; }

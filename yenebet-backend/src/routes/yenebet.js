@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { sessionClient, supabaseAdmin } from '../config/supabaseAdmin.js';
+import { safeListingFields } from '../services/listingFields.js';
 import { passwordResetEmail, SUPPORT_EMAIL, telegramWelcomeCaption, verificationEmail, WELCOME_IMAGE, welcomeEmail } from '../services/emails.js';
 import { escapeTelegramHtml, telegramCall, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { createReport, getPolicy } from '../services/siteContent.js';
@@ -241,13 +242,6 @@ function withoutStats(listing) {
   const clean = { ...listing };
   SERVER_STATS.forEach((key) => { delete clean[key]; });
   return clean;
-}
-// fields shown as plain text in cards: only the values the owner form offers
-const LISTING_CHOICES = { furn: ['Furnished', 'Semi-furnished', 'Unfurnished'], cond: ['Brand new', 'Excellent', 'Good', 'Fair'], mode: ['rent', 'sale'] };
-function safeListingFields(listing) {
-  for (const [key, allowed] of Object.entries(LISTING_CHOICES)) if (key in listing && !allowed.includes(listing[key])) delete listing[key];
-  for (const [key, value] of Object.entries(listing)) if (typeof value === 'string' && !value.startsWith('data:image/')) listing[key] = value.replace(/[<>]/g, '').slice(0, 5000);
-  return listing;
 }
 async function syncOwnerListings(userId, listings, removeMissing) {
   const { data: rows, error } = await supabaseAdmin.from('yenebet_listings').select('id,state,public_status,deleted_at').eq('owner_id', userId);

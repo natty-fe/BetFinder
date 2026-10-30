@@ -1,0 +1,27 @@
+/* Button hover on every page. Only for a real mouse, so a tap on a phone never leaves a button stuck in its hover look.
+   The !important rules outrank older stylesheets that switch hover off. */
+
+/* for everyone with a mouse: glow and an arrow, which involve no movement */
+@media (hover:hover) and (pointer:fine){
+ html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]):not(:disabled):hover{box-shadow:0 10px 22px -10px rgba(0,0,0,.45),0 0 0 3px color-mix(in srgb,var(--ac) 28%,transparent)!important;filter:brightness(1.08)}
+ html body .btn[data-setdates]{position:relative}
+ html body .btn[data-setdates]::before{content:"→";position:absolute;right:16px;top:50%;font-size:17px;font-weight:800;line-height:1;opacity:0;transform:translateY(-50%);pointer-events:none}
+ html body .btn[data-setdates]:hover{padding-right:42px!important;box-shadow:0 14px 28px -10px rgba(0,0,0,.5),0 0 0 4px color-mix(in srgb,var(--ac) 36%,transparent)!important}
+ html body .btn[data-setdates]:hover::before{opacity:1}
+ html body :is(.sch-more,.ybn-all):hover{opacity:.78;text-decoration:underline;text-underline-offset:3px}
+ html body .sch-reset:hover{color:var(--tx)!important}
+ html body .ybn-tabs button[aria-pressed=false]:hover{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--tx)}
+}
+
+/* movement only for people who have not asked their device to reduce it */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]){transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,filter .2s ease,background-color .2s ease,border-color .2s ease,padding .22s cubic-bezier(.2,.8,.2,1)!important}
+ html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]):not(:disabled):hover{transform:translateY(-2px)!important}
+ html body :is(.btn,.sg-go,.google-go,.ybf-top,.b,[data-cal-toggle]):not(:disabled):active{transform:translateY(0) scale(.98)!important;box-shadow:0 4px 10px -6px rgba(0,0,0,.4)!important;transition-duration:.08s!important}
+ html body .btn[data-setdates]::before{transform:translate(-10px,-50%);transition:opacity .2s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+ html body .btn[data-setdates]:hover{transform:translateY(-3px)!important}
+ html body .btn[data-setdates]:hover::before{transform:translate(0,-50%)}
+ html body :is(.sch-more,.ybn-all,.sch-reset){transition:transform .18s ease,color .18s ease,opacity .18s ease!important}
+ html body :is(.sch-more,.ybn-all):hover{transform:translateX(3px)!important}
+ html body .ybn-tabs button{transition:background-color .18s ease,color .18s ease!important}
+}
