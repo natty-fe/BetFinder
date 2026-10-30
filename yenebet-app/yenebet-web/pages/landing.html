@@ -628,6 +628,7 @@ html[data-theme=light]{--ink-btn:var(--ac);--ink-btn-t:var(--onac,#04121F)}
  }
  function paint(){
   if(!area) return;
+  try{ doc.dispatchEvent(new CustomEvent('yb:nearArea',{detail:area})); }catch(e){}
   var all=homes().filter(function(h){ return h.mode===mode; }), list=all.filter(function(h){ return inArea(h,area,false); }), where=names(area);
   if(!list.length){ list=all.filter(function(h){ return inArea(h,area,true); }); where=area.region; }
   list.sort(function(a,b){ return a.price-b.price; });
@@ -1164,12 +1165,35 @@ footer .fgrid a:not(.brand):hover{color:var(--acl,var(--ac))}
  var H=[]; try{ H=P.HOMES||[]; }catch(e){}
  var areas={}; H.forEach(function(h){ areas[h.area]=1; });
  $('#stHomes').textContent=H.length||'—'; (function(){ var s={}; H.forEach(function(h){ s[h.sub]=1; }); $('#stAreas').textContent=Object.keys(s).length||'—'; })();
- var h=H.filter(function(x){ return x.id===1; })[0]||H[0];
- if(h){
-  var pr=h.price>=1e6?'ETB '+(h.price/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'ETB '+h.price.toLocaleString('en-US');
-  $('#vPrice').innerHTML=pr+(h.mode==='rent'?' <small>/ month</small>':'');
-  var fee=Math.round(h.price*0.02*(h.mode==='rent'?12:1)); $('#vFee').innerHTML='<s>ETB '+fee.toLocaleString('en-US')+'</s>ETB 0'; $('#vTitle').textContent=h.title; $('#vLoc').textContent=h.loc; $('#vTag').textContent=h.tag;
+ /* v190: the hero card shows the lowest price on all of Yenebet; once the visitor's area is known (the "near you" section
+    shares it), the lowest price around them. Rents first, since a rent is always cheaper than a sale price. */
+ function heroPick(a){
+  var L=[]; try{ L=(P.HOMES||[]).filter(function(x){ return x&&+x.price>0; }); }catch(e){}
+  function t(x){ return (String(x.sub||'')+' '+String(x.area||'')+' '+String(x.loc||'')).toLowerCase(); }
+  function low(list){ var r=list.filter(function(x){ return x.mode==='rent'; }); if(!r.length) r=list; return r.slice().sort(function(x,y){ return x.price-y.price; })[0]||null; }
+  if(a&&a.region){
+   var subs=(a.subs||[a.sub]).filter(Boolean).map(function(x){ return String(x).toLowerCase(); });
+   var near=low(L.filter(function(x){ var s=t(x); return subs.some(function(y){ return s.indexOf(y)>-1; }); }));
+   if(near) return {h:near,where:'near'};
+   var reg=String(a.region).toLowerCase(), inReg=low(L.filter(function(x){ return String(x.region||'').toLowerCase()===reg||t(x).indexOf(reg)>-1; }));
+   if(inReg) return {h:inReg,where:'near'};
+  }
+  var all=low(L); return all?{h:all,where:'all'}:null;
  }
+ function heroShow(a){
+  var p=heroPick(a); if(!p) return false; var h=p.h, c=$('.rc');
+  var pr=h.price>=1e6?'ETB '+(h.price/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':'ETB '+(+h.price).toLocaleString('en-US');
+  $('#vPrice').innerHTML=pr+(h.mode==='rent'?' <small>/ month</small>':'');
+  var fee=Math.round(h.price*0.02*(h.mode==='rent'?12:1)); $('#vFee').innerHTML='<s>ETB '+fee.toLocaleString('en-US')+'</s>ETB 0'; $('#vTitle').textContent=h.title; $('#vLoc').textContent=h.loc||[h.sub,h.region].filter(Boolean).join(', '); $('#vTag').textContent=h.mode==='rent'?'For rent':'For sale';
+  var lb=c&&c.querySelector('.rc-h span'); if(lb) lb.textContent=p.where==='near'?'Lowest price near you':'Lowest price on Yenebet';
+  if(c) c.setAttribute('data-hid',h.id);
+  var ri=c&&c.querySelector('.rc-img'); if(ri){ if(h.thumb){ ri.classList.remove('yb-shared-placeholder'); ri.style.background='url("'+String(h.thumb).replace(/["\\()]/g,'')+'") center/cover no-repeat #cfd8dc'; [].forEach.call(ri.querySelectorAll('.yb-phn'),function(n){ n.style.display='none'; }); } else { ri.classList.add('yb-shared-placeholder'); ri.style.background=''; [].forEach.call(ri.querySelectorAll('.yb-phn'),function(n){ n.style.display=''; }); } }
+  return true;
+ }
+ var heroArea=null; try{ heroArea=JSON.parse(sessionStorage.getItem('yb_near_area')||'null'); }catch(e){}
+ heroShow(heroArea); doc.addEventListener('yb:nearArea',function(e){ heroArea=e.detail||null; heroShow(heroArea); });
+ /* the photo frame is added by a later script, and live listings can arrive after this page: paint again for a while */
+ (function(){ var n=0, last=-1, iv=setInterval(function(){ var k=0; try{ k=(P.HOMES||[]).length; }catch(e){} if(k!==last||!$('.rc[data-hid] .rc-img')){ last=k; heroShow(heroArea); } if(++n>40) clearInterval(iv); },500); })();
  function owner(e){ if(e) e.preventDefault(); try{ P.go('profile'); }catch(x){} }
  ['listBtn4','listBtnF'].forEach(function(id){ var b=$('#'+id); if(b) b.addEventListener('click',owner); });
  $$('a[href="#faq"]').forEach(function(a){ a.addEventListener('click',function(e){ e.preventDefault(); var t=$('#faq'); if(t) t.scrollIntoView({behavior:'smooth'}); }); });
@@ -1820,7 +1844,7 @@ html .areas .see-all{font-weight:800;color:var(--act);background:transparent;bor
  }
  if(!areas()){ var tries=0, iv=setInterval(function(){ if(areas()||++tries>40) clearInterval(iv); },250); }
  /* the hero card shows a real home photo (the one the page used to put behind everything) */
- function hero(){ try{ var ph=parent.YB_HERO_PHOTO||parent.BG_DAY, ri=doc.querySelector('.rc-img'); if(!ph||!ri) return false; ri.style.background='url('+ph+') center/cover no-repeat'; return true; }catch(e){ return false; } }
+ function hero(){ try{ var ph=parent.YB_HERO_PHOTO||parent.BG_DAY, ri=doc.querySelector('.rc-img'); if(!ph||!ri) return false; if(doc.querySelector('.rc[data-hid]')) return true; ri.style.background='url('+ph+') center/cover no-repeat'; return true; }catch(e){ return false; } }
  if(!hero()){ var t2=0, iv2=setInterval(function(){ if(hero()||++t2>40) clearInterval(iv2); },250); }
 })();
 </script><style>html body footer .stores{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
