@@ -167,6 +167,8 @@ html .drawer,html #mg:checked ~ .layout .drawer{display:flex;flex-direction:colu
 .sch-date>span,.sch-sub{font-size:13.5px;font-weight:700;color:var(--mu)}
 .sch-date .yb-ec{margin-top:0!important}
 .sch-sub{margin-top:4px}
+.sch-help{margin:-4px 0 0;font-size:13.5px;line-height:1.5;color:var(--mu)}
+#schCalendar+.sch-help{margin-top:-6px}
 .sch-list{display:flex;flex-direction:column;gap:6px}
 html .drawer .tr{padding:8px 12px;font-size:14.5px}
 html .drawer .tr:hover{transform:none!important;box-shadow:none!important}
@@ -375,18 +377,18 @@ html[data-theme=light] .ap-s em{filter:brightness(.68) saturate(1.2)}html[data-t
 <div class="drawer" role="dialog" aria-label="Manage notification schedule">
 <div class="sch-head"><div class="sch-title">Dates &amp; reminders</div><label for="mg" aria-label="Close" style="width:44px;height:44px;border-radius:50%;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--tx)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></label></div>
 <div class="sch-body">
-<p class="sch-intro">Add your dates and choose when we should remind you.</p>
-<div id="schCalendar"></div>
-<section class="sch-sec" id="secCon"><h3>Contract</h3>
+<p class="sch-intro">Tell us when your rental contract ends and when your next rent is due. We will show you a reminder before each date, so nothing catches you by surprise.</p>
+<div id="schCalendar"></div><p class="sch-help">Tap the button to switch between the Gregorian and Ethiopian calendars. Your dates stay the same.</p>
+<section class="sch-sec" id="secCon"><h3>Contract</h3><p class="sch-help">The last day of your rental agreement. You will find it in your signed contract.</p>
 <label class="sch-date"><span>Contract end date</span><input type="date" id="schEnd" data-yb-cal-shared aria-label="Contract end date"></label>
-<div class="sch-sub">Remind me</div>
+<div class="sch-sub">When should we remind you?</div><p class="sch-help">Keep on the reminders you want before your contract ends, so you have time to renew or find a new home.</p>
 <div id="schCon" class="sch-list"></div>
 <button type="button" class="sch-more" data-more="con">+ Add another reminder</button>
 <div class="add" id="addConRow" hidden><input type="number" id="addCon" min="1" max="365" step="1" value="45" aria-label="Custom days before contract end"><span>days before contract end</span><button class="btn" type="button" id="addConB">Add</button></div>
 </section>
-<section class="sch-sec" id="secPay"><h3>Rent</h3>
+<section class="sch-sec" id="secPay"><h3>Rent</h3><p class="sch-help">The next day your rent has to be paid to your landlord.</p>
 <label class="sch-date"><span>Next rent due date</span><input type="date" id="schPayDate" data-yb-cal-shared aria-label="Next rent due date"></label>
-<div class="sch-sub">Remind me</div>
+<div class="sch-sub">When should we remind you?</div><p class="sch-help">Keep on the reminders you want before your rent is due.</p>
 <div id="schPay" class="sch-list"></div>
 <button type="button" class="sch-more" data-more="pay">+ Add another reminder</button>
 <div class="add" id="addPayRow" hidden><input type="number" id="addPay" min="1" max="60" step="1" value="5" aria-label="Custom days before payment"><span>days before payment</span><button class="btn" type="button" id="addPayB">Add</button></div>
