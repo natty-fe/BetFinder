@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="198";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="199";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1922,6 +1922,7 @@ function ybFastWatch(doc){
 }
 try{ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ ybFastWatch(document); }); else ybFastWatch(document); }catch(e){}
 window.ybAttach=function(win){
+  try{ ybAccountMenu(win.document,win); }catch(e){} /* now, not on load: the avatar must work while a slow page finishes */
   try{ ybFastWatch(win.document); }catch(e){}
   try{ ybTourHook(win); }catch(e){}
   try{ ybStaffView(win); }catch(e){}
@@ -2120,10 +2121,63 @@ function ybFootAct(w,k){
  if(k==='list') return ybInLanding(function(d){ var b=d.getElementById('listBtnF'); if(b) b.click(); return b; });
 }
 function ybFootWire(d,w){
- ybFootRole(d); if(d.__ybFoot) return; d.__ybFoot=1;
+ ybFootRole(d); var root=d.documentElement; if(!root||root.hasAttribute('data-ybfoot')) return; root.setAttribute('data-ybfoot','1');
  var hit=function(e){ var a=e.target.closest&&e.target.closest('.ybfoot [data-fa]'); if(a){ e.preventDefault(); ybFootAct(w,a.getAttribute('data-fa')); } };
  d.addEventListener('click',hit);
  d.addEventListener('keydown',function(e){ if(e.key==='Enter'&&e.target.tagName!=='BUTTON') hit(e); });
+}
+/* the avatar opens one small menu on every page: Profile and Sign out.
+   Sign out presses the page's own button, so the "Sign out?" question and the page refresh stay as they are. */
+function ybAccountMenu(d,w){
+ var me=d.getElementById('ybWho')||d.getElementById('me'); if(!me||d.getElementById('yb-acct-css')) return; /* the style goes when a page rewrites its document, and so do the listeners */
+ var s=d.createElement('style'); s.id='yb-acct-css';
+ s.textContent='#ybOut,#outBtn{display:none!important}#ybWho,#me{cursor:pointer}'
+  +'#ybAcct{position:fixed;z-index:2147483000;width:230px;max-width:calc(100vw - 20px);padding:8px;border-radius:16px;background:var(--ybam-bg);color:var(--ybam-tx);border:1px solid var(--ybam-bd);box-shadow:0 18px 44px rgba(0,0,0,.28);font-family:Manrope,system-ui,sans-serif}'
+  +'#ybAcct .h{padding:8px 10px 10px;margin-bottom:6px;border-bottom:1px solid var(--ybam-bd);overflow:hidden}#ybAcct .h b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ybAcct .h span{display:block;margin-top:2px;font-size:13px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+  +'#ybAcct button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:inherit;font:700 15px Manrope,system-ui,sans-serif;text-align:left;cursor:pointer}#ybAcct button:hover,#ybAcct button:focus-visible{background:color-mix(in srgb,var(--ac) 16%,transparent);outline:0}#ybAcct button.out{color:#D64545}'
+  +'#ybAcct svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}';
+ d.head.appendChild(s);
+ var openedAt=0;
+ var label=function(en,am){ return window.LANG==='am'?am:en; };
+ me.setAttribute('aria-haspopup','menu'); me.setAttribute('aria-expanded','false'); me.setAttribute('aria-label',label('Account menu','የመለያ ምናሌ')); me.setAttribute('title',label('Account','መለያ'));
+ if(me.tagName!=='BUTTON'){ me.setAttribute('role','button'); me.setAttribute('tabindex','0'); }
+ function shut(back){ var m=d.getElementById('ybAcct'); if(m){ m.remove(); me.setAttribute('aria-expanded','false'); if(back) me.focus(); } }
+ function open(){
+  var u=window.ybUserNow&&ybUserNow()||{}, staff=u.isAdmin||u.staff, dark=/dark|royal/.test(d.documentElement.getAttribute('data-theme')||'');
+  var m=d.createElement('div'); m.id='ybAcct'; m.setAttribute('role','menu'); m.setAttribute('aria-label',label('Account','መለያ'));
+  m.style.setProperty('--ybam-bg',dark?'#14211c':'#ffffff'); m.style.setProperty('--ybam-tx',dark?'#f3f6f4':'#16211f'); m.style.setProperty('--ybam-bd',dark?'rgba(255,255,255,.16)':'rgba(0,0,0,.12)');
+  m.innerHTML='<div class="h"><b></b><span></span></div>'
+   +'<button type="button" role="menuitem" data-m="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span></span></button>'
+   +'<button type="button" role="menuitem" class="out" data-m="out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9"/></svg><span></span></button>';
+  m.querySelector('.h b').textContent=u.fullName||u.name||label('Your account','መለያዎ');
+  var c=m.querySelector('.h span'); c.textContent=u.email||u.phone||u.contact||''; if(!c.textContent) c.remove();
+  m.querySelector('[data-m=profile] span').textContent=staff?label('Settings','ቅንብሮች'):label('Profile','መገለጫ');
+  m.querySelector('[data-m=out] span').textContent=label('Sign out','ውጣ');
+  d.body.appendChild(m);
+  var r=me.getBoundingClientRect(); m.style.top=(r.bottom+8)+'px'; m.style.right=Math.max(10,d.documentElement.clientWidth-r.right)+'px';
+  me.setAttribute('aria-expanded','true'); openedAt=w.scrollY; m.querySelector('button').focus();
+ }
+ function pick(k){
+  shut();
+  if(k==='out'){ var b=d.getElementById('ybOut')||d.getElementById('outBtn'); if(b) b.click(); return; }
+  var u=window.ybUserNow&&ybUserNow()||{};
+  if(!(u.isAdmin||u.staff)) return go('profile');
+  window.YB_ADMIN_TAB='settings';
+  var t=CUR==='admin'&&d.querySelector('[data-t="settings"]'); if(t) t.click(); else go('admin');
+ }
+ d.addEventListener('click',function(e){
+  var t=e.target; if(!t.closest||t.closest('#ybOut,#outBtn')) return;
+  var item=t.closest('#ybAcct button'); if(item){ pick(item.getAttribute('data-m')); return; }
+  if(t.closest('#ybWho,#me')){ e.preventDefault(); e.stopPropagation(); if(d.getElementById('ybAcct')) shut(); else open(); return; }
+  if(!t.closest('#ybAcct')) shut();
+ },true);
+ d.addEventListener('keydown',function(e){
+  var m=d.getElementById('ybAcct');
+  if(m&&e.key==='Escape'){ e.preventDefault(); shut(true); return; }
+  if(m&&(e.key==='ArrowDown'||e.key==='ArrowUp')){ e.preventDefault(); var b=[].slice.call(m.querySelectorAll('button')), i=b.indexOf(d.activeElement); b[(i+(e.key==='ArrowDown'?1:b.length-1))%b.length].focus(); return; }
+  if(!m&&d.activeElement===me&&me.tagName!=='BUTTON'&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); open(); }
+ });
+ w.addEventListener('scroll',function(){ if(Math.abs(w.scrollY-openedAt)>40) shut(); },{passive:true});
 }
 function ybWireFrame(f){
  if(f.__ybWireBound)return;f.__ybWireBound=1;
@@ -2131,7 +2185,7 @@ function ybWireFrame(f){
    var help=d.querySelector('[data-footer="help"]');if(help){help.href='https://t.me/yeneebet';help.target='_blank';help.rel='noopener noreferrer';}
    if(help&&!d.querySelector('[data-footer="support"]')){ var sp=help.cloneNode(true); sp.setAttribute('data-footer','support'); sp.removeAttribute('href'); sp.removeAttribute('target'); sp.removeAttribute('id'); var lb=sp.querySelector('span'); if(lb) lb.textContent='Contact the admin'; else sp.textContent='Contact the admin'; var si=sp.querySelector('svg'); if(si) si.innerHTML='<path d="M4 5h16v11H9l-5 4z"/>'; sp.addEventListener('click',function(e){ e.preventDefault(); window.ybSupport(); }); help.parentNode.insertBefore(sp,help.nextSibling); }
    [].forEach.call(d.querySelectorAll('[data-footer="safety"],[data-footer="terms"],[data-footer="privacy"],[data-footer="report"]'),function(a){ if(a.__ybPol) return; a.__ybPol=1; a.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); window.ybPolicy(a.getAttribute('data-footer')); },true); a.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); window.ybPolicy(a.getAttribute('data-footer')); } }); });
-   ybFootWire(d,w);
+   ybFootWire(d,w); ybAccountMenu(d,w);
    var connect=d.querySelector('#pfTelegramConnect,[data-a="telegram-connect"]');if(connect&&!connect.__ybTelegramPopup){connect.__ybTelegramPopup=1;connect.addEventListener('click',function(){try{window.__YB_TELEGRAM_PENDING_POPUP=w.open('about:blank','_blank')}catch(e){window.__YB_TELEGRAM_PENDING_POPUP=null}},true);}
   }catch(e){} }
  f.addEventListener('load',wire);setTimeout(wire,0);
