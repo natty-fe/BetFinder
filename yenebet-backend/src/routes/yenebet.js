@@ -747,6 +747,40 @@ yenebetRouter.post('/listings/:id/contact', authenticate, async (req, res, next)
   } catch (error) { next(error); }
 });
 
+// Same day next month (31 Jan + 1 month = 28/29 Feb).
+function addMonths(ts, months) {
+  const date = new Date(ts);
+  const day = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(day, last));
+  return date.getTime();
+}
+/* The owner says a tenant paid (from the Telegram bot): note it in their workspace and move the due date on.
+   Yenebet handles no money; this is only the owner's own record. Retries when the workspace changed meanwhile. */
+async function applyRentToWorkspace(payment, paidAt) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const record = await ownerState(payment.owner_id);
+    const state = { ...emptyOwnerState(), ...record.state };
+    const tenants = Array.isArray(state.tenants) ? state.tenants.map((t) => ({ ...t })) : [];
+    const tenant = tenants.find((t) => Number(t.id) === Number(payment.tenant_key));
+    if (!tenant) return null;
+    const from = Number(tenant.due) || paidAt;
+    tenant.payments = [...(Array.isArray(tenant.payments) ? tenant.payments : []), { ts: paidAt, amount: Number(payment.amount), months: payment.months, from, to: addMonths(from, payment.months), via: payment.via || 'owner', ref: payment.tx_ref }].slice(-60);
+    tenant.due = addMonths(from, payment.months);
+    tenant.paid = true;
+    const { data, error } = await supabaseAdmin.from('yenebet_owner_states').update({ state: { ...state, tenants }, version: record.version + 1 }).eq('user_id', payment.owner_id).eq('version', record.version).select('user_id');
+    if (error) throw error;
+    if (data?.length) {
+      await supabaseAdmin.from('yenebet_tenancies').update({ due_at: new Date(tenant.due).toISOString() }).eq('owner_id', payment.owner_id).eq('tenant_key', payment.tenant_key);
+      return tenant;
+    }
+  }
+  console.error('[yenebet] rent could not be written to the workspace', { ref: payment.tx_ref });
+  return null;
+}
+
 /* ---------- the renter's own rent (recorded by the owner; Yenebet takes no payments) ---------- */
 const tenancyId = (row) => Buffer.from(`${row.owner_id}:${row.tenant_key}`).toString('base64url');
 async function myTenancies(userId) {
