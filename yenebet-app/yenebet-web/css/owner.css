@@ -210,3 +210,21 @@ main.own .op-pcw .own-pct small{font-size:12.5px!important}
 .own .lnk{background:none;border:0;color:var(--act);font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline}
 @media (max-width:900px){.own .ad-tiles{grid-template-columns:repeat(2,1fr)}}
 .own .ad-svc b{color:var(--tx)}
+
+/* admin console: one meaning per colour (v184) */
+main.own.adm .chip.active,main.own.adm .chip.confirmed,main.own.adm .chip.paid{background:rgba(31,169,113,.14)!important;color:#1A9A66!important}
+main.own.adm .chip.due,main.own.adm .chip.pending{background:rgba(224,160,48,.17)!important;color:#B97C00!important}
+main.own.adm .chip.overdue,main.own.adm .chip.declined{background:rgba(229,96,79,.15)!important;color:#D64545!important}
+main.own.adm .chip.paused{background:rgba(148,163,184,.18)!important;color:#64748B!important}
+html[data-theme=dark] main.own.adm .chip.active{color:#4ADE9B!important}html[data-theme=dark] main.own.adm .chip.due{color:#F2C14E!important}html[data-theme=dark] main.own.adm .chip.overdue{color:#FF8A80!important}html[data-theme=dark] main.own.adm .chip.paused{color:#A8B3C5!important}
+main.own.adm .ad-sev{background:rgba(148,163,184,.18);color:#64748B}
+main.own.adm .sev-high .ad-sev{background:rgba(229,96,79,.15);color:#D64545}
+main.own.adm .sev-medium .ad-sev{background:rgba(224,160,48,.17);color:#B97C00}
+.own .ad-sw{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;vertical-align:-2px;box-shadow:0 0 0 3px rgba(128,128,128,.12)}
+.own .ad-lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 22px;margin-top:12px}
+.own .ad-lg-row{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--bd);font-size:14px;line-height:1.45}
+.own .ad-lg-row .ad-sw,.own .ad-lg-row .ybv{margin-top:3px}
+.own .ad-lg-row small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
+.own .ad-sevkey{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--mu)}
+.own .ad-sevkey b{color:var(--tx);margin-right:2px}
+.own .ad-sevkey .ad-sw{margin-left:10px}.own .ad-sevkey .ad-sw:first-child{margin-left:0}

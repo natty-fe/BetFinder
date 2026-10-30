@@ -216,9 +216,13 @@ function prev(m){return m.voice?'🎤 Voice message':m.files?'📎 '+(m.files.le
 function body(x){
  if(x.voice) return '<div class="b '+(x.me?'me':'th')+' media"><audio controls preload="metadata" src="'+esc(x.voice.url)+'"></audio><small>'+x.time+'</small></div>';
  if(x.files) return '<div class="b '+(x.me?'me':'th')+' media"><div class="att">'+x.files.map(function(f){
-   return /^image\//.test(f.type)?'<a href="'+f.url+'" target="_blank" rel="noopener"><img alt="'+esc(f.name)+'" src="'+f.url+'"></a>'
+   return /^image\//.test(f.type)?'<a href="#" data-view="'+esc(f.url)+'" style="cursor:zoom-in"><img alt="'+esc(f.name)+'" src="'+f.url+'"></a>'
     :'<a class="fl" href="'+f.url+'" download="'+esc(f.name)+'">'+ICON_FILE+'<span>'+esc(f.name)+'<small>'+fsize(f.size)+'</small></span></a>'}).join('')+'</div><small>'+x.time+'</small></div>';
  return '<div class="b '+(x.me?'me':'th')+'"><span>'+esc(x.t)+'</span><small>'+x.time+'</small></div>'}
+/* v185: a photo in the conversation opens on this page; arrows go through all photos in this chat */
+document.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('[data-view]'); if(!a) return; e.preventDefault();
+ var all=[].map.call(document.querySelectorAll('#msgs [data-view]'),function(x){ return x.getAttribute('data-view'); });
+ try{ parent.ybViewImage(a.getAttribute('data-view'),all); }catch(x){} });
 function thread(){if(cur>=C.length) cur=0; var c=C[cur]; if(!c) return empty(); c.unread=0; if(LIVE){ try{ parent.YB_LIVE.opened(c); }catch(e){} }
  document.getElementById('hd').innerHTML='<div class="av on-d">'+esc(c.name[0])+'</div><div class="hi"><div class="hn">'+esc(c.name)+'</div><div class="hs"><i></i>'+esc(c.listing)+' · '+OTHER+'</div></div>'+(LIVE?'':'<span class="vf">Verified</span>');
  var m=document.getElementById('msgs'); m.innerHTML='<div class="dy"><span>Today</span></div>'+c.msgs.map(body).join(''); m.scrollTop=m.scrollHeight; list()}

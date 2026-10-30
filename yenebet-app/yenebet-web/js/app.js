@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="183";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="185";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -1052,7 +1052,7 @@ window.ybSchedChanged=function(){ try{ eachFrame(function(w){ try{ if(w.ybNtRend
  function fmt(d){ try{ return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · '+ybEC.str(d,true); }catch(e){ return iso(d); } }
  function left(d){ return Math.round((d-today())/864e5); }
  function bucket(days,arr){ if(!arr||!arr.length) return null; if(days<0) return -1; for(var i=arr.length-1;i>=0;i--){ if(arr[i]>=days) return arr[i]; } return null; }
- function isRenter(){ var u=window.ybUserNow&&ybUserNow(); return !!(u&&u.role!=='Owner'); }
+ function isRenter(){ var u=window.ybUserNow&&ybUserNow(); return !!(u&&u.role!=='Owner'&&!u.isAdmin&&!u.staff); } /* staff accounts are not tenants: no rent reminder pop-ups */
  function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
  var ROOT=null, queued=0, lastFocus=null;
  function css(){
@@ -3395,6 +3395,25 @@ window.ybSupport=function(){
  setTimeout(function(){ try{ msg.focus(); }catch(e){} },80);
 };
 
+/* v185: photos open in a viewer on the same page (never a new tab). list: several photos to page through */
+window.ybViewImage=function(url,list){
+ var pics=(list&&list.length?list:[url]).filter(Boolean), cur=Math.max(0,pics.indexOf(url));
+ var old=document.getElementById('ybViewer'); if(old) old.remove();
+ var o=document.createElement('div'); o.id='ybViewer'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Photo');
+ o.style.cssText='position:fixed;inset:0;z-index:2147483003;background:rgba(5,8,14,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px';
+ var im=document.createElement('img'); im.alt=''; im.style.cssText='max-width:100%;max-height:calc(100vh - 110px);object-fit:contain;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)';
+ var bar=document.createElement('div'); bar.style.cssText='display:flex;gap:10px;align-items:center;color:#fff;font:700 14px Manrope,system-ui,sans-serif';
+ var B=function(t,l){ var b=document.createElement('button'); b.type='button'; b.textContent=t; b.setAttribute('aria-label',l); b.style.cssText='min-width:46px;height:46px;border-radius:999px;border:0;background:rgba(255,255,255,.16);color:#fff;font:800 20px Manrope,system-ui,sans-serif;cursor:pointer;padding:0 16px'; return b; };
+ var pv=B('\u2039','Previous photo'), nx=B('\u203A','Next photo'), cl=B('\u00d7','Close'), ct=document.createElement('span');
+ if(pics.length>1) bar.append(pv,ct,nx); bar.append(cl); o.append(im,bar); document.body.appendChild(o);
+ function show(){ im.src=pics[cur]; ct.textContent=(cur+1)+' / '+pics.length; }
+ function close(){ o.remove(); document.removeEventListener('keydown',key); }
+ function key(e){ if(e.key==='Escape') close(); if(pics.length>1&&e.key==='ArrowRight'){ cur=(cur+1)%pics.length; show(); } if(pics.length>1&&e.key==='ArrowLeft'){ cur=(cur-1+pics.length)%pics.length; show(); } }
+ pv.onclick=function(){ cur=(cur-1+pics.length)%pics.length; show(); }; nx.onclick=function(){ cur=(cur+1)%pics.length; show(); }; cl.onclick=close;
+ o.addEventListener('click',function(e){ if(e.target===o) close(); });
+ var x0=null; o.addEventListener('touchstart',function(e){ x0=e.touches[0].clientX; },{passive:true}); o.addEventListener('touchend',function(e){ if(x0==null||pics.length<2) return; var dx=e.changedTouches[0].clientX-x0; x0=null; if(Math.abs(dx)>40){ cur=(cur+(dx<0?1:-1)+pics.length)%pics.length; show(); } });
+ document.addEventListener('keydown',key); show(); cl.focus();
+};
 /* ---------- the ? button: help in one place ---------- */
 window.ybHelpSheet=function(){
  var S=ybSheet('ybHelp',ybT('How can we help?','እንዴት እንርዳዎ?')), b=S.body;

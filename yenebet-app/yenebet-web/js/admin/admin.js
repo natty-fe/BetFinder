@@ -8,6 +8,21 @@ var TABS=[['overview','Overview'],['issues','Issues'],['verify','Verifications']
 /* moderators: system health, issues, reports and support between owners and renters, and hiding a listing */
 if(MOD) TABS=TABS.filter(function(t){ return ['overview','issues','support','listings','reports'].indexOf(t[0])>-1; });
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
+/* v184: one meaning per colour across the console, and a key that explains them */
+try{ document.getElementById('app').classList.add('adm'); }catch(e){}
+var SW=function(c){ return '<span class="ad-sw" style="background:'+c+'"></span>'; };
+function legend(){
+ var COL={Green:'#1A9A66',Yellow:'#B97C00',Red:'#D64545',Grey:'#64748B',Blue:'#1D9BF0'};
+ var row=function(sw,name,text,eg){ return '<div class="ad-lg-row">'+sw+'<div><b style="color:'+COL[name]+'">'+name+'</b> '+text+(eg?'<small>'+eg+'</small>':'')+'</div></div>'; };
+ return '<section class="card ad-legend"><div class="row"><div><h2>What the colours mean</h2><div class="sub">Every colour means the same thing everywhere in this console.</div></div></div><div class="ad-lg">'
+  +row(SW('#1FA971'),'Green','Good. Working, live or done. Nothing to do.','Live listing · Working service · Approved')
+  +row(SW('#E0A030'),'Yellow','Needs attention soon, or not set up yet. Yenebet still works.','Waiting for review · Soon · A service to switch on · A report to look at')
+  +row(SW('#E5604F'),'Red','A problem to fix now, or something you blocked.','Urgent · Hidden listing · Suspended · Rejected · Deleted')
+  +row(SW('#94A3B8'),'Grey','Minor or switched off. No rush.','Minor · Not live · Paused')
+  +row((P.YB_VBADGE||SW('#1D9BF0')).replace('width="16" height="16"','width="18" height="18"'),'Blue','A verified owner (checked Fayda ID).','')
+  +'</div></section>';
+}
+var SEVKEY='<div class="ad-sevkey">'+SW('#E5604F')+'<b style="color:#D64545">Urgent</b> fix today '+SW('#E0A030')+'<b style="color:#B97C00">Soon</b> fix this week '+SW('#94A3B8')+'<b style="color:#64748B">Minor</b> when you can</div>';
 var etb=function(n){ return 'ETB '+Math.round(Number(n)||0).toLocaleString('en-US'); };
 var num=function(n){ return n==null?'0':Number(n).toLocaleString('en-US'); };
 function when(ts){ if(!ts) return 'never'; var d=new Date(ts), m=Math.round((Date.now()-d)/6e4); if(m<1) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<24) return h+' h ago'; var dd=Math.round(h/24); if(dd<30) return dd+' days ago'; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
@@ -43,6 +58,7 @@ function overview(){
    +svc('Telegram bot',hl.telegram&&(!tw||!tw.lastError||tw.lastErrorAt<Date.now()-864e5),hl.telegram?(tw&&tw.lastError?'Last error: '+tw.lastError:'Webhook not set'):'Add TELEGRAM_BOT_TOKEN in Vercel')
    +svc('Email',hl.email,'Add the Brevo settings in Vercel')+svc('Daily reminders',hl.dailyJob,'Add CRON_SECRET in Vercel')+svc('Google sign-in',hl.googleSignIn,'Enable Google sign-in in Vercel')+'</div></section>';
   h+='<section class="card"><div class="row"><h2>Needs attention</h2><span class="sp"></span><button class="b sm" data-t="issues">See all issues</button></div><div id="adTop"><div class="empty">Checking…</div></div></section></div>';
+  h+=legend();
   h+='<div class="grid2"><section class="card"><h2>Newest people</h2>'+o.recentUsers.map(function(u){ return '<div class="item"><span class="ic">'+I.user+'</span><div class="tx"><b>'+esc(u.name)+'</b><small>'+esc(u.role)+' · joined '+when(u.created)+'</small></div></div>'; }).join('')+'</section>'
    +'<section class="card"><h2>Newest listings</h2>'+o.recentListings.map(function(l){ return '<div class="item"><span class="ic">'+I.house+'</span><div class="tx"><b>'+esc(l.title)+'</b><small>'+esc(l.owner)+' · '+when(l.created)+'</small></div>'+chip(l.live?'Live':'Not live',l.live?'active':'paused')+'<button class="b sm" data-open="'+l.id+'">Open</button></div>'; }).join('')+'</section></div>';
   shell(h);
@@ -71,7 +87,7 @@ function issues(){
   var list=r.items.filter(function(i){ return filters.issues==='all'||i.kind===filters.issues; });
   var h='<section class="card"><div class="row"><div><h2>Issues</h2><div class="sub">Found automatically across listings, reports, Telegram, errors and setup. Urgent first.</div></div></div>'
    +'<div class="tabs" style="margin-top:12px">'+Object.keys(kinds).filter(function(k){ return k==='all'||present[k]; }).map(function(k){ return '<button data-if="'+k+'" aria-pressed="'+(filters.issues===k)+'">'+kinds[k]+'<i>'+(k==='all'?r.items.length:present[k])+'</i></button>'; }).join('')+'</div>'
-   +(list.length?list.map(issueRow).join(''):'<div class="empty"><b>All clear</b>Nothing here needs you.</div>')+'</section>';
+   +SEVKEY+(list.length?list.map(issueRow).join(''):'<div class="empty"><b>All clear</b>Nothing here needs you.</div>')+'</section>';
   shell(h);
  },failed);
 }
@@ -142,7 +158,7 @@ function verify(){
   if(r.needsMigration) h+='<section class="card"><div class="empty"><b>Not switched on yet</b>Run "supabase db push" in yenebet-app.</div></section>';
   else if(!r.items.length) h+='<section class="card"><div class="empty"><b>'+(f==='pending'?'Nothing waiting':'Nothing here yet')+'</b>'+(f==='pending'?'New requests appear here, and you are told in Notifications and on Telegram.':'')+'</div></section>';
   r.items.forEach(function(v){
-   var ph=function(k,label){ return v.photos[k]?'<a href="'+esc(v.photos[k])+'" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;color:inherit"><img src="'+esc(v.photos[k])+'" alt="'+label+'" style="width:100%;height:170px;object-fit:cover;border-radius:12px;border:1px solid var(--bd);background:var(--s2)"><small class="muted">'+label+' (tap to enlarge)</small></a>':''; };
+   var ph=function(k,label){ return v.photos[k]?'<a href="#" data-view="'+esc(v.photos[k])+'" data-set="'+v.id+'" style="display:block;text-decoration:none;color:inherit;cursor:zoom-in"><img src="'+esc(v.photos[k])+'" alt="'+label+'" style="width:100%;height:170px;object-fit:cover;border-radius:12px;border:1px solid var(--bd);background:var(--s2)"><small class="muted">'+label+' (tap to enlarge)</small></a>':''; };
    var match=v.accountName&&v.nameOnId&&v.accountName.toLowerCase().split(' ')[0]===v.nameOnId.toLowerCase().split(' ')[0];
    h+='<section class="card"><div class="row" style="gap:10px"><div><h2 style="margin:0">'+esc(v.nameOnId)+'</h2><div class="sub">Account: '+esc(v.accountName||'No name')+(match?'':' <b style="color:#d64545">(name differs)</b>')+' · '+esc(v.phone||'no phone')+' · '+esc(v.email||'no email')+' · joined '+when(v.joined)+'</div></div><span class="sp"></span>'+(v.status==='approved'?BLUE:v.status==='rejected'?chip('Rejected','overdue'):chip('Waiting','due'))+'</div>'
     +'<div style="margin:10px 0 12px;font-size:15px">Fayda number: <b style="letter-spacing:.08em">'+esc(String(v.fayda).replace(/(\d{4})(?=\d)/g,'$1 '))+'</b> <small class="muted">('+(String(v.fayda).length===16?'FAN, 16 digits':'FIN, 12 digits')+') · sent '+when(v.created)+'</small></div>'
@@ -210,6 +226,7 @@ function listingAction(action,id){
  K.dialog(cfg).then(function(v){ return API('POST','/listings/'+id,{action:action,reason:(v&&v.reason)||undefined}).then(function(){ done(action==='hide'?'Listing hidden. The owner was told.':action==='restore'?'Listing restored.':'Listing deleted.',['listings','reports']); },oops); },function(){});
 }
 document.addEventListener('click',function(e){
+ var pic=e.target.closest&&e.target.closest('[data-view]'); if(pic){ e.preventDefault(); var set=pic.getAttribute('data-set'); var all=[].map.call(document.querySelectorAll('[data-view][data-set="'+set+'"]'),function(x){ return x.getAttribute('data-view'); }); try{ P.ybViewImage(pic.getAttribute('data-view'),all); }catch(x){} return; }
  var b=e.target.closest&&e.target.closest('button'); if(!b) return;
  var t=b.getAttribute('data-t'); if(t){ tab=t; window.scrollTo(0,0); return render(); }
  var a=b.getAttribute('data-a');
