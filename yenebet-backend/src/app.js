@@ -14,11 +14,12 @@ import { requireRole } from './middleware/requireRole.js';
 import { aiConfigured } from './services/ai.js';
 import { NotFoundError } from './utils/AppError.js';
 
-/* Admins can do everything in the console. Moderators can see system health and handle
-   problems between owners and renters: issues, reports, support messages, and hiding or
-   restoring a listing. They cannot manage people, verification, policies or announcements. */
+/* Admins can do everything in the console. Moderators handle problems between owners and
+   renters: issues, reports, support messages, hiding or restoring a listing, and passing
+   anything bigger to an admin (escalations). They never see system health. They cannot manage people, verification, policies or announcements. */
 const MODERATOR_ALLOWED = [
-  ['GET', /^\/(overview|issues|reports|support|listings|contact)(\/|$|\?)/],
+  ['GET', /^\/(overview|issues|reports|support|listings|contact|escalations)(\/|$|\?)/],
+  ['POST', /^\/escalations$/],
   ['POST', /^\/contact\/[^/]+$/],
   ['POST', /^\/ai$/],
   ['POST', /^\/reports\/[^/]+$/],

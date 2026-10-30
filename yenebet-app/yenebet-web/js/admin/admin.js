@@ -2,11 +2,11 @@
 (function(){
 var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
-var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending'}, q={users:'',listings:''}, ownerFilter=null;
+var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending',escalations:'open'}, q={users:'',listings:''}, ownerFilter=null;
 var STAFF=((K.user()||{}).isAdmin)?'admin':(((K.user()||{}).staff)==='moderator'?'moderator':null), MOD=STAFF==='moderator';
-var TABS=[['overview','Overview'],['ai','Ask AI'],['issues','Issues'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
-/* moderators: issues, reports and support between owners and renters, and hiding a listing */
-if(MOD) TABS=TABS.filter(function(t){ return ['overview','ai','issues','support','listings','reports'].indexOf(t[0])>-1; });
+var TABS=[['overview','Overview'],['ai','Ask AI'],['issues','Issues'],['escalations','Escalations'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
+/* moderators: issues, escalations to an admin, reports and support between owners and renters, and hiding a listing */
+if(MOD) TABS=TABS.filter(function(t){ return ['overview','ai','issues','escalations','support','listings','reports'].indexOf(t[0])>-1; });
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 /* v184: one meaning per colour across the console, and a key that explains them */
 try{ document.getElementById('app').classList.add('adm'); }catch(e){}
@@ -40,7 +40,7 @@ function shell(inner){
  var openIssues=cache.issues?cache.issues.items.length:null, openReports=cache.overview?cache.overview.stats.openReports:null;
  var h=K.hdr(MOD?'Owners and renters, kept safe':'Yenebet control room',(MOD?'Moderator':'Admin')+' <span>console</span>','<div class="acts"><button class="b" data-a="refresh">↻ Refresh</button></div>');
  h+='<nav class="tabs ad-tabs" role="tablist">'+TABS.map(function(t){ var waitV=cache['verify:pending']?cache['verify:pending'].items.length:0, unreadS=cache.support?cache.support.items.reduce(function(n,x){ return n+(x.unread||0); },0):0;
-  var badge=t[0]==='issues'&&openIssues?openIssues:(t[0]==='reports'&&openReports?openReports:(t[0]==='verify'&&waitV?waitV:(t[0]==='support'&&unreadS?unreadS:''))); return '<button role="tab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(badge?'<i>'+badge+'</i>':'')+'</button>'; }).join('')+'</nav>';
+  var openEsc=!MOD&&cache['escalations:open']?cache['escalations:open'].items.length:0; var badge=t[0]==='escalations'&&openEsc?openEsc:t[0]==='issues'&&openIssues?openIssues:(t[0]==='reports'&&openReports?openReports:(t[0]==='verify'&&waitV?waitV:(t[0]==='support'&&unreadS?unreadS:''))); return '<button role="tab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(badge?'<i>'+badge+'</i>':'')+'</button>'; }).join('')+'</nav>';
  K.paint(h+inner);
 }
 function loading(){ shell('<section class="card"><div class="empty">Loading…</div></section>'); }
@@ -67,6 +67,7 @@ function overview(){
    +'<section class="card"><h2>Newest listings</h2>'+o.recentListings.map(function(l){ return '<div class="item"><span class="ic">'+I.house+'</span><div class="tx"><b>'+esc(l.title)+'</b><small>'+esc(l.owner)+' · '+when(l.created)+'</small></div>'+chip(l.live?'Live':'Not live',l.live?'active':'paused')+'<button class="b sm" data-open="'+l.id+'">Open</button></div>'; }).join('')+'</section></div>';
   shell(h);
   if(!MOD) load('verify:pending','/verifications?status=pending').then(function(r){ var tb=document.querySelector('.ad-tabs [data-t=verify]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
+  if(!MOD) load('escalations:open','/escalations?status=open').then(function(r){ var tb=document.querySelector('.ad-tabs [data-t=escalations]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
   load('support','/support').then(function(r){ var n=r.items.reduce(function(s,x){ return s+(x.unread||0); },0), tb=document.querySelector('.ad-tabs [data-t=support]'); if(tb&&n&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+n+'</i>'); },function(){});
   load('issues','/issues').then(function(r){ var top=document.getElementById('adTop'); if(!top) return; top.innerHTML=r.items.length?r.items.slice(0,5).map(issueRow).join(''):'<div class="empty"><b>Nothing needs you</b>No open problems right now.</div>'; var tb=document.querySelector('.ad-tabs [data-t=issues]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
  },failed);
@@ -101,6 +102,28 @@ function contactSync(f,v){ var pl=f.elements.preset.closest('label'); if(pl) pl.
  f.querySelector('button[type=submit]').textContent=v.kind==='warning'?'Send warning':'Send message'; }
 /* the dialog opens with the right fields showing */
 new MutationObserver(function(){ var f=document.querySelector('.odlg form'); if(f&&f.elements.preset&&f.elements.kind&&!f.__init){ f.__init=1; contactSync(f,{kind:f.elements.kind.value,preset:f.elements.preset.value}); } }).observe(document.body,{childList:true});
+/* ---------- escalations: moderators pass anything they cannot handle to an admin ---------- */
+function escBtn(type,id,title,note){ return MOD?'<button class="b sm" data-esc="'+type+'" data-id="'+esc(String(id==null?'':id))+'" data-title="'+esc(String(title||'').slice(0,150))+'" data-note="'+esc(String(note||'').slice(0,1500))+'">Escalate to admin</button>':''; }
+function escalate(type,id,title,note,sev){
+ K.dialog({title:'Send to an admin',text:'The admins are told right away, in the console and on Telegram. Their answer shows under Escalations.',ok:'Send to admin',
+  fields:[{id:'title',label:'What is it about',value:title||''},{id:'severity',label:'How urgent',type:'select',value:sev||'medium',options:[['high','Urgent: needs an admin today'],['medium','Soon: this week'],['low','When they can']]},{id:'note',label:'What happened, and what you need an admin to do',type:'textarea',rows:5,value:note||''}],
+  check:function(v){ return v.title.trim().length<3?'Write a short title.':v.note.trim().length<5?'Say what the admin should look at.':''; }})
+ .then(function(v){ return API('POST','/escalations',{title:v.title.trim().slice(0,160),note:v.note.trim().slice(0,2000),severity:v.severity,targetType:type||'other',targetId:id?String(id).slice(0,80):undefined}).then(function(){ done('Sent to the admins. Their answer will show under Escalations.',['escalations']); },oops); },function(){});
+}
+function escalations(){
+ var st=filters.escalations;
+ load('escalations:'+st,'/escalations'+(st==='all'?'':'?status='+st)).then(function(r){
+  var h='<section class="card"><div class="row"><div><h2>'+(MOD?'Sent to an admin':'Moderators asking for help')+'</h2><div class="sub">'+(MOD?'Anything you cannot handle yourself goes to the admins. Their answer shows here.':'Moderators sent these because they need a full admin. Answer to close them; the moderator is told.')+'</div></div><span class="sp"></span>'+(MOD?'<button class="b p sm" data-esc="other">Send something to an admin</button>':'')+'</div>'
+   +'<div class="tabs" style="margin-top:12px">'+[['open','Open'],['resolved','Answered'],['all','All']].map(function(f){ return '<button data-ef="'+f[0]+'" aria-pressed="'+(st===f[0])+'">'+f[1]+'</button>'; }).join('')+'</div>'
+   +(r.needsMigration?'<div class="empty"><b>Not switched on yet</b>Run "supabase db push" in yenebet-app to turn on escalations.</div>':r.items.length?r.items.map(function(e){
+     var open=e.status==='open', acts=(e.targetType==='listing'&&e.targetId?'<button class="b sm" data-open="'+esc(e.targetId)+'">Open listing</button>':'')
+      +(!MOD&&open?(e.byId?'<button class="b sm" data-contact="'+esc(e.byId)+'" data-name="'+esc(e.by)+'" data-about="'+esc(e.title)+'">Message '+esc(e.by)+'</button>':'')+'<button class="b sm p" data-escres="'+e.id+'">Reply and mark done</button>':chip(open?'Waiting for an admin':'Answered',open?'due':'active'));
+     return '<div class="item ad-issue sev-'+esc(e.severity)+'"><span class="ad-sev">'+SEV[e.severity]+'</span><div class="tx"><b>'+esc(e.title)+'</b><small>'+(MOD?'':esc(e.by)+' · ')+when(e.created)+(e.targetType!=='other'?' · '+esc(e.targetType)+(e.targetId?' '+esc(e.targetId):''):'')+'</small><div style="white-space:pre-wrap;margin-top:6px">'+esc(e.note)+'</div>'
+      +(e.reply?'<div style="margin-top:8px;padding:8px 12px;border-radius:12px;background:rgba(31,169,113,.12)"><b>'+esc(e.resolvedBy||'An admin')+' answered</b> · '+when(e.resolved)+'<div style="white-space:pre-wrap">'+esc(e.reply)+'</div></div>':'')+'</div><div class="acts">'+acts+'</div></div>';
+    }).join(''):'<div class="empty"><b>'+(st==='open'?'Nothing open':'Nothing here yet')+'</b>'+(MOD?'Use “Escalate to admin” on an issue, report, listing or support message, or ask the AI.':'No moderator has asked for help.')+'</div>')+'</section>';
+  shell(h);
+ },failed);
+}
 /* ---------- issues ---------- */
 function issueRow(i){
  var A=(i.actions||[]).map(function(a){
@@ -110,8 +133,9 @@ function issueRow(i){
   if(a==='dismiss') return '<button class="b sm" data-dismiss="'+i.listingId+'">Dismiss reports</button>';
   if(a==='retry_post') return '<button class="b sm" data-retry="'+i.listingId+'">Retry post</button>';
   if(a==='resolve_incident') return '<button class="b sm p" data-resolve="'+i.incidentId+'">Mark fixed</button>';
+  if(a==='resolve_escalation') return '<button class="b sm p" data-escres="'+i.escalationId+'">Reply and mark done</button>';
   return '';
- }).join('')+(i.ownerId?'<button class="b sm" data-contact="'+i.ownerId+'" data-name="'+esc(i.owner||'the owner')+'" data-about="'+esc(i.title||'')+'">Contact owner</button>':'');
+ }).join('')+(i.ownerId?'<button class="b sm" data-contact="'+i.ownerId+'" data-name="'+esc(i.owner||'the owner')+'" data-about="'+esc(i.title||'')+'">Contact owner</button>':'')+escBtn(i.listingId?'listing':'issue',i.listingId||i.id,i.title,i.detail);
  return '<div class="item ad-issue sev-'+i.severity+'"><span class="ad-sev">'+SEV[i.severity]+'</span><div class="tx"><b>'+esc(i.title)+'</b><small>'+esc(i.detail||'')+(i.owner&&String(i.detail||'').indexOf(i.owner)<0?' · '+esc(i.owner):'')+'</small></div><div class="acts">'+A+'</div></div>';
 }
 function issues(){
@@ -154,7 +178,7 @@ function listings(){
   var h='<section class="card"><div class="row"><div><h2>Listings'+(ownerFilter?' by '+esc(ownerFilter.name)+' <button class="lnk" data-a="clearowner">show all</button>':'')+'</h2><div class="sub">Hidden listings stay hidden even if the owner tries to republish them.</div></div></div>'
    +'<div class="row" style="margin-top:12px"><div class="tabs">'+F.map(function(f){ return '<button data-lf="'+f[0]+'" aria-pressed="'+(filters.listings===f[0])+'">'+f[1]+'</button>'; }).join('')+'</div><span class="sp"></span><input type="text" id="adListQ" placeholder="Search title, area, owner or #id" value="'+esc(q.listings)+'" style="max-width:280px" autocomplete="off"></div>'
    +(list.length?list.map(function(l){
-     var A='<button class="b sm" data-open="'+l.id+'">Open</button>'+(l.ownerId?'<button class="b sm" data-contact="'+l.ownerId+'" data-name="'+esc(l.owner)+'" data-about="'+esc('Listing #'+l.id+' '+l.title)+'">Contact owner</button>':'')+(l.deleted?'':(l.hidden?'<button class="b sm p" data-lact="restore" data-id="'+l.id+'">Restore</button>':'<button class="b sm" data-lact="hide" data-id="'+l.id+'">Hide</button>')+(MOD?'':'<button class="b sm d" data-lact="delete" data-id="'+l.id+'">Delete</button>'));
+     var A='<button class="b sm" data-open="'+l.id+'">Open</button>'+(l.ownerId?'<button class="b sm" data-contact="'+l.ownerId+'" data-name="'+esc(l.owner)+'" data-about="'+esc('Listing #'+l.id+' '+l.title)+'">Contact owner</button>':'')+(l.deleted?'':(l.hidden?'<button class="b sm p" data-lact="restore" data-id="'+l.id+'">Restore</button>':'<button class="b sm" data-lact="hide" data-id="'+l.id+'">Hide</button>')+(MOD?'':'<button class="b sm d" data-lact="delete" data-id="'+l.id+'">Delete</button>'))+escBtn('listing',l.id,'Listing #'+l.id+': '+l.title,'');
      return '<div class="item"><div class="thumb">'+(l.thumb?'<img alt="" src="'+esc(l.thumb)+'">':I.house)+'</div><div class="tx"><div class="row" style="gap:6px">'+chip(l.deleted?'Deleted':l.hidden?'Hidden':l.live?'Live':l.status,l.deleted||l.hidden?'overdue':l.live?'active':'paused')+(l.reports?chip(l.reports+' report'+(l.reports===1?'':'s'),'due'):'')+'<span class="muted" style="font-size:12px">#'+l.id+'</span></div>'
       +'<b style="margin-top:4px">'+esc(l.title)+'</b><small>'+esc(l.place||'No area')+' · '+etb(l.price)+(l.mode==='rent'?' / month':'')+' · '+l.photos+' photos · '+l.views+' views</small><small>'+esc(l.owner)+' · listed '+when(l.created)+(l.hidden?' · hidden: '+esc(l.hiddenReason):'')+'</small></div><div class="acts">'+A+'</div></div>';
     }).join(''):'<div class="empty"><b>No listings here</b></div>')+'</section>';
@@ -168,7 +192,7 @@ function reports(){
   var h='<section class="card"><div class="row"><div><h2>Reports</h2><div class="sub">What renters and buyers flagged. Hide the listing, or dismiss the report.</div></div><span class="sp"></span><div class="tabs"><button data-rf="open" aria-pressed="'+(filters.reports==='open')+'">Open</button><button data-rf="resolved" aria-pressed="'+(filters.reports==='resolved')+'">Resolved</button></div></div>'
    +(r.items.length?r.items.map(function(x){
      return '<div class="item"><span class="ic">'+I.doc+'</span><div class="tx"><b>'+esc(x.title)+'</b><small>“'+esc(x.reason)+'” · '+esc(x.reporter)+' · '+when(x.created)+'</small><small>Owner: '+esc(x.owner)+(x.hidden?' · listing hidden':x.live?' · listing live':'')+(x.resolution?' · '+esc(x.resolution.replace('_',' ')):'')+'</small></div>'
-      +'<div class="acts"><button class="b sm" data-open="'+x.listingId+'">Open</button>'+(x.ownerId?'<button class="b sm" data-contact="'+x.ownerId+'" data-name="'+esc(x.owner)+'" data-about="'+esc('Reported listing: '+x.title)+'">Contact owner</button>':'')+(x.reporterId?'<button class="b sm" data-contact="'+x.reporterId+'" data-name="'+esc(x.reporter)+'" data-about="'+esc('Your report about '+x.title)+'">Contact reporter</button>':'')+(x.resolved?'':'<button class="b sm" data-rep="hide" data-id="'+x.id+'" data-reason="'+esc(x.reason)+'">Hide listing</button><button class="b sm" data-rep="dismiss" data-id="'+x.id+'">Dismiss</button>')+'</div></div>';
+      +'<div class="acts"><button class="b sm" data-open="'+x.listingId+'">Open</button>'+(x.ownerId?'<button class="b sm" data-contact="'+x.ownerId+'" data-name="'+esc(x.owner)+'" data-about="'+esc('Reported listing: '+x.title)+'">Contact owner</button>':'')+(x.reporterId?'<button class="b sm" data-contact="'+x.reporterId+'" data-name="'+esc(x.reporter)+'" data-about="'+esc('Your report about '+x.title)+'">Contact reporter</button>':'')+(x.resolved?'':'<button class="b sm" data-rep="hide" data-id="'+x.id+'" data-reason="'+esc(x.reason)+'">Hide listing</button><button class="b sm" data-rep="dismiss" data-id="'+x.id+'">Dismiss</button>')+escBtn('report',x.listingId,'Report about '+x.title,'Report: “'+x.reason+'” by '+x.reporter+'.')+'</div></div>';
     }).join(''):'<div class="empty"><b>'+(filters.reports==='open'?'No open reports':'Nothing resolved yet')+'</b></div>')+'</section>';
   shell(h);
  },failed);
@@ -220,7 +244,7 @@ function supportThread(){
    +'<div id="adSupList" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:55vh;overflow:auto;padding:12px;border-radius:16px;background:var(--s2)">'
    +(r.items.length?r.items.map(function(m){ var me=m.from==='admin';
      return '<div style="align-self:'+(me?'flex-end':'flex-start')+';max-width:80%;padding:9px 13px;border-radius:16px;'+(me?'background:#1D9BF0;color:#fff':'background:var(--s1);border:1px solid var(--bd)')+'"><div style="font-size:11.5px;font-weight:800;opacity:.8">'+(me?'Yenebet team':esc(supUser.name))+' · '+when(m.at)+'</div><div style="white-space:pre-wrap">'+esc(m.text)+'</div></div>'; }).join(''):'<div class="muted">No messages.</div>')
-   +'</div><label class="f wide" style="margin-top:12px">Your reply<textarea id="adSupMsg" maxlength="2000" placeholder="Write a reply"></textarea></label><div class="acts" style="margin-top:10px"><button class="b p" data-a="supsend">Send reply</button></div></section>';
+   +'</div><label class="f wide" style="margin-top:12px">Your reply<textarea id="adSupMsg" maxlength="2000" placeholder="Write a reply"></textarea></label><div class="acts" style="margin-top:10px"><button class="b p" data-a="supsend">Send reply</button>'+escBtn('support',supUser.id,'Support message from '+supUser.name,'')+'</div></section>';
   shell(h); var l=document.getElementById('adSupList'); if(l) l.scrollTop=l.scrollHeight;
  },failed);
 }
@@ -240,16 +264,18 @@ function policies(){
  },failed);
 }
 /* ---------- Ask AI: questions about everything in Yenebet (v188) ---------- */
-var aiMsgs=[], aiBusy=false;
-var AI_Q=MOD?['What needs my attention today?','Summarise the open reports','Any support messages waiting?','Which owners have the most reports?']
- :['What needs my attention today?','Is everything in the system working?','Summarise the open reports and support messages','Who should I warn or suspend, and why?','How did this week go?'];
+var aiMsgs=[], aiBusy=false, ESCRE=/\[\[escalate:\s*([^|\]]+?)\s*(?:\|\s*(high|medium|low)\s*)?\]\]/i;
+var AI_Q=MOD?['What needs my attention today?','Summarise the open reports','Any support messages waiting?','Which owners have the most reports?','What should I send to an admin?']
+ :['What needs my attention today?','Did a moderator ask for help?','Is everything in the system working?','Summarise the open reports and support messages','Who should I warn or suspend, and why?','How did this week go?'];
 function aiFmt(t){ return esc(String(t).replace(/^s*[*-]s+/gm,'• ')).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|\s)#(\d{1,7})\b/g,'$1<button class="lnk" data-open="$2">#$2</button>').replace(/\n/g,'<br>'); }
 function aiTab(){
- var h='<section class="card ad-ai"><div class="row"><div><h2>Ask AI</h2><div class="sub">Ask about anything in Yenebet: people, listings, reports, support'+(MOD?'':', system health')+' and what staff did. Name a person, email, phone or listing number (like #12) to look them up. It can read, but it cannot change anything.</div></div><span class="sp"></span>'+(aiMsgs.length?'<button class="b sm" data-a="aiclear">New chat</button>':'')+'</div>'
-  +'<div id="adAiList" class="ad-ai-list">'+(aiMsgs.length?aiMsgs.map(function(m){ return '<div class="ad-ai-m '+(m.role==='user'?'me':'bot')+(m.err?' err':'')+'">'+(m.role==='user'?esc(m.text).replace(/\n/g,'<br>'):aiFmt(m.text))+'</div>'; }).join(''):'<div class="ad-ai-empty"><b>What would you like to know?</b><div class="ad-ai-sug">'+AI_Q.map(function(x){ return '<button class="b sm" data-aiq="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div></div>')
+ var h='<section class="card ad-ai"><div class="row"><div><h2>Ask AI</h2><div class="sub">'+(MOD?'Ask about owners, renters, listings, reports, viewings, reviews and support. It reads the database for each question and tells you when something should go to an admin.':'Ask about anything in Yenebet. It reads every table in the database for each question: people, listings, chats, payments, verifications, system health and what staff did.')+' Name a person, email, phone or listing number (like #12) to look them up. It can read, but it cannot change anything.</div></div><span class="sp"></span>'+(aiMsgs.length?'<button class="b sm" data-a="aiclear">New chat</button>':'')+'</div>'
+  +'<div id="adAiList" class="ad-ai-list">'+(aiMsgs.length?aiMsgs.map(function(m,i){ if(m.role==='user') return '<div class="ad-ai-m me">'+esc(m.text).replace(/\n/g,'<br>')+'</div>';
+   var x=ESCRE.exec(m.text), t=m.text.replace(ESCRE,'').trim(), q=(aiMsgs[i-1]||{}).text||'';
+   return '<div class="ad-ai-m bot'+(m.err?' err':'')+'">'+aiFmt(t)+(x&&MOD?'<div style="margin-top:8px"><button class="b sm p" data-esc="other" data-title="'+esc(x[1].slice(0,150))+'" data-sev="'+esc((x[2]||'medium').toLowerCase())+'" data-note="'+esc(('Asked the AI: '+q+'\n\nAI answer: '+t).slice(0,1500))+'">Send to an admin</button></div>':'')+'</div>'; }).join(''):'<div class="ad-ai-empty"><b>What would you like to know?</b><div class="ad-ai-sug">'+AI_Q.map(function(x){ return '<button class="b sm" data-aiq="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div></div>')
   +(aiBusy?'<div class="ad-ai-m bot typing"><i></i><i></i><i></i></div>':'')+'</div>'
   +'<div class="ad-ai-box"><textarea id="adAiQ" rows="2" placeholder="Ask about a person, a listing, reports or the system" '+(aiBusy?'disabled':'')+'></textarea><button class="b p" data-a="aisend" '+(aiBusy?'disabled':'')+'>Ask</button></div>'
-  +'<div class="sub" style="margin-top:8px;font-size:12.5px">Private on purpose: passwords and keys, Fayda ID numbers and photos, and private chats between people'+(MOD?'. Contact details are partly hidden for moderators.':'.')+'</div></section>';
+  +'<div class="sub" style="margin-top:8px;font-size:12.5px">'+(MOD?'Not available to moderators: system details and settings, Fayda ID data, private chats and payments. Contact details are partly hidden.':'Never available to anyone: passwords, keys and login codes.')+'</div></section>';
  shell(h);
  var l=document.getElementById('adAiList'); if(l) l.scrollTop=l.scrollHeight;
  var q=document.getElementById('adAiQ'); if(q&&!aiBusy){ q.focus(); q.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); aiAsk(q.value); } }); }
@@ -271,7 +297,7 @@ function log(){
    }).join(''):'<div class="empty"><b>Nothing yet</b>Admin actions appear here.</div>')+'</section>');
  },failed);
 }
-function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,verify:verify,support:support,log:log,ai:aiTab})[tab](); }
+function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,verify:verify,support:support,log:log,ai:aiTab,escalations:escalations})[tab](); }
 
 /* ---------- actions ---------- */
 function done(msg,keys){ K.toast(msg); (keys||[]).forEach(function(k){ Object.keys(cache).forEach(function(c){ if(c===k||c.indexOf(k+':')===0) delete cache[c]; }); }); delete cache.overview; delete cache.issues; render(); }
@@ -312,6 +338,10 @@ document.addEventListener('click',function(e){
   var go2=function(){ b.disabled=true; return API('PUT','/policies/'+(ps||pr),pr?{en:'',am:'',reset:true}:{en:en,am:am}).then(function(){ done(pr?'Back to the built in text.':'Saved. The website and the bot use it now.',['policies']); },function(e){ b.disabled=false; oops(e); }); };
   if(pr) return K.confirm('Go back to the built in text?','Your edits to '+POL[pr]+' are replaced.','Go back').then(function(ok){ if(ok) go2(); });
   return go2(); }
+ var es=b.getAttribute('data-esc'); if(es) return escalate(es,b.getAttribute('data-id'),b.getAttribute('data-title'),b.getAttribute('data-note'),b.getAttribute('data-sev'));
+ var ef=b.getAttribute('data-ef'); if(ef){ filters.escalations=ef; return render(); }
+ var er=b.getAttribute('data-escres'); if(er) return K.dialog({title:'Answer the moderator',text:'Say what you did, or what they should do. They are told right away and this is closed.',ok:'Send and mark done',fields:[{id:'reply',label:'Your answer',type:'textarea',rows:4,value:''}],check:function(v){ return v.reply.trim().length<2?'Write a short answer.':''; }})
+  .then(function(v){ return API('POST','/escalations/'+er,{reply:v.reply.trim()}).then(function(){ done('Answered. The moderator was told.',['escalations']); },oops); },function(){});
  var open=b.getAttribute('data-open'); if(open){ try{ P.YB_OPEN=+open; }catch(x){} return K.go('listing/'+open); }
  var aq=b.getAttribute('data-aiq'); if(aq) return aiAsk(aq);
  if(b.getAttribute('data-a')==='aisend') return aiAsk((document.getElementById('adAiQ')||{}).value);
