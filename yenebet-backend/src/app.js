@@ -5,7 +5,7 @@ import helmet from 'helmet';
 
 import { env } from './config/env.js';
 import { authenticate } from './middleware/authenticate.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { errorBody, errorHandler } from './middleware/errorHandler.js';
 import { contractsRouter } from './routes/contracts.js';
 import { propertiesRouter } from './routes/properties.js';
 import { yenebetRouter } from './routes/yenebet.js';
@@ -18,7 +18,9 @@ import { NotFoundError } from './utils/AppError.js';
    problems between owners and renters: issues, reports, support messages, and hiding or
    restoring a listing. They cannot manage people, verification, policies or announcements. */
 const MODERATOR_ALLOWED = [
-  ['GET', /^\/(overview|issues|reports|support|listings)(\/|$|\?)/],
+  ['GET', /^\/(overview|issues|reports|support|listings|contact)(\/|$|\?)/],
+  ['POST', /^\/contact\/[^/]+$/],
+  ['POST', /^\/ai$/],
   ['POST', /^\/reports\/[^/]+$/],
   ['POST', /^\/support\/[^/]+$/],
   ['POST', /^\/incidents\/[^/]+\/resolve$/],
@@ -31,11 +33,11 @@ function staffOnly(req, res, next) {
     const path = req.path || '/';
     const ok = MODERATOR_ALLOWED.some(([m, re]) => m === req.method && re.test(path));
     // moderators may hide or restore a listing, never delete it
-    if (ok && req.method === 'POST' && /^\/listings\//.test(path) && !['hide', 'restore'].includes(req.body?.action)) return res.status(403).json({ message: 'Only a full admin can delete listings.', code: 'forbidden' });
+    if (ok && req.method === 'POST' && /^\/listings\//.test(path) && !['hide', 'restore'].includes(req.body?.action)) return res.status(403).json(errorBody(403, 'Only a full admin can delete listings.'));
     if (ok) return next();
-    return res.status(403).json({ message: 'Only a full admin can do that.', code: 'forbidden' });
+    return res.status(403).json(errorBody(403, 'Only a full admin can do that.'));
   }
-  return res.status(403).json({ message: 'You do not have permission to do that.', code: 'forbidden' });
+  return res.status(403).json(errorBody(403, 'You do not have permission to do that.'));
 }
 
 export function createApp() {
@@ -56,7 +58,7 @@ export function createApp() {
         if (!origin || env.NODE_ENV !== 'production' || allowedOrigins.has(origin)) {
           return callback(null, true);
         }
-        return callback(new Error('Origin is not allowed by CORS.'));
+        return callback(Object.assign(new Error('Origin is not allowed by CORS.'), { corsRejected: true }));
       },
       credentials: true,
       exposedHeaders: ['ETag', 'Retry-After'],
@@ -82,6 +84,7 @@ export function createApp() {
       limit: 100,
       standardHeaders: true,
       legacyHeaders: false,
+      handler: (req, res) => res.status(429).json(errorBody(429)),
     })
   );
 
@@ -116,7 +119,7 @@ export function createApp() {
   app.use('/v1', yenebetRouter);
 
   app.use((req, res, next) => {
-    next(new NotFoundError(`No route for ${req.method} ${req.originalUrl}`));
+    next(new NotFoundError());
   });
 
   app.use(errorHandler);

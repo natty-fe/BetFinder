@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="187";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="189";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -598,7 +598,7 @@ window.YB_API=(function(){
  /* readable messages: the server's own message wins, otherwise a plain sentence for the status */
  function human(status,body,e){
   var msg=body&&body.message?String(body.message):'';
-  if(msg&&!/(?:api[ _-]?key|brevo|sender|supabase|postgres|database|schema|table|column|relation|permission denied|service role|jwt|internal server)/i.test(msg)) return msg;
+  if(msg&&msg.length<400&&!/(?:api[ _-]?key|brevo|sender|supabase|postgres|database|schema|table|column|relation|permission denied|service role|jwt|internal server|token|secret|password hash|stack|exception|TypeError|ReferenceError|SyntaxError|undefined|null\b|ECONN|ETIMEDOUT|ENOTFOUND|fetch failed|No route|\/v1\/|\.js\b|node_modules|\bat \w+ \(|PGRST|duplicate key|violates|constraint|syntax error|vercel|gemini|groq|openrouter|telegram api|bot token|\{|\})/i.test(msg)) return msg;
   if(e&&e.name==='AbortError') return 'The server took too long to answer. Check your connection and try again.';
   if(!status) return 'We could not reach the server. Check your connection and try again.';
   if(status===400||status===422) return 'Some details are not valid. Check them and try again.';
@@ -1922,6 +1922,7 @@ try{ if(document.readyState==='loading') document.addEventListener('DOMContentLo
 window.ybAttach=function(win){
   try{ ybFastWatch(win.document); }catch(e){}
   try{ ybTourHook(win); }catch(e){}
+  try{ ybStaffView(win); }catch(e){}
   try{ ybDark2(win); ybToastUX(win); ybFavoriteUX(win); ybCustomAccent(win); ybOwnerSide(win); ybModeSwitch(win); ybRenterDates(win); ybReviews(win); ybRentCard(win);
     try{ if(window.ybEC) window.ybEC.watch(win.document); }catch(e){}
     if(!win.__ybObs){ var tm=0;
@@ -1931,6 +1932,28 @@ window.ybAttach=function(win){
   }catch(e){}
 };
 
+/* v188: admins and moderators look at listings, they do not rent, save, book or message */
+function ybStaffView(win){
+  var u=window.ybUserNow&&ybUserNow(), d=win.document; if(!u||!(u.isAdmin||u.staff)) return;
+  /* the renter and owner assistant is not for staff: they have Ask AI in the console */
+  if(!document.getElementById('yb-staff-top')){ var tc=document.createElement('style'); tc.id='yb-staff-top'; tc.textContent='#ybAiFab,#ybAi{display:none!important}'; document.head.appendChild(tc); }
+  if(d.__ybStaff) return; d.__ybStaff=1;
+  var css=d.createElement('style'); css.id='yb-staff-view';
+  css.textContent='aside.side,#ybMenu,#ybNav,#ybModeSw,button[aria-label="Save to favorites"],.heart{display:none!important}'
+   +'main{margin-left:0!important}'
+   +'aside.stick>div:nth-child(n+3):not(.yb-staffnote),aside.stick>button{display:none!important}'
+   +'.yb-staffnote{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:rgba(29,155,240,.1);border:1px solid rgba(29,155,240,.35);font:600 13.5px/1.45 Manrope,system-ui,sans-serif;color:var(--tx)}'
+   +'.yb-staffnote button{height:42px;border-radius:12px;border:0;background:var(--ac);color:#fff;font:800 14px Manrope,system-ui,sans-serif;cursor:pointer}';
+  (d.head||d.documentElement).appendChild(css);
+  function tidy(){
+    var st=d.querySelector('aside.stick');
+    if(st&&!st.querySelector('.yb-staffnote')){ var n=d.createElement('div'); n.className='yb-staffnote';
+      n.innerHTML='<div><b>'+(u.isAdmin?'Admin':'Moderator')+' view.</b> Renter actions (booking, messages, saving) are hidden. Hide, restore or contact the owner from the console.</div><button type="button">Back to the console</button>';
+      n.querySelector('button').onclick=function(){ go('admin'); }; st.insertBefore(n,st.children[2]||null); }
+    [].forEach.call(d.querySelectorAll('button'),function(b){ if(/^\s*Report listing\s*$/.test(b.textContent)) b.style.display='none'; });
+  }
+  tidy(); var t=0; new win.MutationObserver(function(){ win.clearTimeout(t); t=win.setTimeout(tidy,60); }).observe(d.documentElement,{childList:true,subtree:true});
+}
 function ybFavoriteUX(win){
   try{
     var d=win.document;
@@ -2132,7 +2155,7 @@ function go(r,noPush){ try{ if(window.ybSkHide) ybSkHide(r); }catch(e){}
   /* the admin console is for admins only (the server refuses everyone else too) */
   var _st=ybUserNow()||{};
   if(r==='admin'&&!guestNow()&&!_st.isAdmin&&!_st.staff) r=ybIsOwner()?'odash':'home';
-  if((_st.isAdmin||_st.staff)&&YB_OWNER_KEYS.indexOf(r)>-1) r='home'; /* staff have no owner pages */
+  if((_st.isAdmin||_st.staff)&&!guestNow()&&r!=='admin'&&r!=='listing') r='admin'; /* v188: staff are not renters or owners: the console, plus looking at a listing */
   try{ ybRoleSync(); var _o=ybIsOwner(), _k=YB_OWNER_KEYS.indexOf(r)>-1;
     if(_o){ if(r==='home') r='odash'; else if(r==='notif') r='onotif'; else if(r==='profile') r='oprof'; }
     else if(_k && ybUserNow()) r='home'; }catch(e){}

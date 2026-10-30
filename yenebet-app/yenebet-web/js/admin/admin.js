@@ -4,9 +4,9 @@ var K=window.OK, P=K.P, esc=K.esc, I=K.ICN;
 var API=function(method,path,body){ return P.YB_API.request(method,'/admin'+path,body); };
 var tab=(P.YB_ADMIN_TAB)||'overview', cache={}, busy={}, supUser=null, filters={users:'all',listings:'all',reports:'open',issues:'all',verify:'pending'}, q={users:'',listings:''}, ownerFilter=null;
 var STAFF=((K.user()||{}).isAdmin)?'admin':(((K.user()||{}).staff)==='moderator'?'moderator':null), MOD=STAFF==='moderator';
-var TABS=[['overview','Overview'],['issues','Issues'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
+var TABS=[['overview','Overview'],['ai','Ask AI'],['issues','Issues'],['verify','Verifications'],['support','Support'],['users','Users'],['listings','Listings'],['reports','Reports'],['announce','Announce'],['policies','Policies'],['log','Activity log']];
 /* moderators: system health, issues, reports and support between owners and renters, and hiding a listing */
-if(MOD) TABS=TABS.filter(function(t){ return ['overview','issues','support','listings','reports'].indexOf(t[0])>-1; });
+if(MOD) TABS=TABS.filter(function(t){ return ['overview','ai','issues','support','listings','reports'].indexOf(t[0])>-1; });
 var SEV={high:'Urgent',medium:'Soon',low:'Minor'};
 /* v184: one meaning per colour across the console, and a key that explains them */
 try{ document.getElementById('app').classList.add('adm'); }catch(e){}
@@ -27,15 +27,18 @@ var etb=function(n){ return 'ETB '+Math.round(Number(n)||0).toLocaleString('en-U
 var num=function(n){ return n==null?'0':Number(n).toLocaleString('en-US'); };
 function when(ts){ if(!ts) return 'never'; var d=new Date(ts), m=Math.round((Date.now()-d)/6e4); if(m<1) return 'just now'; if(m<60) return m+' min ago'; var h=Math.round(m/60); if(h<24) return h+' h ago'; var dd=Math.round(h/24); if(dd<30) return dd+' days ago'; return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
 function load(key,path,force){
- if(cache[key]&&!force) return Promise.resolve(cache[key]);
- if(busy[key]) return busy[key];
- busy[key]=API('GET',path).then(function(r){ cache[key]=r; busy[key]=null; return r; },function(e){ busy[key]=null; throw e; });
- return busy[key];
+ var at=tab, p;
+ if(cache[key]&&!force) p=Promise.resolve(cache[key]);
+ else if(busy[key]) p=busy[key];
+ else p=busy[key]=API('GET',path).then(function(r){ cache[key]=r; busy[key]=null; return r; },function(e){ busy[key]=null; throw e; });
+ /* a page that finishes loading after you moved to another tab must not draw over it */
+ var stale=function(){ return at!==tab; };
+ return p.then(function(r){ return stale()?new Promise(function(){}):r; },function(e){ if(stale()) return new Promise(function(){}); throw e; });
 }
 function refresh(){ cache={}; render(); }
 function shell(inner){
  var openIssues=cache.issues?cache.issues.items.length:null, openReports=cache.overview?cache.overview.stats.openReports:null;
- var h=K.hdr(MOD?'Owners and renters, kept safe':'Yenebet control room',(MOD?'Moderator':'Admin')+' <span>console</span>','<div class="acts"><button class="b" data-a="refresh">↻ Refresh</button><button class="b" data-a="site">Back to the app</button></div>');
+ var h=K.hdr(MOD?'Owners and renters, kept safe':'Yenebet control room',(MOD?'Moderator':'Admin')+' <span>console</span>','<div class="acts"><button class="b" data-a="refresh">↻ Refresh</button></div>');
  h+='<nav class="tabs ad-tabs" role="tablist">'+TABS.map(function(t){ var waitV=cache['verify:pending']?cache['verify:pending'].items.length:0, unreadS=cache.support?cache.support.items.reduce(function(n,x){ return n+(x.unread||0); },0):0;
   var badge=t[0]==='issues'&&openIssues?openIssues:(t[0]==='reports'&&openReports?openReports:(t[0]==='verify'&&waitV?waitV:(t[0]==='support'&&unreadS?unreadS:''))); return '<button role="tab" data-t="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(badge?'<i>'+badge+'</i>':'')+'</button>'; }).join('')+'</nav>';
  K.paint(h+inner);
@@ -62,11 +65,41 @@ function overview(){
   h+='<div class="grid2"><section class="card"><h2>Newest people</h2>'+o.recentUsers.map(function(u){ return '<div class="item"><span class="ic">'+I.user+'</span><div class="tx"><b>'+esc(u.name)+'</b><small>'+esc(u.role)+' · joined '+when(u.created)+'</small></div></div>'; }).join('')+'</section>'
    +'<section class="card"><h2>Newest listings</h2>'+o.recentListings.map(function(l){ return '<div class="item"><span class="ic">'+I.house+'</span><div class="tx"><b>'+esc(l.title)+'</b><small>'+esc(l.owner)+' · '+when(l.created)+'</small></div>'+chip(l.live?'Live':'Not live',l.live?'active':'paused')+'<button class="b sm" data-open="'+l.id+'">Open</button></div>'; }).join('')+'</section></div>';
   shell(h);
-  load('verify:pending','/verifications?status=pending').then(function(r){ var tb=document.querySelector('.ad-tabs [data-t=verify]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
+  if(!MOD) load('verify:pending','/verifications?status=pending').then(function(r){ var tb=document.querySelector('.ad-tabs [data-t=verify]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
   load('support','/support').then(function(r){ var n=r.items.reduce(function(s,x){ return s+(x.unread||0); },0), tb=document.querySelector('.ad-tabs [data-t=support]'); if(tb&&n&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+n+'</i>'); },function(){});
   load('issues','/issues').then(function(r){ var top=document.getElementById('adTop'); if(!top) return; top.innerHTML=r.items.length?r.items.slice(0,5).map(issueRow).join(''):'<div class="empty"><b>Nothing needs you</b>No open problems right now.</div>'; var tb=document.querySelector('.ad-tabs [data-t=issues]'); if(tb&&r.items.length&&!tb.querySelector('i')) tb.insertAdjacentHTML('beforeend','<i>'+r.items.length+'</i>'); },function(){});
  },failed);
 }
+/* ---------- message or warn someone (admins and moderators) ---------- */
+var WARN_PRESETS=[['','Write my own'],
+ ['Your listing has wrong or misleading details (price, photos or area). Please correct it within 3 days or it will be hidden.','Misleading listing'],
+ ['Please do not ask for payment or deposits before a viewing. Repeating this can lead to suspension.','Asking for money early'],
+ ['We received complaints about rude or unsafe behaviour. Please keep every conversation respectful.','Rude or unsafe behaviour'],
+ ['Please do not share phone numbers or links in listing text. Use Yenebet chat instead.','Contact details in listing'],
+ ['This listing looks like a duplicate of another one. Please remove the extra copy.','Duplicate listing'],
+ ['Please do not send spam or repeated messages to other people.','Spam']];
+function contactPerson(id,name,about,kind){
+ name=name||'this person';
+ return API('GET','/contact/'+id).catch(function(){ return {warnings:0}; }).then(function(info){
+  var n=+info.warnings||0, role=info.role==='customer'?'renter':(info.role||'');
+  var html='<p style="margin:0 0 10px;font-size:13.5px">'+(role?chip(role,''):'')+' '+(n?chip(n+' earlier warning'+(n===1?'':'s'),n>1?'overdue':'due'):chip('No earlier warnings','active'))+'</p>'
+   +(about?'<p class="muted" style="margin:0 0 10px;font-size:13px">About: '+esc(about)+'</p>':'')
+   +'<p class="muted" style="margin:0 0 10px;font-size:13px">It appears in their “Contact the admin” conversation, and on Telegram if they connected it. They can reply there.</p>';
+  return K.dialog({title:'Contact '+name,html:html,ok:kind==='warning'?'Send warning':'Send message',
+   fields:[{id:'kind',label:'Type',type:'select',value:kind,options:[['message','Message (a friendly note or question)'],['warning','Warning (a rule was broken)']]},
+    {id:'preset',label:'Common warnings',type:'select',value:'',options:WARN_PRESETS},
+    {id:'text',label:'What they will read',type:'textarea',rows:5,value:'',placeholder:'Hello, this is the Yenebet team.'}],
+   onInput:contactSync,
+   check:function(v){ return v.text.trim().length<5?'Write what they should know or do.':''; }})
+  .then(function(v){ return API('POST','/contact/'+id,{kind:v.kind,text:v.text.trim(),about:about?about.slice(0,160):undefined}).then(function(r){
+    done(v.kind==='warning'?'Warning sent to '+name+'. They now have '+r.warnings+' warning'+(r.warnings===1?'':'s')+'.':'Message sent to '+name+'.',['support','log']); },oops); },function(){});
+ });
+}
+function contactSync(f,v){ var pl=f.elements.preset.closest('label'); if(pl) pl.style.display=v.kind==='warning'?'':'none';
+ if(f.__preset!==v.preset){ f.__preset=v.preset; if(v.preset) f.elements.text.value=v.preset; }
+ f.querySelector('button[type=submit]').textContent=v.kind==='warning'?'Send warning':'Send message'; }
+/* the dialog opens with the right fields showing */
+new MutationObserver(function(){ var f=document.querySelector('.odlg form'); if(f&&f.elements.preset&&f.elements.kind&&!f.__init){ f.__init=1; contactSync(f,{kind:f.elements.kind.value,preset:f.elements.preset.value}); } }).observe(document.body,{childList:true});
 /* ---------- issues ---------- */
 function issueRow(i){
  var A=(i.actions||[]).map(function(a){
@@ -77,7 +110,7 @@ function issueRow(i){
   if(a==='retry_post') return '<button class="b sm" data-retry="'+i.listingId+'">Retry post</button>';
   if(a==='resolve_incident') return '<button class="b sm p" data-resolve="'+i.incidentId+'">Mark fixed</button>';
   return '';
- }).join('');
+ }).join('')+(i.ownerId?'<button class="b sm" data-contact="'+i.ownerId+'" data-name="'+esc(i.owner||'the owner')+'" data-about="'+esc(i.title||'')+'">Contact owner</button>':'');
  return '<div class="item ad-issue sev-'+i.severity+'"><span class="ad-sev">'+SEV[i.severity]+'</span><div class="tx"><b>'+esc(i.title)+'</b><small>'+esc(i.detail||'')+(i.owner&&String(i.detail||'').indexOf(i.owner)<0?' · '+esc(i.owner):'')+'</small></div><div class="acts">'+A+'</div></div>';
 }
 function issues(){
@@ -102,6 +135,7 @@ function users(){
      var owner=u.role==='owner'||u.role==='admin';
      var A='<button class="b sm" data-ulist="'+u.id+'" data-name="'+esc(u.name)+'">Listings ('+u.listings.live+'/'+u.listings.all+')</button>'
       +(owner?'<button class="b sm" data-verify="'+u.id+'" data-on="'+(!u.verified)+'">'+(u.verified?'Remove badge':'Verify owner')+'</button>':'')
+      +(u.self?'':'<button class="b sm" data-contact="'+u.id+'" data-name="'+esc(u.name)+'" data-about="'+esc('')+'">Message</button>'+(u.role==='admin'?'':'<button class="b sm" data-contact="'+u.id+'" data-name="'+esc(u.name)+'" data-about="'+esc('')+'" data-kind="warning">Warn</button>'))
       +(u.self||u.role==='admin'?'':'<button class="b sm d" data-udel="'+u.id+'" data-name="'+esc(u.name)+'" data-n="'+u.listings.all+'">Remove</button>')+(u.self||u.role==='admin'?'':'<button class="b sm '+(u.suspended?'p':'d')+'" data-suspend="'+u.id+'" data-on="'+(!u.suspended)+'" data-name="'+esc(u.name)+'">'+(u.suspended?'Restore':'Suspend')+'</button>');
      return '<div class="item"><span class="ic">'+esc((u.name||'?').charAt(0).toUpperCase())+'</span><div class="tx"><div class="row" style="gap:6px"><b style="display:inline">'+esc(u.name)+'</b>'+chip(u.role==='customer'?'renter':u.role,u.role==='admin'?'confirmed':'')+(u.verified?chip('Verified','active'):'')+(u.suspended?chip(u.suspendedUntil?'Suspended until '+new Date(u.suspendedUntil).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'Suspended','overdue'):'')+(u.self?chip('You',''):'')+'</div>'
       +'<small>'+esc([u.email,u.phone].filter(Boolean).join(' · ')||'No contact details')+'</small><small>Joined '+when(u.created)+' · last sign-in '+when(u.lastSeen)+(u.providers.length?' · '+esc(u.providers.join(', ')):'')+'</small></div><div class="acts">'+A+'</div></div>';
@@ -119,7 +153,7 @@ function listings(){
   var h='<section class="card"><div class="row"><div><h2>Listings'+(ownerFilter?' by '+esc(ownerFilter.name)+' <button class="lnk" data-a="clearowner">show all</button>':'')+'</h2><div class="sub">Hidden listings stay hidden even if the owner tries to republish them.</div></div></div>'
    +'<div class="row" style="margin-top:12px"><div class="tabs">'+F.map(function(f){ return '<button data-lf="'+f[0]+'" aria-pressed="'+(filters.listings===f[0])+'">'+f[1]+'</button>'; }).join('')+'</div><span class="sp"></span><input type="text" id="adListQ" placeholder="Search title, area, owner or #id" value="'+esc(q.listings)+'" style="max-width:280px" autocomplete="off"></div>'
    +(list.length?list.map(function(l){
-     var A='<button class="b sm" data-open="'+l.id+'">Open</button>'+(l.deleted?'':(l.hidden?'<button class="b sm p" data-lact="restore" data-id="'+l.id+'">Restore</button>':'<button class="b sm" data-lact="hide" data-id="'+l.id+'">Hide</button>')+(MOD?'':'<button class="b sm d" data-lact="delete" data-id="'+l.id+'">Delete</button>'));
+     var A='<button class="b sm" data-open="'+l.id+'">Open</button>'+(l.ownerId?'<button class="b sm" data-contact="'+l.ownerId+'" data-name="'+esc(l.owner)+'" data-about="'+esc('Listing #'+l.id+' '+l.title)+'">Contact owner</button>':'')+(l.deleted?'':(l.hidden?'<button class="b sm p" data-lact="restore" data-id="'+l.id+'">Restore</button>':'<button class="b sm" data-lact="hide" data-id="'+l.id+'">Hide</button>')+(MOD?'':'<button class="b sm d" data-lact="delete" data-id="'+l.id+'">Delete</button>'));
      return '<div class="item"><div class="thumb">'+(l.thumb?'<img alt="" src="'+esc(l.thumb)+'">':I.house)+'</div><div class="tx"><div class="row" style="gap:6px">'+chip(l.deleted?'Deleted':l.hidden?'Hidden':l.live?'Live':l.status,l.deleted||l.hidden?'overdue':l.live?'active':'paused')+(l.reports?chip(l.reports+' report'+(l.reports===1?'':'s'),'due'):'')+'<span class="muted" style="font-size:12px">#'+l.id+'</span></div>'
       +'<b style="margin-top:4px">'+esc(l.title)+'</b><small>'+esc(l.place||'No area')+' · '+etb(l.price)+(l.mode==='rent'?' / month':'')+' · '+l.photos+' photos · '+l.views+' views</small><small>'+esc(l.owner)+' · listed '+when(l.created)+(l.hidden?' · hidden: '+esc(l.hiddenReason):'')+'</small></div><div class="acts">'+A+'</div></div>';
     }).join(''):'<div class="empty"><b>No listings here</b></div>')+'</section>';
@@ -133,7 +167,7 @@ function reports(){
   var h='<section class="card"><div class="row"><div><h2>Reports</h2><div class="sub">What renters and buyers flagged. Hide the listing, or dismiss the report.</div></div><span class="sp"></span><div class="tabs"><button data-rf="open" aria-pressed="'+(filters.reports==='open')+'">Open</button><button data-rf="resolved" aria-pressed="'+(filters.reports==='resolved')+'">Resolved</button></div></div>'
    +(r.items.length?r.items.map(function(x){
      return '<div class="item"><span class="ic">'+I.doc+'</span><div class="tx"><b>'+esc(x.title)+'</b><small>“'+esc(x.reason)+'” · '+esc(x.reporter)+' · '+when(x.created)+'</small><small>Owner: '+esc(x.owner)+(x.hidden?' · listing hidden':x.live?' · listing live':'')+(x.resolution?' · '+esc(x.resolution.replace('_',' ')):'')+'</small></div>'
-      +'<div class="acts"><button class="b sm" data-open="'+x.listingId+'">Open</button>'+(x.resolved?'':'<button class="b sm" data-rep="hide" data-id="'+x.id+'" data-reason="'+esc(x.reason)+'">Hide listing</button><button class="b sm" data-rep="dismiss" data-id="'+x.id+'">Dismiss</button>')+'</div></div>';
+      +'<div class="acts"><button class="b sm" data-open="'+x.listingId+'">Open</button>'+(x.ownerId?'<button class="b sm" data-contact="'+x.ownerId+'" data-name="'+esc(x.owner)+'" data-about="'+esc('Reported listing: '+x.title)+'">Contact owner</button>':'')+(x.reporterId?'<button class="b sm" data-contact="'+x.reporterId+'" data-name="'+esc(x.reporter)+'" data-about="'+esc('Your report about '+x.title)+'">Contact reporter</button>':'')+(x.resolved?'':'<button class="b sm" data-rep="hide" data-id="'+x.id+'" data-reason="'+esc(x.reason)+'">Hide listing</button><button class="b sm" data-rep="dismiss" data-id="'+x.id+'">Dismiss</button>')+'</div></div>';
     }).join(''):'<div class="empty"><b>'+(filters.reports==='open'?'No open reports':'Nothing resolved yet')+'</b></div>')+'</section>';
   shell(h);
  },failed);
@@ -204,17 +238,39 @@ function policies(){
   shell(h);
  },failed);
 }
+/* ---------- Ask AI: questions about everything in Yenebet (v188) ---------- */
+var aiMsgs=[], aiBusy=false;
+var AI_Q=MOD?['What needs my attention today?','Summarise the open reports','Is everything in the system working?','Which owners have the most reports?']
+ :['What needs my attention today?','Is everything in the system working?','Summarise the open reports and support messages','Who should I warn or suspend, and why?','How did this week go?'];
+function aiFmt(t){ return esc(String(t).replace(/^s*[*-]s+/gm,'• ')).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|\s)#(\d{1,7})\b/g,'$1<button class="lnk" data-open="$2">#$2</button>').replace(/\n/g,'<br>'); }
+function aiTab(){
+ var h='<section class="card ad-ai"><div class="row"><div><h2>Ask AI</h2><div class="sub">Ask about anything in Yenebet: people, listings, reports, support, system health and what staff did. Name a person, email, phone or listing number (like #12) to look them up. It can read, but it cannot change anything.</div></div><span class="sp"></span>'+(aiMsgs.length?'<button class="b sm" data-a="aiclear">New chat</button>':'')+'</div>'
+  +'<div id="adAiList" class="ad-ai-list">'+(aiMsgs.length?aiMsgs.map(function(m){ return '<div class="ad-ai-m '+(m.role==='user'?'me':'bot')+(m.err?' err':'')+'">'+(m.role==='user'?esc(m.text).replace(/\n/g,'<br>'):aiFmt(m.text))+'</div>'; }).join(''):'<div class="ad-ai-empty"><b>What would you like to know?</b><div class="ad-ai-sug">'+AI_Q.map(function(x){ return '<button class="b sm" data-aiq="'+esc(x)+'">'+esc(x)+'</button>'; }).join('')+'</div></div>')
+  +(aiBusy?'<div class="ad-ai-m bot typing"><i></i><i></i><i></i></div>':'')+'</div>'
+  +'<div class="ad-ai-box"><textarea id="adAiQ" rows="2" placeholder="Ask about a person, a listing, reports or the system" '+(aiBusy?'disabled':'')+'></textarea><button class="b p" data-a="aisend" '+(aiBusy?'disabled':'')+'>Ask</button></div>'
+  +'<div class="sub" style="margin-top:8px;font-size:12.5px">Private on purpose: passwords and keys, Fayda ID numbers and photos, and private chats between people'+(MOD?'. Contact details are partly hidden for moderators.':'.')+'</div></section>';
+ shell(h);
+ var l=document.getElementById('adAiList'); if(l) l.scrollTop=l.scrollHeight;
+ var q=document.getElementById('adAiQ'); if(q&&!aiBusy){ q.focus(); q.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); aiAsk(q.value); } }); }
+}
+function aiAsk(text){
+ text=String(text||'').trim(); if(!text||aiBusy) return;
+ aiMsgs.push({role:'user',text:text}); aiBusy=true; aiTab();
+ var send=aiMsgs.filter(function(m){ return !m.err; }).slice(-12).map(function(m){ return {role:m.role,text:m.text.slice(0,3000)}; });
+ API('POST','/ai',{messages:send}).then(function(r){ aiMsgs.push({role:'assistant',text:r.text||'No answer.'}); },function(e){ aiMsgs.push({role:'assistant',text:(e&&e.message)||'Could not get an answer. Please try again.',err:true}); })
+  .then(function(){ aiBusy=false; if(tab==='ai') aiTab(); });
+}
 /* ---------- activity log ---------- */
 function log(){
  load('log','/log').then(function(r){
-  var words={delete_user:'removed an account',approve_verification:'verified an owner',reject_verification:'rejected a verification',support_reply:'answered a support message',edit_policy:'edited a policy',reset_policy:'reset a policy',resolve_incident:'marked a problem fixed',hide_listing:'hid a listing',restore_listing:'restored a listing',delete_listing:'deleted a listing',verify_owner:'verified an owner',unverify_owner:'removed a verified badge',suspend_user:'suspended an account',restore_user:'restored an account',report_dismiss:'dismissed a report',report_hide_listing:'hid a reported listing',broadcast:'sent an announcement',retry_telegram_post:'retried a Telegram post'};
+  var words={delete_user:'removed an account',warn_user:'warned someone',message_user:'messaged someone',approve_verification:'verified an owner',reject_verification:'rejected a verification',support_reply:'answered a support message',edit_policy:'edited a policy',reset_policy:'reset a policy',resolve_incident:'marked a problem fixed',hide_listing:'hid a listing',restore_listing:'restored a listing',delete_listing:'deleted a listing',verify_owner:'verified an owner',unverify_owner:'removed a verified badge',suspend_user:'suspended an account',restore_user:'restored an account',report_dismiss:'dismissed a report',report_hide_listing:'hid a reported listing',broadcast:'sent an announcement',retry_telegram_post:'retried a Telegram post'};
   shell('<section class="card"><h2>Activity log</h2><div class="sub">Everything admins changed, newest first.</div>'+(r.needsMigration?'<div class="empty"><b>Not recording yet</b>Run "supabase db push" in yenebet-app to start the log.</div>':r.items.length?r.items.map(function(a){
     var d=a.details||{}, extra=[d.title,d.reason,d.recipients!=null?d.recipients+' people':''].filter(Boolean).join(' · ');
     return '<div class="item"><span class="ic">'+I.doc+'</span><div class="tx"><b>'+esc(a.admin)+' '+esc(words[a.action]||a.action)+'</b><small>'+esc(a.targetType)+(a.targetId?' '+esc(a.targetId):'')+(extra?' · '+esc(extra):'')+' · '+when(a.created)+'</small></div></div>';
    }).join(''):'<div class="empty"><b>Nothing yet</b>Admin actions appear here.</div>')+'</section>');
  },failed);
 }
-function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,verify:verify,support:support,log:log})[tab](); }
+function render(){ loading(); ({overview:overview,issues:issues,users:users,listings:listings,reports:reports,announce:announce,policies:policies,verify:verify,support:support,log:log,ai:aiTab})[tab](); }
 
 /* ---------- actions ---------- */
 function done(msg,keys){ K.toast(msg); (keys||[]).forEach(function(k){ Object.keys(cache).forEach(function(c){ if(c===k||c.indexOf(k+':')===0) delete cache[c]; }); }); delete cache.overview; delete cache.issues; render(); }
@@ -256,6 +312,10 @@ document.addEventListener('click',function(e){
   if(pr) return K.confirm('Go back to the built in text?','Your edits to '+POL[pr]+' are replaced.','Go back').then(function(ok){ if(ok) go2(); });
   return go2(); }
  var open=b.getAttribute('data-open'); if(open){ try{ P.YB_OPEN=+open; }catch(x){} return K.go('listing/'+open); }
+ var aq=b.getAttribute('data-aiq'); if(aq) return aiAsk(aq);
+ if(b.getAttribute('data-a')==='aisend') return aiAsk((document.getElementById('adAiQ')||{}).value);
+ if(b.getAttribute('data-a')==='aiclear'){ aiMsgs=[]; return aiTab(); }
+ var ct=b.getAttribute('data-contact'); if(ct) return contactPerson(ct,b.getAttribute('data-name'),b.getAttribute('data-about')||'',b.getAttribute('data-kind')||'message');
  var la=b.getAttribute('data-lact'); if(la) return listingAction(la,b.getAttribute('data-id'));
  var dis=b.getAttribute('data-dismiss'); if(dis){
   return load('reports:open','/reports?status=open',true).then(function(r){ var mine=r.items.filter(function(x){ return String(x.listingId)===dis; }); return Promise.all(mine.map(function(x){ return API('POST','/reports/'+x.id,{action:'dismiss'}); })); }).then(function(){ done('Reports dismissed.',['reports']); },oops);

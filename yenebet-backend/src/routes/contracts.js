@@ -12,6 +12,7 @@ import {
   DEFAULT_PREFERRED_TIME,
 } from '../services/reminderSchedule.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/AppError.js';
+import { validationMessage } from '../middleware/errorHandler.js';
 
 const router = Router();
 
@@ -663,8 +664,7 @@ function toContractUpdate(body) {
 function parse(schema, value) {
   const result = schema.safeParse(value);
   if (!result.success) {
-    const message = result.error.issues.map((issue) => issue.message).join('; ');
-    throw new ValidationError(message);
+    throw new ValidationError(validationMessage(result.error));
   }
   return result.data;
 }

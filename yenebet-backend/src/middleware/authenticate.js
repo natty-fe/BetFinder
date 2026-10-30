@@ -32,12 +32,12 @@ export async function authenticate(req, res, next) {
     const [scheme, token] = header.split(' ');
 
     if (scheme !== 'Bearer' || !token) {
-      throw new UnauthorizedError('Missing or malformed Authorization header.');
+      throw new UnauthorizedError('Please sign in to continue.');
     }
 
     const authUser = await verifiedUser(token);
     if (!authUser) {
-      throw new UnauthorizedError('Invalid or expired token.');
+      throw new UnauthorizedError('Your session has ended. Please sign in again.');
     }
     const authData = { user: authUser };
 
@@ -51,7 +51,7 @@ export async function authenticate(req, res, next) {
       throw error;
     }
     if (!profile) {
-      throw new UnauthorizedError('No profile found for this user.');
+      throw new UnauthorizedError('We could not find your account. Please sign in again.');
     }
 
     req.user = {

@@ -178,6 +178,21 @@ export async function supportAdminThread(userId) {
   await supabaseAdmin.from('yenebet_support_messages').update({ read_by_admin: true }).eq('user_id', userId).eq('sender', 'user').eq('read_by_admin', false);
   return supportThread(userId, { markRead: false });
 }
+/** Staff write to someone first. kind: 'message' or 'warning'. It lands in their "Contact the admin" conversation. */
+export async function staffContact(userId, adminId, { kind, text }) {
+  const clean = String(text || '').trim().slice(0, 2000);
+  if (clean.length < 5) { const e = new Error('Write a little more so they know what to do.'); e.status = 400; throw e; }
+  const body = kind === 'warning' ? `⚠️ Warning from the Yenebet team\n${clean}` : clean;
+  const { error } = await supabaseAdmin.from('yenebet_support_messages').insert({ user_id: userId, sender: 'admin', admin_id: adminId, body, read_by_admin: true });
+  if (error) { if (missingTable(error)) throw needsUpdateError(); throw error; }
+  await notifyPerson(userId, kind === 'warning' ? 'staff_warning' : 'staff_message', kind === 'warning' ? '⚠️ Warning from the Yenebet team' : 'Message from the Yenebet team', clean, 'support');
+  return supportThread(userId, { markRead: false });
+}
+export async function warningCount(userId) {
+  const { count, error } = await supabaseAdmin.from('yenebet_admin_actions').select('id', { count: 'exact' }).eq('action', 'warn_user').eq('target_id', String(userId)).limit(1);
+  return error ? 0 : count || 0;
+}
+
 export async function supportReply(userId, adminId, text) {
   const body = String(text || '').trim().slice(0, 2000);
   if (body.length < 1) { const e = new Error('Write a reply first.'); e.status = 400; throw e; }

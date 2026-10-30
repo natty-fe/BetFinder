@@ -228,3 +228,24 @@ main.own.adm .sev-medium .ad-sev{background:rgba(224,160,48,.17);color:#B97C00}
 .own .ad-sevkey{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;font-size:13px;color:var(--mu)}
 .own .ad-sevkey b{color:var(--tx);margin-right:2px}
 .own .ad-sevkey .ad-sw{margin-left:10px}.own .ad-sevkey .ad-sw:first-child{margin-left:0}
+
+/* admin console: Ask AI (v188) */
+.own .ad-ai-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;min-height:260px;max-height:58vh;overflow:auto;padding:14px;border-radius:16px;background:var(--s2);border:1px solid var(--bd)}
+.own .ad-ai-m{max-width:min(720px,88%);padding:10px 14px;border-radius:16px;font-size:14.5px;line-height:1.55;word-wrap:break-word}
+.own .ad-ai-m.me{align-self:flex-end;background:var(--ac,#1D9BF0);color:#fff;border-bottom-right-radius:6px}
+.own .ad-ai-m.bot{align-self:flex-start;background:var(--s1,#fff);color:var(--tx);border:1px solid var(--bd);border-bottom-left-radius:6px}
+.own .ad-ai-m.err{border-color:rgba(229,96,79,.5);color:#D64545}
+.own .ad-ai-m .lnk{padding:0;font:inherit;font-weight:700}
+.own .ad-ai-empty{margin:auto;text-align:center;color:var(--mu);display:flex;flex-direction:column;gap:12px;align-items:center}
+.own .ad-ai-empty b{color:var(--tx);font-size:16px}
+.own .ad-ai-sug{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:620px}
+.own .ad-ai-box{display:flex;gap:10px;align-items:flex-end;margin-top:12px}
+.own .ad-ai-box textarea{flex:1;resize:none;min-height:48px;max-height:160px;padding:12px 14px;border-radius:14px;font:500 14.5px/1.45 Manrope,'Noto Sans Ethiopic',system-ui,sans-serif}
+.own .ad-ai-box .b{height:48px;padding:0 22px}
+.own .ad-ai-m.typing{display:flex;gap:5px;padding:14px}
+.own .ad-ai-m.typing i{width:7px;height:7px;border-radius:50%;background:var(--mu);animation:adDot 1s infinite ease-in-out}
+.own .ad-ai-m.typing i:nth-child(2){animation-delay:.15s}.own .ad-ai-m.typing i:nth-child(3){animation-delay:.3s}
+@keyframes adDot{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+
+.odlg textarea{font:inherit;font-size:15px;font-weight:600;line-height:1.5;padding:10px 12px;border-radius:12px;border:1px solid var(--bd2);background:transparent;color:var(--tx);width:100%;box-sizing:border-box;min-height:110px}
+.odlg textarea::placeholder{color:var(--mu);font-weight:500}

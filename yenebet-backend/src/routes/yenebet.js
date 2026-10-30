@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
 
 import { Router } from 'express';
+import { errorBody, safeClientError, validationMessage } from '../middleware/errorHandler.js';
 import { z } from 'zod';
 import { createClient } from '@supabase/supabase-js';
 
@@ -63,13 +64,15 @@ async function freshSession(userId, password) {
   return login.data.session;
 }
 
+// ilike without wildcards: % and _ in an email must match themselves, never other accounts
+const exactLike = (v) => String(v).replace(/[\\%_]/g, (c) => '\\' + c);
 function fail(res, status, message, code) {
-  return res.status(status).json({ message, ...(code ? { code } : {}) });
+  return res.status(status).json(errorBody(status, message, code));
 }
 function parse(schema, value, res) {
   const result = schema.safeParse(value);
   if (!result.success) {
-    fail(res, 400, result.error.issues.map((issue) => issue.message).join('; '), 'validation');
+    fail(res, 400, validationMessage(result.error), 'validation');
     return null;
   }
   return result.data;
@@ -1237,7 +1240,7 @@ yenebetRouter.post('/auth/password/forgot', async (req, res, next) => {
     try {
       if (!origin) return res.status(204).end();
       const email = body.email.toLowerCase();
-      const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('id,contact_email_verified').ilike('contact_email', email).maybeSingle();
+      const { data: profile, error: profileError } = await supabaseAdmin.from('profiles').select('id,contact_email_verified').ilike('contact_email', exactLike(email)).maybeSingle();
       if (profileError) throw profileError;
       if (!profile) return res.status(204).end();
       const { data: userResult, error: userError } = await supabaseAdmin.auth.admin.getUserById(profile.id);
@@ -1368,7 +1371,7 @@ function aiSystem({ owner, page, lang, data }) {
 }
 /* ---------- owner verification (Fayda ID) and contact the admin ---------- */
 function trustFail(res, error, next) {
-  if (error?.status && error.status < 500) return fail(res, error.status, error.message, error.code);
+  if (safeClientError(error)) return fail(res, error.status, error.message, error.code);
   if (error?.code === 'needs_migration') return fail(res, 503, error.message, 'needs_migration');
   return next(error);
 }
@@ -1546,7 +1549,7 @@ async function signupIdentifierConflict(email, phone) {
   // Keep signup operational before the identifier lookup migration is applied.
   if (!['PGRST202', '42883'].includes(error.code)) throw error;
   const [emailResult, phoneResult] = await Promise.all([
-    supabaseAdmin.from('profiles').select('id').ilike('contact_email', email).limit(1).maybeSingle(),
+    supabaseAdmin.from('profiles').select('id').ilike('contact_email', exactLike(email)).limit(1).maybeSingle(),
     supabaseAdmin.from('profiles').select('id').in('phone_number', phoneCandidates(phone)).limit(1).maybeSingle(),
   ]);
   if (emailResult.error) throw emailResult.error;
@@ -1570,7 +1573,7 @@ async function authEmailForIdentifier(identifier) {
   const email = identifier.includes('@') ? identifier.toLowerCase() : null;
   let query = supabaseAdmin.from('profiles').select('id');
   query = email
-    ? query.ilike('contact_email', email)
+    ? query.ilike('contact_email', exactLike(email))
     : query.in('phone_number', phoneCandidates(identifier));
   const { data: profile, error } = await query.limit(1).maybeSingle();
   if (error) throw error;

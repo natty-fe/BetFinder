@@ -15,7 +15,7 @@ export class AppError extends Error {
 }
 
 export class NotFoundError extends AppError {
-  constructor(message = 'Resource not found.') {
+  constructor(message = 'We could not find what you were looking for.') {
     super(message, 404);
   }
 }
@@ -27,13 +27,13 @@ export class ForbiddenError extends AppError {
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message = 'Authentication required.') {
+  constructor(message = 'Please sign in to continue.') {
     super(message, 401);
   }
 }
 
 export class ValidationError extends AppError {
-  constructor(message = 'Invalid request.') {
+  constructor(message = 'Some details are not valid. Please check them and try again.') {
     super(message, 400);
   }
 }

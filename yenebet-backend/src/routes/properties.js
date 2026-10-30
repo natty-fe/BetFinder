@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { escapeTelegramHtml, telegramConfigured, telegramSendMessage } from '../services/telegram.js';
 import { ForbiddenError, NotFoundError, ValidationError } from '../utils/AppError.js';
+import { validationMessage } from '../middleware/errorHandler.js';
 
 const router = Router();
 
@@ -237,8 +238,7 @@ router.delete('/:id', authenticate, async (req, res, next) => {
 function parse(schema, value) {
   const result = schema.safeParse(value);
   if (!result.success) {
-    const message = result.error.issues.map((issue) => issue.message).join('; ');
-    throw new ValidationError(message);
+    throw new ValidationError(validationMessage(result.error));
   }
   return result.data;
 }
@@ -372,7 +372,7 @@ async function validateAmenityIds(amenityIds) {
   const foundIds = new Set((data ?? []).map((amenity) => amenity.id));
   const missingIds = uniqueAmenityIds.filter((amenityId) => !foundIds.has(amenityId));
   if (missingIds.length > 0) {
-    throw new ValidationError(`Unknown amenity id: ${missingIds.join(', ')}`);
+    throw new ValidationError('One of the chosen amenities is not available. Please refresh and try again.');
   }
 }
 

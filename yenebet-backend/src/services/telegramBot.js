@@ -4,6 +4,7 @@ import { env } from '../config/env.js';
 import { supabaseAdmin } from '../config/supabaseAdmin.js';
 import { areaMedian, cheapestByArea, findHomes } from './aiData.js';
 import { recordIncident } from './incidents.js';
+import { safeClientError } from '../middleware/errorHandler.js';
 import { supportSend } from './trust.js';
 import { createReport, getPolicy, POLICY_TITLES, policyTelegramParts, REPORT_REASONS } from './siteContent.js';
 import { escapeTelegramHtml as esc, telegramCall, telegramConfigured } from './telegram.js';
@@ -210,7 +211,7 @@ async function supportFromBot(chatId, lang, text) {
     return send(chatId, T(lang, '💬 <b>Contact the Yenebet team</b>\n\nTo message the admin from here, first connect Telegram to your account: on the website open your Profile and tap <b>Connect Telegram</b>.\n\nOr write to us now on the website (the <b>?</b> button, then <b>Contact the admin</b>) or by email: yenebet@gmail.com', '💬 <b>የየኔቤትን ቡድን ያግኙ</b>\n\nከዚህ ለአስተዳዳሪው ለመጻፍ መጀመሪያ ቴሌግራምን ከመለያዎ ጋር ያገናኙ፦ በድረ ገጹ መገለጫዎን ከፍተው <b>ቴሌግራም አገናኝ</b>ን ይንኩ።\n\nወይም አሁን በድረ ገጹ (<b>?</b> ቁልፍ፣ ከዚያ <b>አስተዳዳሪውን ያግኙ</b>) ወይም በኢሜይል ይጻፉልን፦ yenebet@gmail.com'), { reply_markup: { inline_keyboard: [[{ text: T(lang, '🌐 Open Yenebet', '🌐 የኔቤትን ክፈት'), url: `${WEB}/#support` }]] } });
   }
   if (!String(text || '').trim()) return send(chatId, T(lang, '💬 <b>Contact the admin</b>\n\nSend <code>/support</code> followed by your message, for example:\n<code>/support My listing is not showing</code>\n\nThe team answers here and in the app.', '💬 <b>አስተዳዳሪውን ያግኙ</b>\n\n<code>/support</code> ብለው መልዕክትዎን ይላኩ፤ ለምሳሌ፦\n<code>/support ዝርዝሬ አይታይም</code>\n\nቡድኑ እዚህና በመተግበሪያው ይመልሳል።'));
-  try { await supportSend(link.user_id, text, { via: 'telegram' }); } catch (error) { return send(chatId, esc(error.message || 'That did not go through. Please try again.')); }
+  try { await supportSend(link.user_id, text, { via: 'telegram' }); } catch (error) { return send(chatId, esc(safeClientError(error) ? error.message : 'That did not go through. Please try again in a moment.')); }
   return send(chatId, T(lang, '✅ <b>Sent to the Yenebet team.</b> They will answer you here and in the app.', '✅ <b>ለየኔቤት ቡድን ተልኳል።</b> እዚህና በመተግበሪያው ይመልሱልዎታል።'));
 }
 
