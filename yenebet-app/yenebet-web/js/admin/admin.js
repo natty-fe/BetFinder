@@ -124,30 +124,72 @@ function escalations(){
   shell(h);
  },failed);
 }
-/* ---------- settings: your own account and how Yenebet looks for you ---------- */
+/* ---------- settings: your own account and how Yenebet looks for you (v196) ---------- */
 var ACCENTS=[['mint','Emerald','#12A072'],['ocean','Ocean','#1E7FE0'],['sunset','Coral','#EA5244'],['violet','Indigo','#5A64E8'],['rose','Teal','#0EA0A5'],['brown','Brown','#8B5A2B']];
-function seg(name,cur,opts){ return '<div class="tabs" role="group">'+opts.map(function(o){ return '<button type="button" data-set="'+name+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+esc(o[1])+'</button>'; }).join('')+'</div>'; }
+var SET_CSS='.ys{display:grid;grid-template-columns:minmax(260px,320px) 1fr;gap:18px;align-items:start}.ys .card{margin:0}.ys-col{display:flex;flex-direction:column;gap:18px;min-width:0}'
+ +'@media (max-width:880px){.ys{grid-template-columns:1fr}}'
+ +'.ys-prof{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding-top:28px!important}'
+ +'.ys-avw{position:relative;width:108px;height:108px;margin-bottom:8px}'
+ +'.ys-av{width:100%;height:100%;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--ac);color:#fff;font:800 42px/1 Manrope,system-ui,sans-serif;box-shadow:0 0 0 4px rgba(var(--acr),.22)}.ys-av img{width:100%;height:100%;object-fit:cover}'
+ +'.ys-cam{position:absolute;right:0;bottom:0;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--tx);color:var(--s2,#111);border:3px solid var(--s2,#111);cursor:pointer}.ys-cam svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
+ +'.ys-name{font-size:20px;font-weight:800;color:var(--tx);margin:0}.ys-mail{font-size:13.5px;color:var(--mu);word-break:break-all}'
+ +'.ys-role{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 12px;border-radius:999px;background:rgba(var(--acr),.14);color:var(--act,var(--ac));font-size:12.5px;font-weight:800;margin-top:4px}'
+ +'.ys-lnk{background:none;border:0;padding:4px;color:var(--mu);font:700 13px Manrope,system-ui,sans-serif;text-decoration:underline;cursor:pointer}'
+ +'.ys-id{width:100%;margin-top:16px;padding-top:16px;border-top:1px solid var(--bd);text-align:left}.ys-id span{display:block;font-size:12.5px;font-weight:800;color:var(--mu);margin-bottom:6px}'
+ +'.ys-idrow{display:flex;gap:8px}.ys-idrow .ys-in{font:600 12.5px ui-monospace,Consolas,monospace;height:40px;color:var(--mu)}'
+ +'.ys-h{margin:0;font-size:17px}.ys-sub{color:var(--mu);font-size:13.5px;margin-top:2px}'
+ +'.ys-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}@media (max-width:620px){.ys-grid{grid-template-columns:1fr}}'
+ +'.ys-f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:800;color:var(--mu)}'
+ +'.ys-in{width:100%;box-sizing:border-box;height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--bd);background:rgba(127,127,127,.08);color:var(--tx);font:600 15px Manrope,system-ui,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}'
+ +'.ys-in:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(var(--acr),.22)}.ys-in[readonly]{cursor:default}'
+ +'.ys-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:16px}.ys-foot small{color:var(--mu);margin-right:auto}'
+ +'.ys-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-top:1px solid var(--bd)}.ys-row:first-of-type{border-top:0;padding-top:12px}'
+ +'.ys-row b{display:block;font-size:15px;color:var(--tx)}.ys-row small{display:block;color:var(--mu);font-size:13px;margin-top:2px}'
+ +'@media (max-width:620px){.ys-row{flex-direction:column;align-items:flex-start}}'
+ +'.ys-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;border:1px solid var(--bd);background:rgba(127,127,127,.08);flex:none}'
+ +'.ys-seg button{height:36px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--mu);font:700 14px Manrope,system-ui,sans-serif;cursor:pointer;white-space:nowrap}'
+ +'.ys-seg button[aria-pressed=true]{background:var(--ac);color:#fff;box-shadow:0 4px 12px -6px rgba(var(--acr),.8)}'
+ +'.ys-sw{display:flex;flex-wrap:wrap;gap:10px;flex:none}'
+ +'.ys-sw>button,.ys-sw>label{position:relative;width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;transition:transform .15s}.ys-sw>button:hover,.ys-sw>label:hover{transform:scale(1.08)}'
+ +'.ys-sw [aria-pressed=true]{box-shadow:0 0 0 2px var(--s2,#fff),0 0 0 4px var(--tx)}'
+ +'.ys-sw>label{background:conic-gradient(#e5484d,#f5a524,#46a758,#0ea5e9,#6e56cf,#e5484d)}.ys-sw>label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}'
+ +'.ys-out .b{flex:none}';
 function settings(){
+ if(!document.getElementById('ys-css')){ var st=document.createElement('style'); st.id='ys-css'; st.textContent=SET_CSS; document.head.appendChild(st); }
  var u=K.user(), ph=null, acc='brown', hex='', theme='light', lang='en', cal='ec';
  try{ ph=P.YB_PHOTO; acc=P.ACCENT; hex=P.CUSTOM_HEX||''; theme=P.THEME; lang=P.LANG; cal=P.ybEC.pref(); }catch(e){}
- var initial=esc(String(u.fullName||u.name||'?').charAt(0).toUpperCase());
- var h='<section class="card ad-set"><h2>Your account</h2><div class="sub">'+(MOD?'Moderator':'Admin')+' account. Your name is what people see when you message them.</div>'
-  +'<div class="row" style="gap:16px;margin-top:14px;align-items:center"><div class="ad-av" style="width:72px;height:72px;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--ac);color:#fff;font-size:28px;font-weight:800;flex:none">'+(ph?'<img alt="" src="'+esc(ph)+'" style="width:100%;height:100%;object-fit:cover">':initial)+'</div>'
-  +'<div class="acts"><label class="b sm" style="cursor:pointer">Change photo<input type="file" id="adPhoto" accept="image/*" hidden></label>'+(ph?'<button class="b sm" data-a="photorm">Remove photo</button>':'')+'</div></div>'
-  +'<div class="grid2" style="margin-top:14px"><label class="f">Full name<input id="adName" maxlength="120" value="'+esc(u.fullName||'')+'" autocomplete="name"></label>'
-  +'<label class="f">Phone number<input id="adPhone" type="tel" inputmode="tel" maxlength="20" value="'+esc(u.phone||'')+'" placeholder="0911 234 567" autocomplete="tel"></label></div>'
-  +'<div class="acts" style="margin-top:12px"><button class="b p" data-a="saveme">Save name and phone</button></div>'
-  +'<div class="item" style="margin-top:14px"><div class="tx"><b>Account ID</b><small style="font-family:ui-monospace,Consolas,monospace;word-break:break-all">'+esc(u.id||'')+'</small>'+(u.email?'<small>Email: '+esc(u.email)+'</small>':'')+'</div><div class="acts"><button class="b sm" data-a="copyid">Copy ID</button></div></div></section>'
-  +'<section class="card ad-set"><h2>Look and language</h2><div class="sub">These apply on this device.</div>'
-  +'<div style="margin-top:14px"><b>Accent colour</b><div class="row" style="gap:10px;margin-top:8px;flex-wrap:wrap">'+ACCENTS.map(function(a){ return '<button type="button" data-acc="'+a[0]+'" aria-label="'+a[1]+'" title="'+a[1]+'" aria-pressed="'+(acc===a[0])+'" style="width:38px;height:38px;border-radius:50%;border:3px solid '+(acc===a[0]?'var(--tx,#111)':'transparent')+';background:'+a[2]+';cursor:pointer"></button>'; }).join('')
-  +'<label title="Any colour" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:700"><input type="color" id="adAccHex" value="'+esc(/^#[0-9a-f]{6}$/i.test(hex)?hex:'#8b5a2b')+'" style="width:38px;height:38px;border:0;padding:0;background:none;cursor:pointer">'+(acc==='custom'?'Your colour':'Any colour')+'</label></div></div>'
-  +'<div style="margin-top:16px"><b>Theme</b>'+seg('theme',theme,[['light','Light'],['dark','Dark']])+'</div>'
-  +'<div style="margin-top:16px"><b>Language</b>'+seg('lang',lang,[['en','English'],['am','አማርኛ']])+'</div>'
-  +'<div style="margin-top:16px"><b>Calendar</b><div class="sub">How dates are shown and picked.</div>'+seg('cal',cal,[['ec','Ethiopian (ዓ.ም)'],['gc','Gregorian']])+'</div></section>'
-  +'<section class="card ad-set"><h2>Sign out</h2><div class="sub">You will be asked before you are signed out.</div><div class="acts" style="margin-top:10px"><button class="b d" data-a="signout">Sign out</button></div></section>';
+ var seg=function(name,cur,opts){ return '<div class="ys-seg" role="group">'+opts.map(function(o){ return '<button type="button" data-set="'+name+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+esc(o[1])+'</button>'; }).join('')+'</div>'; };
+ var row=function(t,sub,ctl,cls){ return '<div class="ys-row'+(cls?' '+cls:'')+'"><div><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+ctl+'</div>'; };
+ var cam='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+ var h='<div class="ys">'
+  // left: who you are
+  +'<section class="card ys-prof"><div class="ys-avw"><div class="ys-av">'+(ph?'<img alt="" src="'+esc(ph)+'">':esc(String(u.fullName||u.name||'?').charAt(0).toUpperCase()))+'</div>'
+  +'<label class="ys-cam" title="Change photo" aria-label="Change photo">'+cam+'<input type="file" id="adPhoto" accept="image/*" hidden></label></div>'
+  +'<h2 class="ys-name">'+esc(u.fullName||u.name||'')+'</h2>'+(u.email?'<div class="ys-mail">'+esc(u.email)+'</div>':'')
+  +'<span class="ys-role">'+(MOD?'Moderator':'Admin')+'</span>'+(ph?'<button class="ys-lnk" data-a="photorm">Remove photo</button>':'')
+  +'<div class="ys-id"><span>Account ID</span><div class="ys-idrow"><input class="ys-in" readonly value="'+esc(u.id||'')+'" aria-label="Account ID"><button class="b sm" data-a="copyid">Copy</button></div></div></section>'
+  // right: details, look, region
+  +'<div class="ys-col">'
+  +'<section class="card"><h2 class="ys-h">Personal details</h2><div class="ys-sub">Your name is what people see when you message them.</div>'
+  +'<div class="ys-grid"><label class="ys-f">Full name<input class="ys-in" id="adName" maxlength="120" value="'+esc(u.fullName||'')+'" autocomplete="name"></label>'
+  +'<label class="ys-f">Phone number<input class="ys-in" id="adPhone" type="tel" inputmode="tel" maxlength="20" value="'+esc(u.phone||'')+'" placeholder="0911 234 567" autocomplete="tel"></label></div>'
+  +'<div class="ys-foot"><small id="adSetHint"></small><button class="b p" data-a="saveme" id="adSave" disabled>Save changes</button></div></section>'
+  +'<section class="card"><h2 class="ys-h">Appearance</h2><div class="ys-sub">Saved on this device.</div>'
+  +row('Accent colour','Buttons, links and highlights.','<div class="ys-sw">'+ACCENTS.map(function(a){ return '<button type="button" data-acc="'+a[0]+'" aria-label="'+a[1]+'" title="'+a[1]+'" aria-pressed="'+(acc===a[0])+'" style="background:'+a[2]+'"></button>'; }).join('')
+   +'<label title="Pick any colour" aria-pressed="'+(acc==='custom')+'"'+(acc==='custom'&&/^#[0-9a-f]{6}$/i.test(hex)?' style="background:'+esc(hex)+'"':'')+'><input type="color" id="adAccHex" aria-label="Pick any colour" value="'+esc(/^#[0-9a-f]{6}$/i.test(hex)?hex:'#8b5a2b')+'"></label></div>')
+  +row('Theme','Light or dark screens.',seg('theme',theme,[['light','Light'],['dark','Dark']]))+'</section>'
+  +'<section class="card"><h2 class="ys-h">Language and calendar</h2><div class="ys-sub">How Yenebet talks to you and shows dates.</div>'
+  +row('Language','',seg('lang',lang,[['en','English'],['am','አማርኛ']]))
+  +row('Calendar','Used for every date you see and pick.',seg('cal',cal,[['ec','Ethiopian'],['gc','Gregorian']]))+'</section>'
+  +'<section class="card">'+row('Sign out','You will be asked before you are signed out.','<button class="b d" data-a="signout">Sign out</button>','ys-out')+'</section>'
+  +'</div></div>';
  shell(h);
  var f=document.getElementById('adPhoto'); if(f) f.addEventListener('change',function(){ setPhotoFile(f.files&&f.files[0]); });
- var c=document.getElementById('adAccHex'); if(c){ c.addEventListener('input',function(){ try{ P.setCustomAccent(c.value); }catch(e){} }); c.addEventListener('change',function(){ settings(); }); }
+ var c=document.getElementById('adAccHex'); if(c){ c.addEventListener('input',function(){ try{ P.setCustomAccent(c.value); c.parentNode.style.background=c.value; }catch(e){} }); c.addEventListener('change',function(){ settings(); }); }
+ /* Save is only on when something changed */
+ var nm=document.getElementById('adName'), pn=document.getElementById('adPhone'), sv=document.getElementById('adSave'), hint=document.getElementById('adSetHint');
+ var dirty=function(){ var ch=nm.value.trim()!==(u.fullName||'')||pn.value.trim()!==(u.phone||''); sv.disabled=!ch; hint.textContent=ch?'You have unsaved changes.':''; };
+ nm.addEventListener('input',dirty); pn.addEventListener('input',dirty);
 }
 /* a square 256 px photo, like the renter and owner profile */
 function setPhotoFile(file){
