@@ -416,8 +416,13 @@ try{if(P.ybAttach)P.ybAttach(window);}catch(e){}
 })();</script><script id="yb-listing-own">(function(){
  var P=window.parent,id; try{ id=+P.YB_OPEN||0; }catch(e){ return; }
  var own=null; try{ own=P.YBO&&P.YBO.listing(id); }catch(e){}
- if(!own) return;
  function sec(t){ var h=[].slice.call(document.querySelectorAll('h2')).filter(function(x){ return x.textContent.trim()===t; })[0]; return h&&h.parentElement; }
+ if(!own){
+  var home=null; try{ home=(P.HOMES||[]).filter(function(x){ return +x.id===id; })[0]; }catch(e){}
+  var where=sec('Location'), drawn=where&&where.querySelector('div[style*="position:relative;height:240px"]');
+  if(home&&drawn) try{ P.ybListingMap(document,drawn,home); }catch(e){}
+  return;
+ }
  function E(s){ return P.ybEsc?P.ybEsc(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
  function edit(box,label){
   if(!box) return; box.style.position='relative';
@@ -438,17 +443,7 @@ try{if(P.ybAttach)P.ybAttach(window);}catch(e){}
   if(pill&&place) pill.textContent=place;
   edit(loc,'Edit location');
   var mapbox=loc.querySelector('div[style*="position:relative;height:240px"]');
-  if(mapbox){
-   mapbox.replaceChildren();mapbox.style.height='300px';mapbox.style.display='block';
-   var canvas=document.createElement('div');canvas.style.cssText='position:absolute;inset:0';mapbox.appendChild(canvas);
-   var note=document.createElement('span');note.textContent='Approximate area';note.style.cssText='position:absolute;z-index:2;left:12px;bottom:12px;padding:6px 10px;border-radius:10px;background:rgba(12,20,24,.84);color:#fff;font:700 12px system-ui,sans-serif';mapbox.appendChild(note);
-   var go=document.createElement('button');go.type='button';go.textContent='Open in Google Maps';go.style.cssText='position:absolute;z-index:3;right:12px;bottom:10px;min-height:38px;padding:0 12px;border:0;border-radius:10px;background:var(--ac);color:var(--onac);font:800 12px Manrope,system-ui,sans-serif;cursor:pointer';
-   go.onclick=function(){P.ybOpenGoogleMaps(place);};mapbox.appendChild(go);
-   var coords=null,coordinateNames=P.YB_COORDS||{};
-   [own.sub,own.area].filter(Boolean).some(function(name){var key=(own.region||'Addis Ababa')+'|'+name;if(coordinateNames[key]){coords=coordinateNames[key];return true;}return false;});
-   if(!coords){Object.keys(coordinateNames).some(function(key){var bits=key.split('|');if((!own.region||bits[0]===own.region)&&[own.sub,own.area].filter(Boolean).some(function(n){return bits[1].toLowerCase()===String(n).toLowerCase();})){coords=coordinateNames[key];return true;}return false;});}
-   P.ybMapLibreLoad(document).then(function(lib){var map=new lib.Map({container:canvas,style:'https://tiles.openfreemap.org/styles/liberty',center:coords?[coords[1],coords[0]]:[38.7578,9.03],zoom:coords?12:5.5,interactive:true});map.addControl(new lib.NavigationControl({showCompass:false}),'top-right');if(coords){var marker=document.createElement('span');marker.style.cssText='display:block;width:18px;height:18px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#c77d34;box-shadow:0 2px 10px #0008;transform:rotate(-45deg)';new lib.Marker({element:marker,anchor:'bottom'}).setLngLat([coords[1],coords[0]]).setPopup(new lib.Popup({offset:16}).setText(place)).addTo(map);}else note.textContent='Approximate area not mapped';}).catch(function(){note.textContent='Map unavailable · use Google Maps';});
-  }
+  if(mapbox) P.ybListingMap(document,mapbox,own);
  }
 })();</script><script id="yb-share-report">(function(){
 var P=window.parent,id;try{id=+P.YB_OPEN||1;}catch(e){return;}

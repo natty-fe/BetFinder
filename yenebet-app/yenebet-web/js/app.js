@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="205";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="206";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -295,6 +295,46 @@ window.YB_COORDS={
  "Central Ethiopia|Butajira":[8.12,38.38],"Central Ethiopia|Durame":[7.23,37.89],"Central Ethiopia|Hosaena":[7.55,37.85],"Central Ethiopia|Worabe":[7.85,38.07],
  "South West Ethiopia|Bonga":[7.27,36.24],"South West Ethiopia|Mizan Teferi":[6.99,35.58],"South West Ethiopia|Tepi":[7.20,35.42]
 };
+/* every map offers Map and Satellite, and remembers the choice */
+function ybMapPref(){ try{ return localStorage.getItem('yb-map-view')==='satellite'?'satellite':'map'; }catch(e){ return 'map'; } }
+window.ybMapStyle=function(doc){
+ if(ybMapPref()!=='satellite') return 'https://tiles.openfreemap.org/styles/liberty';
+ var base='https://server.arcgisonline.com/ArcGIS/rest/services/';
+ var style={version:8,sources:{sat:{type:'raster',tiles:[base+'World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},names:{type:'raster',tiles:[base+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19}},layers:[{id:'sat',type:'raster',source:'sat'},{id:'names',type:'raster',source:'names'}]};
+ /* the map library lives in the page's frame and only accepts objects made there */
+ return doc.defaultView.JSON.parse(JSON.stringify(style));
+};
+window.ybMapSwitch=function(map,redraw){
+ var doc=map.getContainer().ownerDocument, box=doc.createElement('div'), am=window.LANG==='am';
+ box.className='maplibregl-ctrl yb-map-view'; box.setAttribute('role','group'); box.setAttribute('aria-label',am?'የካርታ አይነት':'Map view');
+ box.style.cssText='display:inline-flex;padding:3px;border-radius:999px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.28);font:700 13px Manrope,system-ui,sans-serif;pointer-events:auto';
+ var paint=function(){ [].forEach.call(box.children,function(b){ var on=b.getAttribute('data-v')===ybMapPref(); b.setAttribute('aria-pressed',String(on)); b.style.background=on?'#16211f':'transparent'; b.style.color=on?'#fff':'#16211f'; }); };
+ [['map',am?'ካርታ':'Map'],['satellite',am?'ሳተላይት':'Satellite']].forEach(function(o){
+  var b=doc.createElement('button'); b.type='button'; b.textContent=o[1]; b.setAttribute('data-v',o[0]); b.style.cssText='min-height:32px;padding:0 13px;border:0;border-radius:999px;font:inherit;cursor:pointer';
+  b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(o[0]===ybMapPref()) return; try{ localStorage.setItem('yb-map-view',o[0]); }catch(x){} paint(); if(redraw) map.once('style.load',redraw); map.setStyle(window.ybMapStyle(doc),{diff:false}); });
+  box.appendChild(b);
+ });
+ paint();
+ map.addControl({onAdd:function(){ return box; },onRemove:function(){ box.remove(); }},'top-left');
+};
+/* the Location box of a listing: the general area only, never the exact address */
+window.ybListingMap=function(doc,box,l){
+ var place=[l.area,l.sub,l.region].filter(Boolean).join(', ');
+ box.replaceChildren(); box.style.height='300px'; box.style.display='block';
+ var canvas=doc.createElement('div'); canvas.style.cssText='position:absolute;inset:0'; box.appendChild(canvas);
+ var note=doc.createElement('span'); note.textContent='Approximate area'; note.style.cssText='position:absolute;z-index:2;left:12px;bottom:12px;padding:6px 10px;border-radius:10px;background:rgba(12,20,24,.84);color:#fff;font:700 12px system-ui,sans-serif'; box.appendChild(note);
+ var go=doc.createElement('button'); go.type='button'; go.textContent='Open in Google Maps'; go.style.cssText='position:absolute;z-index:3;right:12px;bottom:34px;min-height:38px;padding:0 12px;border:0;border-radius:10px;background:var(--ac);color:var(--onac);font:800 12px Manrope,system-ui,sans-serif;cursor:pointer';
+ go.onclick=function(){ window.ybOpenGoogleMaps(place); }; box.appendChild(go);
+ var coords=null, names=window.YB_COORDS||{};
+ [l.sub,l.area].filter(Boolean).some(function(name){ var key=(l.region||'Addis Ababa')+'|'+name; if(names[key]){ coords=names[key]; return true; } return false; });
+ if(!coords) Object.keys(names).some(function(key){ var bits=key.split('|'); if((!l.region||bits[0]===l.region)&&[l.sub,l.area].filter(Boolean).some(function(n){ return bits[1].toLowerCase()===String(n).toLowerCase(); })){ coords=names[key]; return true; } return false; });
+ window.ybMapLibreLoad(doc).then(function(lib){
+  var map=new lib.Map({container:canvas,style:window.ybMapStyle(doc),center:coords?[coords[1],coords[0]]:[38.7578,9.03],zoom:coords?12:5.5,interactive:true,cooperativeGestures:true});
+  map.addControl(new lib.NavigationControl({showCompass:false}),'top-right'); window.ybMapSwitch(map);
+  if(coords){ var pin=doc.createElement('span'); pin.style.cssText='display:block;width:18px;height:18px;border:3px solid #fff;border-radius:50% 50% 50% 0;background:#c77d34;box-shadow:0 2px 10px #0008;transform:rotate(-45deg)'; new lib.Marker({element:pin,anchor:'bottom'}).setLngLat([coords[1],coords[0]]).setPopup(new lib.Popup({offset:16}).setText(place)).addTo(map); }
+  else note.textContent='Approximate area not mapped';
+ }).catch(function(){ note.textContent='Map unavailable · use Google Maps'; });
+};
 window.ybMapLibreLoad=function(doc){
  var win=doc&&doc.defaultView;
  if(!win) return Promise.reject(new Error('Map document is unavailable.'));
@@ -346,7 +386,7 @@ window.ybLoc=(function(){
  +'.yl-dd{display:grid;grid-template-columns:1fr 1fr;gap:10px}.yl-dd label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--m);font-weight:700;margin:0}'
  +'.yl-dd select{height:48px;border-radius:12px;border:1px solid var(--b);background:rgba(var(--ar),.06);color:var(--t);font:inherit;font-size:15px;font-weight:700;padding:0 10px;width:100%}.yl-dd select:disabled{opacity:.55}.yl-dd option{color:#12263f;background:#fff}'
  +'.yl-mapbox{position:relative;height:min(52vh,420px);min-height:270px;border-radius:16px;overflow:hidden;border:1px solid var(--b);background:rgba(var(--ar),.06)}'
- +'.yl-mapcanvas{position:absolute;inset:0}.yl-map-pin{width:18px;height:18px;padding:0;border:3px solid #fff;border-radius:50% 50% 50% 0;background:var(--a);box-shadow:0 2px 10px rgba(0,0,0,.38);transform:rotate(-45deg);cursor:pointer}.yl-map-pin:hover,.yl-map-pin:focus-visible{width:22px;height:22px;outline:2px solid var(--a);outline-offset:2px}'
+ +'.yl-mapbox .yl-mapcanvas{position:absolute;inset:0}.yl-map-pin{width:18px;height:18px;padding:0;border:3px solid #fff;border-radius:50% 50% 50% 0;background:var(--a);box-shadow:0 2px 10px rgba(0,0,0,.38);transform:rotate(-45deg);cursor:pointer}.yl-map-pin:hover,.yl-map-pin:focus-visible{width:22px;height:22px;outline:2px solid var(--a);outline-offset:2px}'
  +'.yl-mapbox .maplibregl-ctrl-group{border-radius:12px;overflow:hidden}.yl-mapbox .maplibregl-ctrl button{min-height:30px}.yl-map-status{position:absolute;z-index:2;left:10px;bottom:10px;max-width:calc(100% - 20px);padding:7px 10px;border-radius:10px;background:rgba(12,20,24,.84);color:#fff;font:600 12px/1.35 system-ui,sans-serif;pointer-events:none}'
  +'.yl-land{fill:rgba(var(--ar),.16);stroke:var(--a);stroke-width:1.6;stroke-linejoin:round}.yl-grid{stroke:rgba(var(--ar),.14);stroke-width:1}'
  +'.yl-pin{cursor:pointer;outline:none}.yl-pin circle.d{fill:var(--a);stroke:#fff;stroke-width:2;transition:r .2s}.yl-pin:hover circle.d,.yl-pin:focus circle.d{r:10}.yl-pin circle.h{fill:transparent}'
@@ -456,14 +496,17 @@ window.ybLoc=(function(){
    parent.ybMapLibreLoad(doc).then(function(lib){
     if(!el.conf.isConnected) return;
     if(!cmap){
-     cmap=new lib.Map({container:el.cmap,style:'https://tiles.openfreemap.org/styles/liberty',center:[lng,lat],zoom:zoomFor(acc),pitch:acc<=400?50:0,attributionControl:{compact:true}});
+     cmap=new lib.Map({container:el.cmap,style:window.ybMapStyle(doc),center:[lng,lat],zoom:zoomFor(acc),pitch:acc<=400?50:0,attributionControl:{compact:true}});
      cmap.addControl(new lib.NavigationControl({showCompass:false}),'top-right');
+     /* a new map style wipes the accuracy circle, so it is drawn again after a switch */
+     var drawAcc=function(){ try{ cmap.addSource('yl-acc',J({type:'geojson',data:ring(val?val.lat:lat,val?val.lng:lng,Math.max((val&&val.acc)||acc,12))}));
+      cmap.addLayer(J({id:'yl-acc-fill',type:'fill',source:'yl-acc',paint:{'fill-color':'#E5604F','fill-opacity':0.12}}));
+      cmap.addLayer(J({id:'yl-acc-line',type:'line',source:'yl-acc',paint:{'line-color':'#E5604F','line-width':1.5}})); }catch(e){} };
+     window.ybMapSwitch(cmap,drawAcc);
      cpin=new lib.Marker({draggable:true,color:'#E5604F'}).setLngLat([lng,lat]).addTo(cmap);
      cpin.on('dragend',function(){ var q=cpin.getLngLat(); movePin(q.lat,q.lng); });
      cmap.on('click',function(e){ cpin.setLngLat(e.lngLat); movePin(e.lngLat.lat,e.lngLat.lng); });
-     cmap.on('load',function(){ try{ cmap.addSource('yl-acc',J({type:'geojson',data:ring(val?val.lat:lat,val?val.lng:lng,Math.max((val&&val.acc)||acc,12))}));
-      cmap.addLayer(J({id:'yl-acc-fill',type:'fill',source:'yl-acc',paint:{'fill-color':'#E5604F','fill-opacity':0.12}}));
-      cmap.addLayer(J({id:'yl-acc-line',type:'line',source:'yl-acc',paint:{'line-color':'#E5604F','line-width':1.5}})); }catch(e){} cmap.resize(); });
+     cmap.on('load',function(){ drawAcc(); cmap.resize(); });
     } else {
      cpin.setLngLat([lng,lat]); cmap.resize(); cmap.flyTo({center:[lng,lat],zoom:zoomFor(acc),pitch:acc<=400?50:0}); setRing(lat,lng,acc);
     }
@@ -534,8 +577,8 @@ window.ybLoc=(function(){
     return;}
    parent.ybMapLibreLoad(doc).then(function(lib){
     if(!el.box.isConnected||tab!=='map')return;
-    map=new lib.Map({container:canvas,style:'https://tiles.openfreemap.org/styles/liberty',center:view==='addis'?[38.75,9.03]:[39.5,9.1],zoom:view==='addis'?11.4:5.4});
-    map.addControl(new lib.NavigationControl({showCompass:false}),'top-right');
+    map=new lib.Map({container:canvas,style:window.ybMapStyle(doc),center:view==='addis'?[38.75,9.03]:[39.5,9.1],zoom:view==='addis'?11.4:5.4});
+    map.addControl(new lib.NavigationControl({showCompass:false}),'top-right'); window.ybMapSwitch(map);
     map.on('load',function(){setStatus(val&&val.lat!=null?'Drag the red pin to adjust':'Tap the exact place on the map');updateMapMarkers(lib);placeSel(lib);if(val&&val.lat!=null)map.jumpTo({center:[val.lng,val.lat],zoom:val.exact?14:12});map.resize();});
     /* keep the exact point that was tapped; only the area name comes from the lookup */
     map.on('click',function(event){pickPoint(event.lngLat.lat,event.lngLat.lng);});
