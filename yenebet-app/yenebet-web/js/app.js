@@ -166,7 +166,7 @@ window.ybPw=(function(){
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Calendar":"ቀን አቆጣጠር","Gregorian":"ግሪጎሪያን","Ethiopian":"ኢትዮጵያዊ","Gregorian date":"የግሪጎሪያን ቀን","Ethiopian date":"የኢትዮጵያ ቀን","Pagume has 5 days (6 in a leap year)":"ጳጉሜን 5 ቀናት አሏት (በዘመነ ዮሐንስ 6)"};for(var k in a){if(!I18N.dict[k])I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
 window.YB_LOGO="assets/img/5c427db2bb.png";
 (function(){var t=setInterval(function(){try{if(window.I18N&&I18N.dict){var a={"Password requirement:":"የይለፍ ቃል መስፈርት፦","At least 6 characters":"ቢያንስ 6 ቁምፊዎች","Numbers, letters and symbols are all allowed":"ቁጥሮች፣ ፊደሎች እና ምልክቶች ሁሉ ይፈቀዳሉ።","Needs 6 characters":"6 ቁምፊዎች ያስፈልጋሉ","Ready":"ዝግጁ","Password must be at least 6 characters.":"የይለፍ ቃል ቢያንስ 6 ቁምፊዎች መሆን አለበት።"};for(var k in a){I18N.dict[k]=a[k];}clearInterval(t);}}catch(e){}},50);setTimeout(function(){clearInterval(t)},8000);})();
-var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="207";
+var DOCS={"home":1,"listing":1,"profile":1,"notif":1,"search":1,"favs":1,"chat":1,"landing":1,"odash":1,"olist":1,"onew":1,"oleads":1,"onotif":1,"oprof":1,"admin":1}, DOCTXT={}, DOCP={}, YB_BUILD="208";
 /* pages are real files (pages/<name>.html): fetched once, cached by the browser / service worker, then written into their frame */
 function ybDocScript(k){ return new Promise(function(res,rej){ var s=document.createElement('script'); s.src='js/pages/'+k+'.js?v='+YB_BUILD; s.onload=function(){ DOCTXT[k]!=null?res():rej(new Error('empty')); }; s.onerror=function(){ rej(new Error('load')); }; document.head.appendChild(s); }); }
 window.ybDocSet=function(k,t){ DOCTXT[k]=t; };
@@ -304,6 +304,7 @@ window.ybMapStyle=function(doc){
  /* the map library lives in the page's frame and only accepts objects made there */
  return doc.defaultView.JSON.parse(JSON.stringify(style));
 };
+window.ybMapTilt=function(acc){ return acc<=400&&ybMapPref()!=='satellite'?50:0; };
 window.ybMapSwitch=function(map,redraw){
  var doc=map.getContainer().ownerDocument, box=doc.createElement('div'), am=window.LANG==='am';
  box.className='maplibregl-ctrl yb-map-view'; box.setAttribute('role','group'); box.setAttribute('aria-label',am?'የካርታ አይነት':'Map view');
@@ -311,7 +312,7 @@ window.ybMapSwitch=function(map,redraw){
  var paint=function(){ [].forEach.call(box.children,function(b){ var on=b.getAttribute('data-v')===ybMapPref(); b.setAttribute('aria-pressed',String(on)); b.style.background=on?'#16211f':'transparent'; b.style.color=on?'#fff':'#16211f'; }); };
  [['map',am?'ካርታ':'Map'],['satellite',am?'ሳተላይት':'Satellite']].forEach(function(o){
   var b=doc.createElement('button'); b.type='button'; b.textContent=o[1]; b.setAttribute('data-v',o[0]); b.style.cssText='min-height:32px;padding:0 13px;border:0;border-radius:999px;font:inherit;cursor:pointer';
-  b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(o[0]===ybMapPref()) return; try{ localStorage.setItem('yb-map-view',o[0]); }catch(x){} paint(); if(redraw) map.once('style.load',redraw); map.setStyle(window.ybMapStyle(doc),{diff:false}); });
+  b.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(o[0]===ybMapPref()) return; try{ localStorage.setItem('yb-map-view',o[0]); }catch(x){} paint(); if(redraw) map.once('style.load',redraw); map.setStyle(window.ybMapStyle(doc),{diff:false}); if(o[0]==='satellite') map.easeTo({pitch:0,bearing:0}); });
   box.appendChild(b);
  });
  paint();
@@ -496,7 +497,7 @@ window.ybLoc=(function(){
    parent.ybMapLibreLoad(doc).then(function(lib){
     if(!el.conf.isConnected) return;
     if(!cmap){
-     cmap=new lib.Map({container:el.cmap,style:window.ybMapStyle(doc),center:[lng,lat],zoom:zoomFor(acc),pitch:acc<=400?50:0,attributionControl:{compact:true}});
+     cmap=new lib.Map({container:el.cmap,style:window.ybMapStyle(doc),center:[lng,lat],zoom:zoomFor(acc),pitch:window.ybMapTilt(acc),attributionControl:{compact:true}});
      cmap.addControl(new lib.NavigationControl({showCompass:false}),'top-right');
      /* a new map style wipes the accuracy circle, so it is drawn again after a switch */
      var drawAcc=function(){ try{ cmap.addSource('yl-acc',J({type:'geojson',data:ring(val?val.lat:lat,val?val.lng:lng,Math.max((val&&val.acc)||acc,12))}));
@@ -508,7 +509,7 @@ window.ybLoc=(function(){
      cmap.on('click',function(e){ cpin.setLngLat(e.lngLat); movePin(e.lngLat.lat,e.lngLat.lng); });
      cmap.on('load',function(){ drawAcc(); cmap.resize(); });
     } else {
-     cpin.setLngLat([lng,lat]); cmap.resize(); cmap.flyTo({center:[lng,lat],zoom:zoomFor(acc),pitch:acc<=400?50:0}); setRing(lat,lng,acc);
+     cpin.setLngLat([lng,lat]); cmap.resize(); cmap.flyTo({center:[lng,lat],zoom:zoomFor(acc),pitch:window.ybMapTilt(acc)}); setRing(lat,lng,acc);
     }
    }).catch(function(){ el.cmap.style.display='none'; });
   }

@@ -264,10 +264,10 @@ function saveProfile(D){
   D.prof.kind=$('#p-k').value; D.prof.company=$('#p-c').value.trim(); D.prof.contact=$('#p-ct').value; D.prof.bio=$('#p-b').value.trim();
  }
  if(!LIVE){ Y.rekey(function(){ local(); }); Y.save(); return Promise.resolve(); }
- var chain=Promise.resolve();
+ var chain=Promise.resolve(), body=null;
  if(emChanged) chain=chain.then(function(){ return verifyChannel('email',em,em); });
  return chain.then(function(){
-  var body={fullName:n,loc:ownerLocWidget?ownerLocWidget.get():null}; if(emChanged) body.email=em; if(phChanged) body.phone=pn;
+  body={fullName:n,loc:ownerLocWidget?ownerLocWidget.get():null}; if(emChanged) body.email=em; if(phChanged) body.phone=pn;
   return parent.YB_API.patchMe(body);
  }).then(function(me){
   var cur=U(), mu=parent.ybMapUser(me,cur.role); if(cur.loc&&!mu.loc) mu.loc=cur.loc; parent.ybSetUser(mu); if(body.loc) parent.ybChooseLoc(body.loc,true);
