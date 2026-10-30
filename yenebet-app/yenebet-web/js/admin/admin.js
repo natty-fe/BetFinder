@@ -55,7 +55,7 @@ function overview(){
   var h='<section class="tiles ad-tiles">'+tile('People',num(s.users),'+'+num(s.users7)+' this week')+tile('Owners',num(s.owners),'can list homes')+tile('Live listings',num(s.live),'of '+num(s.listings)+' listed')+tile('New listings',num(s.listings7),'this week')
    +tile('Contacts',num(s.leads7),'renters reaching owners, 7 days')+tile('Viewings',num(s.viewings),'booked and upcoming')+tile('Messages',num(s.messages7),'sent in 7 days')+tile('Open reports',num(s.openReports),'listings people flagged')+'</section>';
   var svc=function(name,on,fix){ return '<div class="ad-svc"><span class="ad-dot '+(on?'ok':'bad')+'"></span><b>'+name+'</b><small>'+(on?'Working':esc(fix))+'</small></div>'; };
-  var tw=hl.telegramWebhook;
+  var tw=hl&&hl.telegramWebhook;
   /* system health and setup steps are for full admins only */
   if(!MOD&&hl) h+='<div class="grid2"><section class="card"><h2>System health</h2><div class="sub">What is switched on, and what still needs setting up.</div><div class="ad-svcs">'
    +svc('Database updates',hl.migrations,'Run "supabase db push" in yenebet-app')+svc('AI assistant',hl.ai,'Add the AI keys in Vercel')
