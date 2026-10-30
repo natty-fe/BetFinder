@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 
 process.env.TELEGRAM_BOT_TOKEN = 'test-token';
@@ -8,7 +9,7 @@ process.env.SUPABASE_URL ||= 'https://example.supabase.co';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test';
 process.env.SUPABASE_JWT_SECRET ||= 'test';
 
-const { listingCaption, handleTelegramUpdate, ensureTelegramSetup } = await import('../src/services/telegramBot.js');
+const { coverOf, listingCaption, handleTelegramUpdate, ensureTelegramSetup, NO_PHOTO } = await import('../src/services/telegramBot.js');
 const { parseHomeQuery } = await import('../src/services/aiData.js');
 
 /* a fake Telegram API that records every call */
@@ -69,4 +70,16 @@ test('/start welcomes in Amharic with an Open Yenebet (Mini App) button', async 
   assert.ok(welcome, 'a welcome message was sent');
   assert.match(welcome.body.text, /ሰላም &lt;Abebe&gt;!/);
   assert.equal(welcome.body.reply_markup.inline_keyboard[0][0].web_app.url, 'https://yenebet.vercel.app');
+});
+
+test('a listing with no photo posts the site placeholder, never another home', () => {
+  assert.equal(coverOf({ photoUrls: [] }), NO_PHOTO);
+  assert.equal(coverOf({}), NO_PHOTO);
+  assert.ok(NO_PHOTO.endsWith('/assets/img/photo-coming-soon.png'));
+  assert.ok(existsSync(new URL('../../yenebet-app/yenebet-web/assets/img/photo-coming-soon.png', import.meta.url)));
+});
+
+test('a listing with photos still posts its own first photo', () => {
+  assert.equal(coverOf({ photoUrls: ['https://example.test/a.jpg', 'https://example.test/b.jpg'] }), 'https://example.test/a.jpg');
+  assert.equal(coverOf({ thumb: 'https://example.test/t.jpg' }), 'https://example.test/t.jpg');
 });

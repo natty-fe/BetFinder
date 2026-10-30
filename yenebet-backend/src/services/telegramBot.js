@@ -16,7 +16,8 @@ import { escapeTelegramHtml as esc, telegramCall, telegramConfigured } from './t
  * listing data or the person's own linked account only.
  */
 const WEB = 'https://yenebet.vercel.app';
-const FALLBACK_PHOTO = `${WEB}/assets/img/e8a55e4c77.jpg`;
+// the site's own placeholder: a post must never show a photo of some other home
+export const NO_PHOTO = `${WEB}/assets/img/photo-coming-soon.png`;
 let deps = {};
 /** The route module hands in what needs the owner workspace or the AI (avoids a circular import). */
 export function configureTelegramBot(d) { deps = { ...deps, ...d }; }
@@ -72,15 +73,15 @@ function listingButtons(l) {
     [{ text: '⚠️ Report this listing', url: botLink(`report_${l.id}`) }],
   ] };
 }
-const coverOf = (l) => (Array.isArray(l.photoUrls) && l.photoUrls[0]) || l.thumb || FALLBACK_PHOTO;
+export const coverOf = (l) => (Array.isArray(l.photoUrls) && l.photoUrls[0]) || l.thumb || NO_PHOTO;
 const hashOf = (caption, open) => crypto.createHash('sha1').update(`${caption}|${open ? 'open' : 'closed'}`).digest('hex');
 async function sendPhotoCard(chatId, l, caption, replyMarkup) {
   try {
     return await telegramCall('sendPhoto', { chat_id: chatId, photo: coverOf(l), caption, parse_mode: 'HTML', reply_markup: replyMarkup });
   } catch (error) {
-    // Telegram could not fetch the photo: fall back to the branded image.
-    if (coverOf(l) === FALLBACK_PHOTO) throw error;
-    return telegramCall('sendPhoto', { chat_id: chatId, photo: FALLBACK_PHOTO, caption, parse_mode: 'HTML', reply_markup: replyMarkup });
+    // Telegram could not fetch the photo: show the placeholder instead.
+    if (coverOf(l) === NO_PHOTO) throw error;
+    return telegramCall('sendPhoto', { chat_id: chatId, photo: NO_PHOTO, caption, parse_mode: 'HTML', reply_markup: replyMarkup });
   }
 }
 

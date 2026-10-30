@@ -4,7 +4,8 @@ const WEB = 'https://yenebet.vercel.app';
 export const SUPPORT_EMAIL = 'betfinderr@gmail.com';
 const TELEGRAM = 'https://t.me/yeneebet';
 const PHONES = ['0921990808', '0710187922'];
-export const WELCOME_IMAGE = `${WEB}/assets/img/e8a55e4c77.jpg`;
+// an Ethiopian home with the coffee ceremony set out
+export const WELCOME_IMAGE = `${WEB}/assets/img/8198f3cdc9.jpg`;
 const LOGO = `${WEB}/assets/img/5c427db2bb.png`;
 
 const INK = '#16211f';
@@ -35,7 +36,7 @@ function shell({ preview, image, body }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e9efec"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden">
 <tr><td style="padding:18px 28px;border-bottom:1px solid #e3ebe7"><a href="${WEB}" style="text-decoration:none"><img src="${LOGO}" width="46" height="46" alt="" style="vertical-align:middle;border:0"> <span style="font:bold 20px ${FONT};color:${GREEN};vertical-align:middle">Yenebet</span></a></td></tr>
-${image ? `<tr><td><img src="${image}" width="600" alt="A home in Addis Ababa" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ''}
+${image ? `<tr><td><img src="${image}" width="600" alt="An Ethiopian home with coffee ready for the ceremony" style="display:block;width:100%;height:auto;border:0"></td></tr>` : ''}
 <tr><td style="padding:28px">${body}</td></tr>
 <tr><td style="padding:18px 28px;background:${PALE};font:12px/1.6 ${FONT};color:${MUTED}">Yenebet connects people with home owners directly. We never take or hold your money, and we will never ask for your password or code.<br><a href="${WEB}" style="color:${MUTED}">yenebet.vercel.app</a></td></tr>
 </table></td></tr></table></body></html>`;

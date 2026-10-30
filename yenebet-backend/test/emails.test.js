@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { passwordResetEmail, SUPPORT_EMAIL, telegramWelcomeCaption, verificationEmail, WELCOME_IMAGE, welcomeEmail } from '../src/services/emails.js';
@@ -16,6 +17,11 @@ test('the welcome email has a photo, explains the service and says what to do wh
 test('only Google sign-ups are told to remember their phone number and password', () => {
   assert.match(welcomeEmail('Abebe', { viaGoogle: true }).html, /Just tap Continue with Google/);
   assert.doesNotMatch(welcomeEmail('Abebe').html, /Continue with Google/);
+});
+
+test('the welcome photo is the coffee ceremony image and exists on the site', () => {
+  assert.ok(WELCOME_IMAGE.endsWith('/assets/img/8198f3cdc9.jpg'));
+  assert.ok(existsSync(new URL('../../yenebet-app/yenebet-web/assets/img/8198f3cdc9.jpg', import.meta.url)));
 });
 
 test('a name cannot inject markup into an email', () => {
